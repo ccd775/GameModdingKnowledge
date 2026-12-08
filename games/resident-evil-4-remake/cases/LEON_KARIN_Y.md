@@ -33,7 +33,7 @@ or texture. The shared contract is
 | `case-derived` | Leon's native hair PFB (`cha000_21`) has no Stamp or record components; native Leon hair never shows blood either. Hair blood would need a different master and new PFB components; not attempted. |
 | `case-derived` | PFBs whose MDF the Mod does not ship (alternate costume variants) were skipped: the native MDF has no Karin materials to bind. |
 | `case-derived` | The no-fade face variant `cha000_11` uses interval 240, update 0, operand 0, which is a native example of a slower or frozen record layer. |
-| `hypothesis` | The earlier dark result came from rebinding a different texture packing (NormalRoughnessCavity, AlphaTranslucentOcclusionSSS) straight into `Character_Player_Default` slots. Not isolated; re-test with per-channel remapping before relying on it. |
+| `reference-inferred` | The earlier dark result came from rebinding a Character-layout NRMR that a converter had bound to the Env NRRC slot (B = 0, smoothness in A) straight into `Character_Player_Default`: native Character NRMR has B near 1. Native texture statistics and the repair are in [`BLOOD_REFURBISH_BATCH.md`](BLOOD_REFURBISH_BATCH.md); not yet runtime-checked. |
 
 ## Deployment note
 

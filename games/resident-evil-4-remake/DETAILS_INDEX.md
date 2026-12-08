@@ -86,6 +86,7 @@ gate, use [`AGENT_CHECKLIST.md`](AGENT_CHECKLIST.md).
 | [`cases/KRAUSER_KARIN_SSF.md`](cases/KRAUSER_KARIN_SSF.md) | Krauser replacement case covering staged load/proportion/crash diagnosis, material lookup progression, MDF-only false closure, hidden Mesh compatibility submeshes, and late Figure/event route attribution |
 | [`cases/LEON_KARIN_UMBRELLA.md`](cases/LEON_KARIN_UMBRELLA.md) | Leon replacement case covering animation-rest/proportion separation, finger pivots, rigid shells, saved hair/footwear shape, Chain frames, fixed weighted roots, and tail segment density |
 | [`cases/LEON_KARIN_Y.md`](cases/LEON_KARIN_Y.md) | Karin_Y→Leon native blood (2026-12-08): record-system UV2, PFB `RecordSys_rtt` material-name binding (`runtime-confirmed`), fade interval, hair limit, why an earlier master swap went dark |
+| [`cases/BLOOD_REFURBISH_BATCH.md`](cases/BLOOD_REFURBISH_BATCH.md) | Blood refurbish of eight Leon/Ada replacement packages (2026-12-08): three package classes, master conversion, VRC texture repack, overlapping UV2, PAK sequence patching (`offline-accepted`) |
 | [`templates/PROJECT_RECORDS.md`](templates/PROJECT_RECORDS.md) | Copyable consumer, candidate, handoff, and test-record templates |
 
 ## Truth Hierarchy

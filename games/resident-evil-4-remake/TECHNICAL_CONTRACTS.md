@@ -637,14 +637,50 @@ fade entirely. Which channel holds blood, dirt, or wet is unconfirmed, so
 changing all four slows all three.
 
 **Brightness.** Do not get blood by moving a replacement's materials onto a
-blood-capable master unless every packed texture is remapped to that master's
-channel contract (§4.3). An earlier attempt on third-party Karin 2D/CCD PAKs
-rebound `NormalRoughnessCavityMap` and `AlphaTranslucentOcclusionSSSMap`
-straight into the `Character_Player_Default` slots, and the surfaces turned
-very dark. The cause was not isolated; a channel-contract mismatch is the
-leading `hypothesis`. Karin Y kept its already blood-capable, correctly packed
-masters and changed only UV2 and the PFB names: brightness unchanged, blood
-visible.
+blood-capable master unless every packed texture matches that master's channel
+contract (§4.3). Native evidence (current build, 2026-12-08, per-channel
+statistics of decoded native textures, `case-derived`):
+
+| Texture | R | G | B | A |
+| --- | --- | --- | --- | --- |
+| Env `*_NRRC` (`NormalRoughnessCavityMap`, 8 samples) | roughness | normal Y | cavity, about 1 | normal X |
+| Character `*_NRMR` (`NormalRoughnessMap`, 4 Ada samples) | normal X | normal Y | about 1 (0.87-1) | roughness 0.55-0.9 |
+| Character `*_ATOC` (`AlphaTranslucentOcclusionCavityMap`) | alpha | 1 | occlusion | cavity |
+
+Third-party VRC-converted Karin PAKs bind a Character-layout NRMR (normal in
+R/G, B = 0, A = smoothness 0.13-0.47, highest on metal) into the Env NRRC slot
+and hide the result under a 10x emissive. Rebinding that texture straight into
+a `Character_Player_Default` slot made the surface very dark: B = 0 is read
+where native Character NRMR is near 1. The repair repacks NRMR to
+(R, G, 255, 255 - A) under a new path, keeps the ATOC (already the Character
+layout), and moves the material to a template whose brightness is
+runtime-confirmed. The causal claim is `reference-inferred` (texture
+statistics, not shader source) until a runtime check of the repaired PAKs.
+Karin Y kept its already blood-capable, correctly packed masters and changed
+only UV2 and the PFB names: brightness unchanged, blood visible.
+
+**Converting a master without a record slot.** Clone a runtime-confirmed
+blood-capable material (`Character_Detail` for cloth, cut-out and two-sided
+parts; native `Character_Detail` has alpha-test users, native
+`Character_Player_Default` has none). Keep the source name, flags, shader
+fields, base textures, and the value of every property the template shares
+(watch renamed fields such as `SSS_Channel` to `SSSChannel`); drop only
+properties whose source value is neutral. For Env sources, carry only colour,
+alpha reference, and translucency: Env scalar semantics, such as `Roughness`,
+differ.
+
+**Existing UV2 is not proof.** Converted meshes may already have `uvCount=2`
+with UV2 copied from UV1 or overlapping (measured: about 97% overlap on a
+VRC body). Rasterize UV2 per visible submesh and require no overlap; otherwise
+rewrite it in place with the same packing as a new UV2.
+
+**Writers.** The MDF add-on does not recompute `GPUBufferOffset` without a
+GPBF block and writes the string table from the last seek; set the last
+material's value to the string-table start. MDFs written by other tools may
+share strings, so a byte round trip fails while the content is equal: compare
+every material field instead. A KPKA entry's last field is a checksum that
+REE.Packer fills in; this pipeline's PAKs carry 0 and loaded at runtime, so
+rewrite changed entries with 0 and keep untouched entries byte-identical.
 
 **RSZ string edits.** Renaming `MaterialName` changes the data length.
 Re-serialize the instance block field by field, with alignment counted from the
