@@ -73,6 +73,8 @@ first stage where the result diverges is the best fault boundary.
 | Eyes converge or face looks dirty | eye pivots/weights and unified Head transfer | rig/overlap/normals | repainting textures first |
 | Candidate Verify fails but its files match | four-way master/disk/state/runtime audit | unrelated base drift | deleting unexpected files |
 | Multi-phase release stops after Blender succeeds | child wrapper source and outer phase log | nested PowerShell `exit`, stale `$LASTEXITCODE`, or missing throw/return contract | manually running later phases while leaving the orchestrator broken |
+| Replacement never shows hit blood, dirt, or rain wetness (the native character does) | Mesh `uvCount` and a typing-3 UV2 element; each visible material's master has a `RecordSys_rtt` slot; every PFB `MaterialParam(RecordSys_rtt).MaterialName` vs the visible material names; Stamp present in that PFB; whether the Mod ships that PFB at all | no UV2; record binding names hidden native materials; non-record master (hair, emissive, transparent) | moving materials onto a blood master without remapping packed channels: surfaces go very dark ([`TECHNICAL_CONTRACTS.md`](TECHNICAL_CONTRACTS.md#47-dynamic-blood-dirt-and-wet-record-system)) |
+| Blood appears but fades within seconds | `ReLibMarkStampController.IntervalFrame*` and `RenderTargetOperator` operands in the costume/face PFBs | native fade pacing | shrinking the operand below the 8-bit step, which can stop the fade or round to nothing (§4.7) |
 
 ## Loading Stall Isolation
 

@@ -2158,5 +2158,9 @@
   {
     "document": "games/resident-evil-4-remake/VALIDATION_AND_RELEASE.md",
     "original_target": "../Karin_SSF_Replace_Krauser/Work/reports/krauser-r11-runtime-acceptance.json"
+  },
+  {
+    "document": "games/resident-evil-4-remake/cases/LEON_KARIN_Y.md",
+    "original_target": "../../KarinYReplaceLeon/SOP.md"
   }
 ]

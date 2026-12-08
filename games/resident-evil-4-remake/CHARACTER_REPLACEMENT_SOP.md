@@ -400,6 +400,10 @@ change invalidates the prior FBXSKEL evidence.
    document coordinate conversion, and prove non-target UV hashes are unchanged.
 12. Derive packed texture channels from source documentation plus pixel audit,
    not filenames or Blender preview alone.
+   If the goal includes native hit blood/dirt/wet, close the record-system
+   chain (blood-capable master, UV2 stream, PFB `RecordSys_rtt` name binding,
+   Stamp) in
+   [`TECHNICAL_CONTRACTS.md` §4.7](TECHNICAL_CONTRACTS.md#47-dynamic-blood-dirt-and-wet-record-system).
 13. Separate alpha-test/cutout surfaces from continuous transparency when their
    render contracts differ.
 14. Give continuous transparent surfaces dedicated materials and opacity

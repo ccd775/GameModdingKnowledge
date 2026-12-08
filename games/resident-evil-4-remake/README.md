@@ -2,7 +2,7 @@
 
 ## 范围
 
-这里整理 RE4R 角色替换的通用合同和九个 Karin 案例：Ashley、Luis、Merchant、Ada、Krauser、Leon 等。完整专题文档保存在本目录，案例中的路径、hash、骨数和 Chain 参数只对注明的游戏 build 有效。
+这里整理 RE4R 角色替换的通用合同和十个 Karin 案例：Ashley、Luis、Merchant、Ada、Krauser、Leon 等。完整专题文档保存在本目录，案例中的路径、hash、骨数和 Chain 参数只对注明的游戏 build 有效。
 
 ## 核心方法
 
@@ -13,6 +13,7 @@
 - Chain topology、rest frame、terminal、参数和碰撞分开改变；一个分支的运行时拒绝不等于整个角色绑定失败。
 - PFB/RSZ/JCNS 修改必须来自当前 build，要求语义字段差分、序列化回读、确定性构建和候选绑定的运行时报告。
 - 高跟鞋、脚骨方向、鞋底平面和地面接触是不同命题，不能用一个角度或最低点代替全部证明。
+- 游戏原生受击血迹/污渍/湿身要四环闭合：母材质有 `RecordSys_rtt` 槽、网格有 UV2、PFB 的 `MaterialParam(RecordSys_rtt)` 按材质名指向可见材质、同一 PFB 有 Stamp；为出血换母材质而不重映射打包通道会让角色变暗（技术合同 §4.7，Leon/Karin_Y 案例）。
 
 ## RE Engine 跨作参考
 

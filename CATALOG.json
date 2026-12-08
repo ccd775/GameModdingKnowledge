@@ -150,7 +150,7 @@
       "path": "games/resident-evil-4-remake",
       "status": "multi-case-runtime-confirmed",
       "milestone": "build-sensitive character replacement contracts",
-      "topics": ["Mesh/MDF/TEX", "FBXSKEL", "Chain", "PFB/RSZ", "JCNS"]
+      "topics": ["Mesh/MDF/TEX", "FBXSKEL", "Chain", "PFB/RSZ", "JCNS", "blood record system (UV2 + RecordSys_rtt binding)"]
     },
     {
       "id": "left-4-dead-2",

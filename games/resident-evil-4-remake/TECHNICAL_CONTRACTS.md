@@ -6,7 +6,8 @@
 > Evidence level: mixed invariant and case-derived; project values require re-verification
 > Evidence basis: Ashley/Karin Y, Luis/Karin Riptide, Luis/Karin Wasakura,
 > Merchant/Karin Cloth04, Merchant/Karin DR03, Merchant/Karin Chrome,
-> Ada/Karin Nyako, Krauser/Karin SSF, and Leon/Karin Umbrella
+> Ada/Karin Nyako, Krauser/Karin SSF, Leon/Karin Umbrella, and
+> Leon/Karin Y blood record system (§4.7; 2026-12-08)
 
 ## 1. Consumer And Path Contracts
 
@@ -586,6 +587,69 @@ Pin encoder, flags, format, colorspace, mip generation, and CPU/GPU path. The
 current projects used deterministic CPU BC7 settings because GPU encoding could
 vary. Decode generated TEX and compare with documented thresholds appropriate to
 the chosen lossy format.
+
+### 4.7 Dynamic blood, dirt, and wet (record system)
+
+> Evidence: Leon/Karin Y r9-r11, build `22377325`, 2026-12-08. The four-link
+> chain below is `runtime-confirmed` (r10, user hit test: blood visible at
+> normal brightness). The fade rule is `offline-accepted` (r11). Master names,
+> field names, and numbers are `build-sensitive`; re-read them from current
+> files. Case: [`LEON_KARIN_Y.md`](cases/LEON_KARIN_Y.md).
+
+Hit blood, dirt, and rain wetness are not mesh decals. Each costume or face
+PFB owns a per-mesh record render texture. Hits are stamped into it in UV2
+space, and the material reads it back through UV2. A replacement shows blood
+only when all four links close:
+
+1. **Master slot.** The MDF material's master exposes a `RecordSys_rtt`
+   texture slot and the blood properties (`BloodIntensity`,
+   `Rec_use_SecondaryUV`, `BloodMask_Use_SecondaryUV`, ...). In this build
+   `Character_Detail` and `Character_Player_Default` have them.
+   `Character_Hair`, `Character_ReflectiveTransparent`, `Character_FakeGem`,
+   and `Env_Default_Emissive` do not.
+2. **UV2 stream.** The Mesh needs a second UV stream (`uvCount=2`, vertex
+   element typing 3 between UV1 and the weights, as in native meshes). A
+   replacement exported with one UV set can neither receive nor show blood. The
+   UV2 does not have to follow the source UV1. It only has to be
+   non-overlapping, inside 0-1, and close to uniform world density. Rescaling
+   the UV1 islands to world area and shelf-packing them with a gutter is enough.
+   Hidden compatibility submeshes can take UV2 = 0.
+3. **PFB binding by material name.** `via.render.MaterialParam` instances
+   with `VariableName=RecordSys_rtt` hand the runtime texture to materials by
+   `MaterialName`. Native PFBs name only native materials. When a replacement's
+   visible materials have other names, the binding lands on hidden
+   compatibility submeshes, or on nothing, and the visible surface keeps the
+   null record texture. Rename existing params to the visible blood-capable
+   material names, at most as many as the native PFB has. Do not add instances.
+   A PFB the Mod does not ship still binds native names, so ship a retargeted
+   copy of the current-build PFB.
+4. **Stamp.** `via.render.Stamp` (`TargetUV=1`, which is UV2) in the same PFB
+   paints the hits. A PFB without Stamp and record components, such as Leon's
+   hair PFB, gets no blood whatever its material says.
+
+**Fade.** `via.render.RenderTargetOperator` subtracts a small constant per
+channel on each update and clamps at zero (Leon body operand -0.003).
+`via.relib.effect.behavior.ReLibMarkStampController.IntervalFrameR/G/B/A`
+(native 24) sets how often it runs. To keep blood longer, raise the interval
+(24 to 240 is about 10x slower) and keep the operand. An operand smaller than
+about 1/510 may round to no change on an 8-bit target, which would stop the
+fade entirely. Which channel holds blood, dirt, or wet is unconfirmed, so
+changing all four slows all three.
+
+**Brightness.** Do not get blood by moving a replacement's materials onto a
+blood-capable master unless every packed texture is remapped to that master's
+channel contract (§4.3). An earlier attempt on third-party Karin 2D/CCD PAKs
+rebound `NormalRoughnessCavityMap` and `AlphaTranslucentOcclusionSSSMap`
+straight into the `Character_Player_Default` slots, and the surfaces turned
+very dark. The cause was not isolated; a channel-contract mismatch is the
+leading `hypothesis`. Karin Y kept its already blood-capable, correctly packed
+masters and changed only UV2 and the PFB names: brightness unchanged, blood
+visible.
+
+**RSZ string edits.** Renaming `MaterialName` changes the data length.
+Re-serialize the instance block field by field, with alignment counted from the
+data start (`offset % 16`). Require a byte-identical round trip before editing,
+then re-parse and assert that only the planned fields changed.
 
 ## 5. Chain Physics
 
