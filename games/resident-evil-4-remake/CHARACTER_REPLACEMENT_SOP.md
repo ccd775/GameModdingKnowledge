@@ -404,6 +404,10 @@ change invalidates the prior FBXSKEL evidence.
    chain (blood-capable master, UV2 stream, PFB `RecordSys_rtt` name binding,
    Stamp) in
    [`TECHNICAL_CONTRACTS.md` §4.7](TECHNICAL_CONTRACTS.md#47-dynamic-blood-dirt-and-wet-record-system).
+   When a Unity source package exists, audit metallic maps, tone correction,
+   and inherited template detail against it, and decode alpha-packed and sRGB
+   TEX back after encoding
+   ([`TECHNICAL_CONTRACTS.md` §4.9](TECHNICAL_CONTRACTS.md#49-unity-source-material-intent-versus-the-optimized-atlas), §4.6).
 13. Separate alpha-test/cutout surfaces from continuous transparency when their
    render contracts differ.
 14. Give continuous transparent surfaces dedicated materials and opacity

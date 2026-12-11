@@ -7,7 +7,8 @@
 > Evidence basis: Ashley/Karin Y, Luis/Karin Riptide, Luis/Karin Wasakura,
 > Merchant/Karin Cloth04, Merchant/Karin DR03, Merchant/Karin Chrome,
 > Ada/Karin Nyako, Krauser/Karin SSF, Leon/Karin Umbrella, and
-> Leon/Karin Y blood record system (§4.7; 2026-12-08)
+> Leon/Karin Y blood record system (§4.7; 2026-12-08), and Leon/Ada lilToon
+> shading layer with Unity-source material audit (§4.6, §4.8, §4.9; 2026-12-10)
 
 ## 1. Consumer And Path Contracts
 
@@ -588,6 +589,23 @@ current projects used deterministic CPU BC7 settings because GPU encoding could
 vary. Decode generated TEX and compare with documented thresholds appropriate to
 the chosen lossy format.
 
+Some encoder flags change content, not only quality (texconv, measured
+2026-12-10; `runtime-confirmed` through the symptoms in §4.8/§4.9):
+
+- **Alpha-weighted mips.** texconv's default mip filter weights colour by alpha.
+  Texels with alpha 0 get RGB 0 from mip 1 on (measured: A 0 -> RGB 0; A 26 or
+  128 -> RGB kept). Any texture that stores independent data in A is hit:
+  `ALBD` with A = 255 - metallic (metal texels turn black at distance), `NRMR`
+  with A = roughness (roughness-0 texels lose their normal), masks whose A is a
+  separate feature. Use `-sepalpha`. PIL's RGBA `resize` premultiplies the same
+  way, so build custom mips per channel.
+- **sRGB re-encoding.** For a `*_SRGB` output format, texconv treats a PNG
+  without an sRGB chunk (PIL writes none) as linear and re-encodes it:
+  (64, 128, 200) became (137, 188, 229); a whole atlas page averaged 181.8 ->
+  213.7. Pass `-srgb` or `-srgbi` and decode the result back.
+- **DDS depth.** When writing DDS yourself for the RE Mesh Editor packer, set
+  header depth to at least 1; depth 0 packs 0-byte mips (a 216-byte TEX).
+
 ### 4.7 Dynamic blood, dirt, and wet (record system)
 
 > Evidence: Leon/Karin Y r9-r11, build `22377325`, 2026-12-08. The four-link
@@ -686,6 +704,117 @@ rewrite changed entries with 0 and keep untouched entries byte-identical.
 Re-serialize the instance block field by field, with alignment counted from the
 data start (`offset % 16`). Require a byte-identical round trip before editing,
 then re-parse and assert that only the planned fields changed.
+
+### 4.8 Custom shading in a private master (lilToon layer)
+
+> Evidence: Karin WatchCat / PicodraTech on Leon and Ada, build `22377325`,
+> 2026-12-09/10. Injection, layer, emission flow, source-UV scroll, and the
+> dithered alpha fade are `runtime-confirmed` (figure showcase, two PCs).
+> Offsets, family counts, and register numbers are `build-sensitive`.
+> Case: [`LILTOON_KARIN_WATCHCAT_PICODRATECH.md`](cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md).
+
+A master material (`.mmtr`) embeds its compiled shaders. Effects the native
+masters lack (Unity lilToon matcap, rim, scrolling emission, toon tone
+correction) can be added by patching a **copy** of a master under a private
+path and pointing only the Mod's materials at it.
+
+**Anatomy.** `Character_Detail.mmtr` held 567 DXBC containers (VS/PS/GS/CS;
+SM 6.2 and SM 6.6 sets) with readable entry names (`PS_GBuffer`, `PS_Forward`,
+`PS_ShadowCast`, ...). Pass records start at 0x18 with stride 0x108; each holds
+eight u64 stage offsets and u32 sizes at +0xB0 + 4 * i (5948 references, 0
+mismatches in this build). The file ends with an 8-byte hash.
+
+**Private path.** Set the MDF material's `mmtrPath` to a new name and ship the
+patched copy as a loose file. Only materials that name it change. Use one
+private path per character, so two installed Mods never ship the same file.
+
+**Edit loop.** `dxc -dumpbin` -> edit the LLVM IR text -> `IDxcAssembler` ->
+strip STAT/ILDN -> `IDxcValidator` signs in place. Unchanged containers must
+round-trip to identical IR. A patched container grows (about 3 KB), so append
+it at the end of the file (container, then the original trailer hash) and
+rewrite its references. RE4 accepted the original trailer hash; MHWs does not
+(see the MHWs contract).
+
+**What the G-buffer pixel shader sees** (`Character_Detail` `PS_GBuffer`):
+
+| Item | Location |
+| --- | --- |
+| RT0 | emission; rgb Reinhard `e / (1 + max(e))`, a = 0.34 marks emissive |
+| RT1 / RT2 / RT3 | albedo + packed misc / octahedral world normal (Y fold) + roughness / velocity |
+| Camera, view matrix | SceneInfo reg 4-6 (transposed view rows), reg 7-9 `.w` (camera position) |
+| Time | EnvironmentInfo reg 0.x (milliseconds) |
+| UV0 / UV1 / world position | (INTERP0.w, INTERP1.x) / (INTERP1.y, INTERP1.z) / (INTERP2.w, INTERP3.x, INTERP3.y) |
+| Material record (heap family) | StructuredBuffer of 16-byte words; property block k at base + k (MDF offset / 16); texture heap indices follow in MDF slot order |
+
+SM 6.6 `PS_GBuffer` comes in two families: **heap** (ResourceDescriptorHeap +
+material record) and **table** (UserMaterial CB + named registers). The figure
+showcase used the heap family on the test GPU; a heap-only patch still took
+effect. SM 6.2 and table variants were left unpatched by design.
+
+**Slots and parameters.** `ScarDetail_Color` / `ScarDetail_Normal` contribute
+only through `ScarDetail_ON`. With `ScarDetail_ON = 0` they carry a per-material
+mask (atlas UV: R matcap 1, G matcap 2, B emission, A rim) and a per-material
+layer texture (RGBA8, no mips: matcap/emission tiles plus a parameter row).
+Every material gets its own parameters under one master. Later layouts added a
+16-bit atlas -> source-UV map (1024 x 2048), so a mask authored in the source
+model's UV can scroll correctly on an atlas, and a full-resolution scroll-mask
+block (1024 x 3072) blended against the tile by screen-space LOD.
+
+**Guards.** A texture heap index of -1 (not resident) sampled directly caused a
+TDR. Select the engine's null-black handle (RE4 Env offset 52, MHWs Env offset
+36) when the index is negative.
+
+**lilToon pieces that carried over** (from `lil_common_*.hlsl`): perspective
+matcap UV (B = normalize(up - V * V.y), T = cross(B, V) in RE's right-handed
+space, u right, v down); rim `pow(1 - |N.V|, power)` with border/blur tooning;
+emission UV mode 4 = (|N.V|, |N.V|) with rotation and `frac(scroll * t)` (this
+is lilToon's "flow": a colour cycle, not a moving band); blink; lilBlendColor's
+four modes. Matcap and rim go into albedo so deferred lighting lights them;
+the part above 1 and the emission go to RT0. Tone correction (`_MainTexHSVG`)
+runs in linear space.
+
+**Transparency.** A lilToon alpha mask became a private ATOC (R = alpha) with
+`BaseAlphaTestEnable` + `AlphaMaskUsed` and a very low `AlphaTestRef`; the
+patch adds `discard(alpha < IGN(SV_Position + 5.588 * frame))` over a 64-frame
+cycle, and TAA resolves the stipple into a fade. **Alpha-tested meshes have a
+depth prepass that runs `PS_ShadowCast`.** Patching only `PS_GBuffer` left a
+hard cut at `AlphaTestRef`: the prepass had already written depth, so skin
+behind discarded pixels failed the depth test. Patch both entries with the
+same discard (16 + 16 heap variants here). Shadows dither too.
+`Character_Default_Emissive` uses a different parameter layout; do not derive
+`Character_Detail` offsets from it.
+
+### 4.9 Unity-source material intent versus the optimized atlas
+
+> Evidence: Karin WatchCat on Leon, 2026-12-10. The metallic correction is
+> `runtime-confirmed` (outfit white again on the remote test PC); the sRGB and
+> template-detail corrections are `offline-accepted` (decoded and re-read).
+
+When a Unity package of the source avatar is available, audit the atlas
+against the Unity materials before trusting it:
+
+- **Metallic.** Unity metallic is `_Metallic * _MetallicGlossMap.r`. The
+  optimized atlas had baked the `_Metallic` float alone, so the jacket and suit
+  were metal 1 / roughness 0 while their metallic maps are black except
+  buckles. RE renders metal 1 as a mirror of a dark environment: the outfit
+  looked black chrome. Transfer the source maps to atlas space and extend
+  material IDs over the full bake padding (8 px of dilation left metal
+  outlines).
+- **Tone correction and normal maps.** `_MainTexHSVG` is not baked into the
+  atlas. Apply it per material in linear space (or knowingly drop the value
+  boost: RE lighting has no lilToon light clamp, so pushing whites to 1.0
+  over-exposes). `_UseBumpMap = 0` and `_BumpScale < 1` are also lost: the
+  atlas bakes every normal map at full strength.
+- **Inherited template detail.** MDFs cloned from a native template keep its
+  `DetailMap`. Every Karin `Character_Detail` material carried
+  `RibStitch1_Array_MSK4` (tiling 90 x 65, `Detail_Cavity` 1,
+  `RimColorDetail` 0.65): knit stripes on skin and suits (user screenshot of the
+  back). Native materials without detail use
+  `_Chainsaw/MasterMaterial/Textures/NullGrayArray.tex` with `Detail_Cavity`
+  0; copy that state. Keep an array texture in this array slot.
+- **The package's own hash list.** After editing MDFs or replacing TEX inside a
+  release ZIP, rewrite its `manifest.sha256` from the final bytes and list added
+  files; earlier passes had left 17 MDF lines stale.
 
 ## 5. Chain Physics
 

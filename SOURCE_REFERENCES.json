@@ -2162,5 +2162,21 @@
   {
     "document": "games/resident-evil-4-remake/cases/LEON_KARIN_Y.md",
     "original_target": "../../KarinYReplaceLeon/SOP.md"
+  },
+  {
+    "document": "games/resident-evil-4-remake/cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md",
+    "original_target": "../../../Shared/LilToonRE/SOP.md"
+  },
+  {
+    "document": "games/resident-evil-4-remake/cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md",
+    "original_target": "../../Karin_WatchCat_Replace_Leon/README.md"
+  },
+  {
+    "document": "games/monster-hunter-wilds/cases/KARIN_LILTOON_VARIANTS.md",
+    "original_target": "../../../Shared/LilToonRE/SOP.md"
+  },
+  {
+    "document": "games/monster-hunter-wilds/cases/KARIN_LILTOON_VARIANTS.md",
+    "original_target": "../../../MHWs/Karin_Variants/SOP.md"
   }
 ]

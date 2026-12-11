@@ -2,7 +2,7 @@
 
 ## 范围
 
-这里整理 RE4R 角色替换的通用合同和十个 Karin 案例：Ashley、Luis、Merchant、Ada、Krauser、Leon 等。完整专题文档保存在本目录，案例中的路径、hash、骨数和 Chain 参数只对注明的游戏 build 有效。
+这里整理 RE4R 角色替换的通用合同和十一个 Karin 案例：Ashley、Luis、Merchant、Ada、Krauser、Leon 等。完整专题文档保存在本目录，案例中的路径、hash、骨数和 Chain 参数只对注明的游戏 build 有效。
 
 ## 核心方法
 
@@ -14,6 +14,7 @@
 - PFB/RSZ/JCNS 修改必须来自当前 build，要求语义字段差分、序列化回读、确定性构建和候选绑定的运行时报告。
 - 高跟鞋、脚骨方向、鞋底平面和地面接触是不同命题，不能用一个角度或最低点代替全部证明。
 - 游戏原生受击血迹/污渍/湿身要四环闭合：母材质有 `RecordSys_rtt` 槽、网格有 UV2、PFB 的 `MaterialParam(RecordSys_rtt)` 按材质名指向可见材质、同一 PFB 有 Stamp；为出血换母材质而不重映射打包通道会让角色变暗（技术合同 §4.7，Leon/Karin_Y 案例）。
+- 原生母材质没有的效果（lilToon 的 matcap、边缘光、流光、色调校正）可以给母材质的**私有副本**里的 DXIL 打补丁，只让 Mod 的材质指向它；每材质参数放进空闲贴图槽。半透明渐变还要给深度预通道 `PS_ShadowCast` 打同样的补丁。照 Unity 源材质核对图集：金属度要乘金属度贴图，HSVG 不在图集里，模板继承的细节贴图（RibStitch 罗纹）要清掉；texconv 对 alpha 里有独立数据的贴图要 `-sepalpha`，sRGB 格式要 `-srgb`（技术合同 §4.6、§4.8、§4.9，lilToon 案例）。
 
 ## RE Engine 跨作参考
 

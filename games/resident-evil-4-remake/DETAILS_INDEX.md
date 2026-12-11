@@ -72,7 +72,7 @@ gate, use [`AGENT_CHECKLIST.md`](AGENT_CHECKLIST.md).
 | [`AGENTS.md`](AGENTS.md) | Mandatory behavior and knowledge-maintenance rules |
 | [`EVIDENCE_AND_AUTHORITY.md`](EVIDENCE_AND_AUTHORITY.md) | Truth hierarchy, evidence vocabulary, supersession, and report requirements |
 | [`CHARACTER_REPLACEMENT_SOP.md`](CHARACTER_REPLACEMENT_SOP.md) | End-to-end, gate-based long-running workflow |
-| [`TECHNICAL_CONTRACTS.md`](TECHNICAL_CONTRACTS.md) | Consumer, Mesh, rig, MDF/TEX, Chain, PFB/JCNS, and skeleton contracts |
+| [`TECHNICAL_CONTRACTS.md`](TECHNICAL_CONTRACTS.md) | Consumer, Mesh, rig, MDF/TEX (incl. record-system blood, patched private masters, Unity-source material audit), Chain, PFB/JCNS, and skeleton contracts |
 | [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Symptom-led fault isolation and disproven shortcuts |
 | [`VALIDATION_AND_RELEASE.md`](VALIDATION_AND_RELEASE.md) | Offline acceptance, deterministic packaging, deployment, and runtime matrices |
 | [`AGENT_CHECKLIST.md`](AGENT_CHECKLIST.md) | Short operational checklist for new and resumed tasks |
@@ -85,6 +85,7 @@ gate, use [`AGENT_CHECKLIST.md`](AGENT_CHECKLIST.md).
 | [`cases/ADA_KARIN_NYAKO.md`](cases/ADA_KARIN_NYAKO.md) | Ada replacement case covering PFB table/RSZ binding, source intent, sleeve frames, deployment proof, Chain terminals, and flat-sole contact frames |
 | [`cases/KRAUSER_KARIN_SSF.md`](cases/KRAUSER_KARIN_SSF.md) | Krauser replacement case covering staged load/proportion/crash diagnosis, material lookup progression, MDF-only false closure, hidden Mesh compatibility submeshes, and late Figure/event route attribution |
 | [`cases/LEON_KARIN_UMBRELLA.md`](cases/LEON_KARIN_UMBRELLA.md) | Leon replacement case covering animation-rest/proportion separation, finger pivots, rigid shells, saved hair/footwear shape, Chain frames, fixed weighted roots, and tail segment density |
+| [`cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md`](cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md) | lilToon shading layer for WatchCat/PicodraTech on Leon and Ada (2026-12-09/10): patched private master, per-material layer textures, dithered alpha with the `PS_ShadowCast` prepass, Unity-source metallic audit, texconv mip/sRGB traps, inherited rib detail |
 | [`cases/LEON_KARIN_Y.md`](cases/LEON_KARIN_Y.md) | Karin_Y→Leon native blood (2026-12-08): record-system UV2, PFB `RecordSys_rtt` material-name binding (`runtime-confirmed`), fade interval, hair limit, why an earlier master swap went dark |
 | [`cases/BLOOD_REFURBISH_BATCH.md`](cases/BLOOD_REFURBISH_BATCH.md) | Blood refurbish of eight Leon/Ada replacement packages (2026-12-08): three package classes, master conversion, VRC texture repack, overlapping UV2, PAK sequence patching (`offline-accepted`) |
 | [`templates/PROJECT_RECORDS.md`](templates/PROJECT_RECORDS.md) | Copyable consumer, candidate, handoff, and test-record templates |

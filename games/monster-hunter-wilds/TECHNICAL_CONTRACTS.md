@@ -162,6 +162,33 @@ BC7_UNORM、头字节 28/29 = `0x80 / 0x06`），R = 衣物/头发 0.90、皮肤
 打包闸门（`invariant`）：解包后逐个检查 MDF 引用的贴图，要么在包内，要么在官方 PAK
 索引里。一张找不到的贴图会让开机永久黑屏（见 [加载](LOADING_AND_REFRAMEWORK.md)）。
 
+### 5.4 私有母材质补丁：lilToon 材质层（2026-12-09/10）
+
+> 证据：Karin WatchCat / PicodraTech PT 的 lilToon 版，exe `1.42.0.2` / build `24705561`。
+> v1 在存档选择前的角色画面加载、无崩溃，debug 视图遮罩对位正确（`runtime-load-pass`，
+> 未进存档）；v2 只做了离线核对。方法本体（DXIL 改写、私有路径、层贴图、空句柄保护、
+> lilToon 公式）见 RE4 技术合同 §4.8（`games/resident-evil-4-remake/TECHNICAL_CONTRACTS.md`），
+> 这里只记本作不同之处。案例：[cases/KARIN_LILTOON_VARIANTS.md](cases/KARIN_LILTOON_VARIANTS.md)。
+
+- **mmtr pass 记录步长 0x110**（RE4 为 0x108）。
+- **必须重算容器尾哈希**：追加的补丁容器末尾 8 字节写 `sha256(新容器)[:8]`。沿用原哈希时
+  游戏复用缓存里的旧着色器，补丁完全不生效（RE4 沿用原哈希没有问题）。
+- 渲染角色的 `PS_GBuffer` 族：`mhws_cb`（堆 CBuffer，槽 i 的贴图堆索引在 reg `71 + i // 4`
+  分量 `i % 4`）与 `mhws_sb`（结构化缓冲）都打补丁；table 族与 SM 6.2 不打（本例 patched 36、
+  skipped 20、failed 16）。各族先用纯色探针分辨，不要按名字猜。
+- G-buffer：RT0 自发光（编码同 RE4，a = 0.34）；RT1.rgb 反照率；RT2.xy 是**视空间**八面体
+  法线（z 折叠），`n_world = Mᵀ · n_view`，M = SceneInfo reg 4–6；相机 reg 7–9 `.w`；
+  世界位置为 PS 输入 (4,3),(5,0),(5,1)；UV0 = (1,3),(2,0)，UV1 = (2,1),(2,2)。
+- 空句柄保护：堆索引为 -1 时改用 null-black 句柄（Env 偏移 36 = reg 2.y）。
+- 槽位：`Base_Equip_NoMultiBlend` 的 `Detail_ALBD_R`（槽 9）放遮罩、`Detail_NRRH_R`（槽 10）放
+  参数贴图；`DetailMaskMap` 必须保持 NullBlack，原版细节混合才保持关闭。
+- 贴图 `.tex.241106027`（GDeflate），按 §5.3 的单文件 streaming 路线写出。
+- 半透明渐变（RE4 的抖动 alpha + `PS_ShadowCast` 预通道补丁）**尚未移植**；生成脚本在 MHWs
+  模式下不产出 ATOC/ALPHA 参数。
+- 本作的变体流水线底色本来就是非金属（ALBD A = 255）、NRRO 为常量、细节遮罩为空，所以
+  没有 RE4 那种「整片金属」和模板罗纹细节问题；lilToon 的 HSVG 色调校正要自己套到 ALBD 上。
+  写 sRGB 格式时同样要 `-srgb`，alpha 里有独立数据的贴图要 `-sepalpha`（RE4 §4.6）。
+
 ## 6. chain2 与 clsp
 
 - chain2 `.14` 用 RE Chain Editor 14 读写。设置/分组参数按类别（双马尾、侧发、刘海、

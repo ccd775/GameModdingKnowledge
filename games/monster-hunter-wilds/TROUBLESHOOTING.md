@@ -16,6 +16,8 @@
 | 启动时弹「无法连接至服务器 R1152-AAA-AAA2」 | 离线/网络，与 mod 无关 | 按 F 关闭；只装 BoneSystem 也会出现 |
 | RE Mesh Editor 报 `Streaming mesh file is missing` | 只抽了 base Mesh | 同时抽取 `natives/stm/streaming/...` 版本 |
 | 背上武器陷进衣服 | 挂点照搬了原版局部偏移 | 按「挂点到外层背表面」原版间距放置 |
+| 打了补丁的私有母材质完全没变化（RE4 同样做法生效） | 追加容器沿用了原尾哈希，游戏复用缓存着色器 | 尾 8 字节改为 `sha256(新容器)[:8]`（技术合同 §5.4） |
+| lilToon 的 matcap / 流光近看有、离远就没了 | 遮罩贴图 alpha 存独立数据，texconv 默认 mip 按 alpha 加权把 RGB 清零 | 解码 mip 1–3；改用 `-sepalpha` 重出 |
 
 ## 已被证伪的捷径
 

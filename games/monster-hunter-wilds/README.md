@@ -8,6 +8,8 @@
 - **Karin_Original → 女性装备 `ch03_060_000`**：VRM 来源角色，使用社区 BoneSystem
   独立骨骼 + 表情映射 + chain2 物理，r1 → r6（2026-09-29 → 09-30），r6 用户验收。
 - **旧 Karin mod 的 1.042 材质修复**（2026-08-05）：游戏更新后装备 MDF 合同变化的迁移。
+- **Karin WatchCat / PicodraTech PT 的 lilToon 材质层**（2026-12-09/10）：给
+  `Base_Equip_NoMultiBlend` 的私有副本打 DXIL 补丁，v1 加载确认（未进存档），v2 未实机。
 
 所有具体后缀号、骨数、半径和参数都是 `build-sensitive` 或 `case-derived` 快照，只对
 文中注明的 build 有效（主要为 exe `1.42.0.2` / build `24705561`）。
@@ -32,6 +34,8 @@
   NRRO 不要用引擎 NullNRRO（粗糙度 0.5，布料会有集中高光）。
 - 碰撞体按「要推开布料的外表面」拟合，而不是按身体平均截面；再按静止间隙封顶。
 - 黑屏时先做环境负对照（原版字节原样放回原版路径），再二分 mod 文件。
+- 自定义着色走私有母材质副本（方法同 RE4 §4.8），本作追加的补丁容器**必须重算尾哈希**，
+  否则游戏复用缓存的旧着色器。
 
 ## 证据纪律
 
@@ -43,12 +47,13 @@
 ## 阅读入口
 
 - [技术合同](TECHNICAL_CONTRACTS.md)：资源版本、装备部位与挂点骨、骨架/BoneSystem、
-  脸部、材质与 TEX/NRRO、chain2/clsp
+  脸部、材质与 TEX/NRRO、私有母材质补丁（lilToon）、chain2/clsp
 - [加载与 REFramework](LOADING_AND_REFRAMEWORK.md)：散装 vs PAK、版本门槛、开机机理、Fluffy
 - [验证与发布](VALIDATION_AND_RELEASE.md)：离线闸门、自测夹具、负对照矩阵、发布纪律
 - [排障手册](TROUBLESHOOTING.md)：症状定位表、已证伪的捷径、元错误
 - [案例：Karin_Original 替换 ch03_060_000](cases/KARIN_ORIGINAL_CH03_060.md)
 - [案例：1.042 更新后的 MDF 合同迁移](cases/KARIN_1042_MDF_MIGRATION.md)
+- [案例：Karin 变体的 lilToon 材质层](cases/KARIN_LILTOON_VARIANTS.md)
 
 ## 公开边界
 

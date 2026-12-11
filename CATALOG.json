@@ -30,7 +30,7 @@
       "milestone": "Karin_Original 替换女装备 ch03_060_000 r6（BoneSystem 独立骨骼 + 表情映射 + chain2）",
       "date": "2026-09-30",
       "game_build": "24705561",
-      "topics": ["RE Engine", "REFramework LooseTextureLoader 版本门槛", "标题前黑屏机理", "BoneSystem", "装备部位引擎挂点骨", "NRRO 粗糙度", "chain2 v14 / clsp 碰撞位", "1.042 MDF 合同迁移", "标题自测与负对照矩阵"],
+      "topics": ["RE Engine", "REFramework LooseTextureLoader 版本门槛", "标题前黑屏机理", "BoneSystem", "装备部位引擎挂点骨", "NRRO 粗糙度", "chain2 v14 / clsp 碰撞位", "1.042 MDF 合同迁移", "标题自测与负对照矩阵", "私有母材质 DXIL 补丁（lilToon 层，尾哈希重算）"],
       "limits": ["表情幅度为估计值、未单独签收", "腰挂武器种类未逐一检查", "PAK 路线在新 REFramework 上未测", "自测只到标题画面"]
     },
     {
@@ -150,7 +150,7 @@
       "path": "games/resident-evil-4-remake",
       "status": "multi-case-runtime-confirmed",
       "milestone": "build-sensitive character replacement contracts",
-      "topics": ["Mesh/MDF/TEX", "FBXSKEL", "Chain", "PFB/RSZ", "JCNS", "blood record system (UV2 + RecordSys_rtt binding)"]
+      "topics": ["Mesh/MDF/TEX", "FBXSKEL", "Chain", "PFB/RSZ", "JCNS", "blood record system (UV2 + RecordSys_rtt binding)", "custom shading via patched private master (lilToon layer)", "texconv mip/sRGB traps"]
     },
     {
       "id": "left-4-dead-2",
