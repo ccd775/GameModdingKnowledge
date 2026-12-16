@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 真人快打1 | [MK1](games/mortal-kombat-1/README.md) | 多角色可见效果验收、骨架/骨盆/材质与 IoStore 排障；T1000 v8 材质复发仍在调查，未宣称全动作通过 |
 | 龙之信条2 | [Dragon's Dogma 2](games/dragons-dogma-2/README.md) | Karin PicodraTech v1.3.0 / Karin_Original v1.0.1 替换玩家角色（build 25290080 + DLC）：不改原生文件，REFramework Lua 在游戏构建身体时递入网格 / 材质 / chain，皮肤烘焙改道、体型表清空、骨驱动表情；用户本机实机用到 PicodraTech v1.2.0（比例问题由用户发现后修复），Original v1.0.1 裙摆修复经用户确认（「这次好了」）；v1.3.0、表情与 DLC build 由 agent 在测试机实机自测（读档、装备预览、头像、物理、表情、拍照、走跑跳攻蹲），表情幅度用户未单独确认；过场 / 攀爬 / 死亡未测，只替换女性人类 |
-| 鬼武者：新生 | [Onimusha WotS](games/onimusha-way-of-the-sword/README.md) | Karin→宫本武藏 v1.11.0：几何与 chain2 v17 次级物理均由用户实机确认；仅散装文件路线可用 |
+| 鬼武者：新生 | [Onimusha WotS](games/onimusha-way-of-the-sword/README.md) | Karin→宫本武藏 v1.11.0：几何与 chain2 v17 次级物理均由用户实机确认；女漂泊者（校服）v0.1.0：改写动画骨架 fbxskel 的平移以保留她自己的比例（跨作方法见 [RE Engine 骨架比例](references/RE_ENGINE_SKELETON_PROPORTIONS.md)），全身自发光、金色呼吸印记与发光眼睛（私有母材质），普通形态的待机与跑步由 agent 本机实机，鬼形态、战斗、双手握持、过场未测；仅散装文件路线可用 |
 | 怪物猎人：荒野 | [MHWs](games/monster-hunter-wilds/README.md) | Karin_Original→女装备 ch03_060_000 r6（BoneSystem 独立骨骼）：武器挂点、野外地图、裙摆碰撞与哑光材质经用户验收；依赖新版 REFramework 散装贴图加载；表情未单独签收；WatchCat / PicodraTech PT 的 lilToon 材质层（私有母材质 DXIL 补丁）v1 仅在存档选择前加载确认，v2 未实机 |
 | 地平线：西之绝境 | [Horizon Forbidden West](games/horizon-forbidden-west/README.md) | Karin_Original 替换贝塔 1.1.0（经 Mod Manager 角色切换扮演）：过场动画中的手指修复经用户确认；面部绑到 719 面部骨（照片模式表情可用，不眨眼）；裙摆、双马尾、尾巴借用 Beta 的 PBD 粒子摆动，经用户认可（2026-10-24）；身体只换 LOD0 |
 | 战神：诸神黄昏 | [God of War Ragnarök](games/god-of-war-ragnarok/README.md) | Karin_Original 替换奎托斯与同伴芙蕾雅：外观与行走由 agent 实机自测；用户实机看过芙蕾雅并反馈膝盖穿模，已修正共享源模型（烘焙 `kisekae_Knee`）后重建，修复版用户未单独确认；无次级物理与表情 |

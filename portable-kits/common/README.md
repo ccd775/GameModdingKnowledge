@@ -27,3 +27,14 @@ python -B portable-kits/common/modkit.py package ../MyMod/Output/stage --manifes
 ```powershell
 & $Blender --factory-startup --background --disable-autoexec --python-exit-code 1 ../MyMod/Ref/source.blend --python portable-kits/common/scripts/audit_blend_source.py -- --output ../MyMod/Work/reports/source.json
 ```
+
+## RE Engine 骨架比例（格式无关的参考实现）
+
+`scripts/re_proportion_retarget.py`（需要 numpy）实现 [RE Engine 骨架比例](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md) 的写法甲：关节世界朝向保持原生、只改 local 平移；链骨取源骨长与原生方向，分支骨保留源偏移，辅助骨按轴向/径向拆分（比例 = 新段长 / 原生段长），短于 2 cm 的段比例取 1，短于 2 mm 的段没有方向（旋转继承），终端关节显式继承旋转；输出每关节的几何矩阵供 LBS 烘焙，并带闸门（只改平移、FK 读回、链方向、钉住骨、左右差、bind 闭包负对照、腿误差曲线、边长比、双手相对偏移）。不读写任何游戏格式：把 base pose 提供者的世界 rest 喂进去，平移用各游戏自己的写入器写回。
+
+```powershell
+python -B portable-kits/common/scripts/re_proportion_retarget.py solve ../MyMod/Work/retarget-plan.json --output ../MyMod/Work/reports/retarget.json
+python -B portable-kits/common/scripts/re_proportion_retarget.py legcurve --thigh 0.40 --shin 0.43 --native-thigh 0.42 --native-shin 0.41
+```
+
+计划文件格式见脚本开头。闸门不通过时退出码为 1。

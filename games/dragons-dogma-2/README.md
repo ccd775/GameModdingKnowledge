@@ -56,6 +56,7 @@
 - [验证与发布](VALIDATION_AND_RELEASE.md)：闸门、发行包结构、证据分层、未测场景
 - [案例：Karin PicodraTech / Original](cases/KARIN_PICODRATECH_ORIGINAL.md)：版本轨迹与每一轮反馈
 - [便携工具包](../../portable-kits/dragons-dogma-2/README.md)：DD2Tool 源码、Lua 注入脚本、开发控制台、构建脚本
+- 跨作：[RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)：谁在写每根骨的 local T、两种等价写法、缩放锚点、闸门与参考实现
 
 ## 公开边界
 

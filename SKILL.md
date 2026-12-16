@@ -64,6 +64,11 @@ before authoring. Never use this root document as a live candidate state file.
 - PRAGMATA -> `games/pragmata/`
 - Resident Evil Requiem -> `games/resident-evil-requiem/`
 
+RE Engine titles (Onimusha, DMC5, MHWs, DD2, PRAGMATA, RE4R, RE9): before
+changing a character's proportions or rest, read
+[`references/RE_ENGINE_SKELETON_PROPORTIONS.md`](references/RE_ENGINE_SKELETON_PROPORTIONS.md)
+(who writes each joint's local translation, two equivalent routes, gates).
+
 Use a game's detailed documents only after routing. Do not transfer a resource
 path, bone count, threshold, archive index, material ID, or transform from one
 game or build to another without fresh evidence.

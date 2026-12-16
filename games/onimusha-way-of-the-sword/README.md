@@ -17,8 +17,14 @@ v1.11.0）。所有具体后缀号、骨数、偏移和参数都是 `build-sensi
   再决定工具适配层，不要让旧插件按相近版本近似。
 - 骨绑定**按名字**，不按索引：Mesh 加权骨只要在目标运行时骨架里同名存在且 rest 一致
   即可，骨序和骨数差异不影响。这条推翻了早期「必须复刻原生骨序」的硬约束。
-- 比例策略是一次全局相似变换 + **局部**方向修复，不是全身逐骨 directional retarget；
-  与原生动画/IK 冲突的区域（手臂、腿）采用原生 rest 闭包的 hybrid 方案。
+- **比例由动画骨架 `ch001_00_90.fbxskel.7` 决定，Mesh 骨表只是逆绑定**；只改 Mesh rest
+  会被 fbxskel 抵消。有两条已在实机跑过的路线：
+  - Karin（v1.11.0，fbxskel 不改）：一次全局相似变换，加上局部方向修复；手臂、腿用
+    原生 rest 闭包的 hybrid 方案。
+  - 女漂泊者（v0.1.0，2026-12-12）：改写 fbxskel 的平移，换成源模型的骨长，方向和
+    关节坐标系保持原生，几何烘进新 rest；她的比例因此保留下来。
+  选哪条、怎么推广到其它 RE 作品，见
+  [RE Engine 骨架比例](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)。
 - chain2 的静止指向必须从 mesh 几何逐节点反算，不能沿用供体四元数；`angleLimitDir`
   表达在**父骨坐标系**。
 - 调物理参数前先逐字段 diff：**从原生出发、只改已证明必须改的**；跨链族搬运档位是本
@@ -48,6 +54,9 @@ REFramework 找不到 `sha3_rsa_code_start` 时未加密 PAK 被忽略，没有 
 - [验证与发布](VALIDATION_AND_RELEASE.md)：加载路线、闸门、打包器血统、确定性
 - [排障手册](TROUBLESHOOTING.md)：症状导向的定位表与已被证伪的捷径
 - [案例：Karin PicodraTech 替换宫本武藏](cases/MUSASHI_KARIN_PICODRATECH.md)
+- [案例：女漂泊者（校服，自发光）替换宫本武藏](cases/MUSASHI_ROVER_SCHOOL.md)：改写 fbxskel
+  保留源比例、MMD 贴花抬升、全身自发光母材质
+- 跨作：[RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)
 
 ## 公开边界
 

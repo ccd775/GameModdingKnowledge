@@ -52,6 +52,7 @@
 - [验证与发布](VALIDATION_AND_RELEASE.md)：闸门清单、打包、Fluffy 安装、展柜自测自动化
 - [排障手册](TROUBLESHOOTING.md)：症状导向的定位表与已被证伪的捷径
 - [案例：Karin → 里昂 / 格蕾丝](cases/KARIN_LEON_GRACE.md)：版本轨迹、每一轮发现、未解决项
+- 跨作：[RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)：谁在写每根骨的 local T、两种等价写法、缩放锚点、闸门与参考实现
 
 ## 公开边界
 

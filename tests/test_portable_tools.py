@@ -2,6 +2,7 @@
 from __future__ import annotations
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import struct
@@ -7724,6 +7725,234 @@ class Nioh2Tools(unittest.TestCase):
                                                                        '.dds', '.png', '.vb', '.ib', '.buf', '.npz', '.bin')])
         self.assertFalse([p for p in kit.rglob('*.py') if p.stem in ('cmpvb', 'mwheads', 'mwheads2', 'survey', 'findcount',
                                                                     'lidscan', 'test_tool')])
+
+
+# --- RE Engine proportion retarget (common, format-free) ------------------------------------------
+RPR_JOINTS = [  # name, parent, position (Y up, metres); A-pose arms 45 degrees down
+    ('root', None, (0, 0, 0)), ('Hip', 'root', (0, 1.0, 0)), ('Spine_0', 'Hip', (0, 1.001, 0)),
+    ('Spine_1', 'Spine_0', (0, 1.2, 0)), ('Spine_2', 'Spine_1', (0, 1.4, 0)), ('Neck', 'Spine_2', (0, 1.5, 0)),
+    ('Head', 'Neck', (0, 1.6, 0)), ('Sword', 'Hip', (0.2, 1.0, 0.1))]
+for _s, _x in (('L_', 1.0), ('R_', -1.0)):
+    _d = (_x * math.sqrt(0.5), -math.sqrt(0.5), 0.0)
+    _ua = (_x * 0.18, 1.45, 0.0)
+    _fa = tuple(_ua[i] + 0.30 * _d[i] for i in range(3))
+    _ha = tuple(_fa[i] + 0.25 * _d[i] for i in range(3))
+    RPR_JOINTS += [
+        (_s + 'Shoulder', 'Spine_2', (_x * 0.05, 1.45, 0)), (_s + 'UpperArm', _s + 'Shoulder', _ua),
+        (_s + 'Twist', _s + 'UpperArm', tuple(_ua[i] + 0.15 * _d[i] + (0.01 if i == 2 else 0) for i in range(3))),
+        (_s + 'Forearm', _s + 'UpperArm', _fa), (_s + 'Hand', _s + 'Forearm', _ha),
+        (_s + 'IndexF1', _s + 'Hand', tuple(_ha[i] + 0.06 * _d[i] + (0.02 if i == 2 else 0) for i in range(3))),
+        (_s + 'PinkyF1', _s + 'Hand', tuple(_ha[i] + 0.05 * _d[i] - (0.02 if i == 2 else 0) for i in range(3))),
+        (_s + 'Thigh', 'Hip', (_x * 0.1, 0.95, 0)), (_s + 'Shin', _s + 'Thigh', (_x * 0.1, 0.5, 0)),
+        (_s + 'Foot', _s + 'Shin', (_x * 0.1, 0.08, 0)), (_s + 'Toe', _s + 'Foot', (_x * 0.1, 0.02, 0.12))]
+RPR_HELPERS = {'root', 'Sword', 'L_Twist', 'R_Twist'}
+
+
+def rpr_native(m):
+    import numpy as np
+    names = [j[0] for j in RPR_JOINTS]
+    parents = [names.index(j[1]) if j[1] else -1 for j in RPR_JOINTS]
+    world = np.zeros((len(names), 4, 4))
+    for i, (_, _, pos) in enumerate(RPR_JOINTS):
+        world[i] = np.eye(4)
+        # arbitrary native joint frames: the method must not care what they are
+        world[i][:3, :3] = m.axis_angle((math.sin(i), math.cos(i), 0.5), 0.3 * i)
+        if names[i] == 'Spine_1':
+            world[i][:3, :3] *= 1.1      # a non-1 scale must survive read-back
+        world[i][:3, 3] = pos
+    return m.Skeleton(names, parents, world)
+
+
+def rpr_plan(m, native):
+    mapping = {n: n for n in native.names if n not in RPR_HELPERS}
+    aim = {'Hip': 'Spine_0', 'Spine_2': 'Neck', 'L_Hand': 'L_IndexF1', 'R_Hand': 'R_IndexF1'}
+    roll = {'L_Hand': ('L_IndexF1', 'L_PinkyF1'), 'R_Hand': ('R_IndexF1', 'R_PinkyF1')}
+    return m.Plan(mapping, aim, roll, {'Hip'})
+
+
+def rpr_positions(native):
+    import numpy as np
+    return {n: native.world[i][:3, 3].copy() for i, n in enumerate(native.names)}
+
+
+class REProportionRetarget(unittest.TestCase):
+    def setUp(self):
+        if importlib.util.find_spec('numpy') is None:
+            self.skipTest('numpy not installed')
+        self.m = module('common', 're_proportion_retarget')
+        self.native = rpr_native(self.m)
+        self.plan = rpr_plan(self.m, self.native)
+
+    def test_rpr_identity_source_changes_nothing(self):
+        import numpy as np
+        r = self.m.solve(self.native, rpr_positions(self.native), self.plan)
+        self.assertLess(np.max(np.abs(r['world'] - self.native.world)), 1e-9)
+        for name, g in r['geometry'].items():
+            self.assertLess(np.max(np.abs(g - np.eye(4))), 1e-9, name)
+        gates = self.m.check(self.native, r)
+        self.assertTrue(gates['passed'], gates['errors'])
+        self.assertEqual(r['degenerate'], ['Hip'])           # the 1 mm Hip -> Spine_0
+        self.assertEqual(r['kind']['Spine_0'], 'branch')
+
+    def test_rpr_tpose_source_with_native_lengths_lands_on_native_rest(self):
+        import numpy as np
+        src = rpr_positions(self.native)
+        for s, angle in (('L_', math.pi / 4), ('R_', -math.pi / 4)):
+            pivot = src[s + 'UpperArm'].copy()
+            turn = self.m.axis_angle((0, 0, 1), angle)
+            for n in ('Forearm', 'Hand', 'IndexF1', 'PinkyF1'):
+                src[s + n] = pivot + turn @ (src[s + n] - pivot)
+        r = self.m.solve(self.native, src, self.plan)
+        self.assertLess(np.max(np.abs(r['world'] - self.native.world)), 1e-9)
+        # source geometry at the T-pose hand is carried onto the native (A-pose) hand
+        moved, _ = self.m.bake([src['L_Hand']], [[0]], [[1.0]], [r['geometry']['L_Forearm']])
+        self.assertLess(np.max(np.abs(moved[0] - self.native.world[self.native.index['L_Hand']][:3, 3])), 1e-9)
+        # terminal joints inherit their parent's rotation explicitly, never a silent identity
+        self.assertTrue(np.allclose(r['rotation']['L_IndexF1'], r['rotation']['L_Hand']))
+        self.assertFalse(np.allclose(r['rotation']['L_IndexF1'], np.eye(3)))
+        self.assertIn('inherit', r['kind']['L_IndexF1'])
+
+    def test_rpr_lengths_change_translations_only(self):
+        import numpy as np
+        src = rpr_positions(self.native)
+        for s in ('L_', 'R_'):
+            ua, fa = src[s + 'UpperArm'].copy(), src[s + 'Forearm'].copy()
+            shift_fa = (fa - ua) * -0.1                     # upper arm x0.9
+            for n in ('Forearm', 'Hand', 'IndexF1', 'PinkyF1'):
+                src[s + n] = src[s + n] + shift_fa
+            fa = src[s + 'Forearm']
+            shift_h = (src[s + 'Hand'] - fa) * -0.2         # forearm x0.8
+            for n in ('Hand', 'IndexF1', 'PinkyF1'):
+                src[s + n] = src[s + n] + shift_h
+            shin, foot = src[s + 'Shin'].copy(), src[s + 'Foot'].copy()
+            shift_f = (foot - shin) * 0.1                   # shin x1.1
+            for n in ('Foot', 'Toe'):
+                src[s + n] = src[s + n] + shift_f
+        r = self.m.solve(self.native, src, self.plan)
+        gates = self.m.check(self.native, r)
+        self.assertTrue(gates['passed'], gates['errors'])
+        nl, rl, i = self.native.local(), r['local'], self.native.index
+        self.assertTrue(np.allclose(rl[i['L_Hand']][:3, 3], nl[i['L_Hand']][:3, 3] * 0.8))
+        self.assertTrue(np.allclose(rl[i['R_Foot']][:3, 3], nl[i['R_Foot']][:3, 3] * 1.1))
+        self.assertAlmostEqual(r['ratio']['L_UpperArm'], 0.9)
+        # helper: axial part scales with the upper arm, the 1 cm radial part stays
+        nat_twist = self.native.world[i['L_Twist']][:3, 3] - self.native.world[i['L_UpperArm']][:3, 3]
+        new_twist = r['world'][i['L_Twist']][:3, 3] - r['world'][i['L_UpperArm']][:3, 3]
+        axis = np.array([math.sqrt(0.5), -math.sqrt(0.5), 0])
+        self.assertAlmostEqual(float(new_twist @ axis), float(nat_twist @ axis) * 0.9)
+        self.assertAlmostEqual(float(new_twist[2]), 0.01)
+        # Hip is pinned and its bone is degenerate: the sword keeps its native offset exactly
+        self.assertTrue(np.allclose(r['world'][i['Sword']][:3, 3], self.native.world[i['Sword']][:3, 3]))
+        self.assertTrue(np.allclose(r['world'][i['Hip']], self.native.world[i['Hip']]))
+        self.assertLess(max(gates['left_right_length_diff'].values()), 1e-9)
+
+    def test_rpr_short_phalanx_still_aims_and_pinned_child_keeps_ratio(self):
+        import numpy as np
+        m = self.m
+        pts = {'root': (0, 0, 0), 'Hand': (0, 1, 0), 'F1': (0.04, 1, 0), 'F2': (0.057, 1, 0), 'F3': (0.074, 1, 0)}
+        names = list(pts)
+        world = np.zeros((5, 4, 4))
+        for i, n in enumerate(names):
+            world[i] = np.eye(4)
+            world[i][:3, 3] = pts[n]
+        native = m.Skeleton(names, [-1, 0, 1, 2, 3], world)
+        src = {n: np.array(v, float) for n, v in pts.items()}
+        src['F3'] = src['F2'] + 0.017 * np.array([math.cos(math.radians(60)), -math.sin(math.radians(60)), 0])
+        r = m.solve(native, src, m.Plan({n: n for n in names[1:]}))
+        self.assertEqual(r['degenerate'], [])                 # a 1.7 cm bone is not degenerate
+        self.assertEqual(r['kind']['F3'], 'chain+inherit')
+        off = r['world'][4][:3, 3] - r['world'][3][:3, 3]
+        self.assertTrue(np.allclose(off, [0.017, 0, 0]))      # native direction, source length
+        self.assertTrue(m.check(native, r)['passed'])
+        # a pinned aim child keeps its native offset, so helpers along that bone keep ratio 1
+        nat = rpr_positions(self.native)
+        src = dict(nat)
+        src['Head'] = nat['Neck'] + (nat['Head'] - nat['Neck']) * 0.8
+        free = m.solve(self.native, src, self.plan)
+        self.assertAlmostEqual(free['ratio']['Neck'], 0.8)
+        pinned = rpr_plan(m, self.native)
+        pinned.pinned = {'Hip', 'Head'}
+        self.assertAlmostEqual(m.solve(self.native, src, pinned)['ratio']['Neck'], 1.0)
+
+    def test_rpr_check_catches_a_moved_mapped_pin(self):
+        r = self.m.solve(self.native, rpr_positions(self.native), self.plan)
+        self.assertTrue(r['kind']['Hip'].startswith('pinned'))   # Hip is mapped and pinned
+        r['local'][self.native.index['Hip']][1, 3] += 0.01
+        r['world'][self.native.index['Hip']][1, 3] += 0.01
+        gates = self.m.check(self.native, r)
+        self.assertFalse(gates['passed'])
+        self.assertTrue(any('pinned' in e for e in gates['errors']), gates['errors'])
+
+    def test_rpr_ambiguous_aim_is_refused(self):
+        plan = rpr_plan(self.m, self.native)
+        del plan.aim['Hip']
+        with self.assertRaises(ValueError):
+            self.m.solve(self.native, rpr_positions(self.native), plan)
+
+    def test_rpr_bind_closure_negative_control(self):
+        import numpy as np
+        base = {n: self.native.world[i] for i, n in enumerate(self.native.names)}
+        bind = {n: m.copy() for n, m in base.items()}
+        self.assertTrue(self.m.bind_closure(bind, base, ['L_Hand', 'Spine_1'])['passed'])
+        bind['L_Hand'] = bind['L_Hand'] @ self.m.translation([0, 0.001, 0])
+        self.assertFalse(self.m.bind_closure(bind, base, ['L_Hand', 'Spine_1'])['passed'])
+        self.assertFalse(self.m.bind_closure(bind, base, [])['passed'])
+        self.assertFalse(self.m.bind_closure(bind, base, ['Missing'])['passed'])
+
+    def test_rpr_leg_curve_and_bake_normals(self):
+        import numpy as np
+        flat = self.m.leg_error_curve(0.45, 0.42, 0.45, 0.42)
+        self.assertLess(max(abs(r['sink_m']) + abs(r['drift_m']) for r in flat), 1e-12)
+        longer = self.m.leg_error_curve(0.45, 0.47, 0.45, 0.42, (0, 90))
+        self.assertAlmostEqual(longer[0]['sink_m'], 0.05)
+        self.assertNotAlmostEqual(longer[1]['sink_m'], 0.05)
+        turn = np.eye(4)
+        turn[:3, :3] = self.m.axis_angle((0, 0, 1), math.pi / 2)
+        p, n = self.m.bake([[1, 0, 0]], [[0]], [[1.0]], [turn], normals=[[1, 0, 0]])
+        self.assertTrue(np.allclose(p[0], [0, 1, 0]) and np.allclose(n[0], [0, 1, 0]))
+
+    def test_rpr_hand_contact_shift(self):
+        import numpy as np
+        arm = {'UpperArm': [0.1893, 1.4046, -0.0364], 'Forearm': [0.3826, 1.2307, -0.0342],
+               'Hand': [0.5598, 1.0705, 0.055]}
+        native = {f'{s}_{n}': np.array(p) * ([1, 1, 1] if s == 'L' else [-1, 1, 1])
+                  for s in 'LR' for n, p in arm.items()}
+        left, right = ['L_UpperArm', 'L_Forearm', 'L_Hand'], ['R_UpperArm', 'R_Forearm', 'R_Hand']
+        same = self.m.hand_contact_shift(native, native, left, right)
+        self.assertLess(same['shift_m'], 1e-12)
+        uniform = {n: p * 0.9 for n, p in native.items()}  # shoulders and arms scale together
+        self.assertLess(self.m.hand_contact_shift(native, uniform, left, right)['shift_m'], 1e-12)
+        # narrow shoulders, slightly shorter arms (the Onimusha Rover case): hands cross ~12.7 cm
+        narrow = {}
+        for s, sign in (('L', 1), ('R', -1)):
+            ua = np.array([0.1024 * sign, 1.3825, -0.0755])
+            fa = ua + 0.863 * (native[f'{s}_Forearm'] - native[f'{s}_UpperArm'])
+            narrow.update({f'{s}_UpperArm': ua, f'{s}_Forearm': fa,
+                           f'{s}_Hand': fa + 0.891 * (native[f'{s}_Hand'] - native[f'{s}_Forearm'])})
+        shift = self.m.hand_contact_shift(native, narrow, left, right)
+        self.assertAlmostEqual(shift['shoulder_ratio'], 0.541, places=3)
+        self.assertAlmostEqual(shift['arm_ratio'], 0.877, places=3)
+        self.assertAlmostEqual(shift['lateral_m'], -0.127, places=3)
+
+    def test_rpr_cli_solve_json(self):
+        native = self.native
+        doc = {'native': {'names': native.names, 'parents': native.parents,
+                          'world': native.world.reshape(len(native.names), 16).tolist()},
+               'source': {k: v.tolist() for k, v in rpr_positions(native).items()},
+               'mapping': self.plan.mapping, 'aim': self.plan.aim,
+               'roll': {k: list(v) for k, v in self.plan.roll.items()}, 'pinned': ['Hip']}
+        plan_path, out = self.root_dir() / 'plan.json', self.root_dir() / 'out.json'
+        plan_path.write_text(json.dumps(doc), encoding='utf-8')
+        cli('common', 're_proportion_retarget', 'solve', plan_path, '--output', out)
+        result = json.loads(out.read_text(encoding='utf-8'))
+        self.assertTrue(result['gates']['passed'])
+        self.assertEqual(result['kind']['L_Hand'], 'chain')
+
+    def root_dir(self):
+        if not hasattr(self, '_temp'):
+            self._temp = tempfile.TemporaryDirectory(prefix='modding rpr ')
+            self.addCleanup(self._temp.cleanup)
+        return Path(self._temp.name)
 
 
 if __name__ == '__main__': unittest.main(verbosity=2)

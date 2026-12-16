@@ -59,6 +59,7 @@ v1.1 的碰撞体、重力、回弹和角度限制**一起**被接受，文档�
 - [验证与发布](VALIDATION_AND_RELEASE.md)：离线闸门、标题画面自测、Fluffy 安装与原地更新
 - [排障手册](TROUBLESHOOTING.md)：症状导向的定位表与已被证伪的捷径
 - [案例：Karin × DMC5](cases/KARIN_DMC5.md)：版本轨迹与每一轮反馈
+- 跨作：[RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)：谁在写每根骨的 local T、两种等价写法、缩放锚点、闸门与参考实现
 
 ## 公开边界
 

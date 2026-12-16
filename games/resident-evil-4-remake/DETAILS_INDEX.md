@@ -88,6 +88,7 @@ gate, use [`AGENT_CHECKLIST.md`](AGENT_CHECKLIST.md).
 | [`cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md`](cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md) | lilToon shading layer for WatchCat/PicodraTech on Leon and Ada (2026-12-09/10): patched private master, per-material layer textures, dithered alpha with the `PS_ShadowCast` prepass, Unity-source metallic audit, texconv mip/sRGB traps, inherited rib detail |
 | [`cases/LEON_KARIN_Y.md`](cases/LEON_KARIN_Y.md) | Karin_Y→Leon native blood (2026-12-08): record-system UV2, PFB `RecordSys_rtt` material-name binding (`runtime-confirmed`), fade interval, hair limit, why an earlier master swap went dark |
 | [`cases/BLOOD_REFURBISH_BATCH.md`](cases/BLOOD_REFURBISH_BATCH.md) | Blood refurbish of eight Leon/Ada replacement packages (2026-12-08): three package classes, master conversion, VRC texture repack, overlapping UV2, PAK sequence patching (`offline-accepted`) |
+| [`cases/KARIN_RETARGET_ROUND_2026-12-12.md`](cases/KARIN_RETARGET_ROUND_2026-12-12.md) | Skeleton retarget rolled out to WatchCat/PicodraTech Leon r2, SSF Krauser r12, PicodraTech Ada r5 (2026-12-12, `offline-accepted`): missing runtime skeletons, cross-character cha0 pelvis side effect and private-copy redirects, Krauser pelvis on an own-proportion FBXSKEL, Ada full-body motion T-key re-rest (shared blocks: repoint/drop), heel-to-flat tiptoe limit, lilToon rebase |
 | [`templates/PROJECT_RECORDS.md`](templates/PROJECT_RECORDS.md) | Copyable consumer, candidate, handoff, and test-record templates |
 
 ## Truth Hierarchy

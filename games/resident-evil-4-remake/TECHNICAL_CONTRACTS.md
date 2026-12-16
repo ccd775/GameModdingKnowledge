@@ -377,6 +377,27 @@ Submesh compaction is permitted only when:
 Keeping fragments can be safer when transparent draw order or isolated
 materials need explicit control.
 
+**Leon decapitation parts** (`reference-inferred` from the current-build native
+layout; Ichel r4 `offline-accepted`, runtime pending). Leon's face part
+`cha000_10` holds the face and the neck skin down to the collar. The chainsaw
+death hides 10. It then shows `cha000_11`, the severed head: Head/Neck_1 skin, a
+`CrossSection_Mat` cap facing down, and a ragdoll. It also shows `cha000_12`, the
+stump: Spine_2/Neck_0 skin and a cap facing up. No decoded motion scales a head
+or neck joint.
+
+In Ichel r1–r3 the neck lived in the body part (00), 11 was the face Mesh and
+12 was suppressed. After the chainsaw death the neck stayed intact and there was
+no cut surface. A client reported "almost no blood under chainsaw attacks".
+
+The fix (`Ichel_Replace_Leon/Scripts/neck_split.py`):
+
+1. Cut the body at the native 12 cap plane, moved along its normal until it
+   clears the costume.
+2. Move the skin above the cut into 10 (11 reuses it).
+3. Fold body-side weights above the cut into Neck_1.
+4. Close the ring with two `CrossSection_Mat` fan caps: facing down in 10/11
+   and facing up in 00. In normal play both caps sit inside the closed neck.
+
 ### 3.8 UV layer routing
 
 UV identity is positional at the serialization boundary unless the pinned
@@ -691,6 +712,14 @@ differ.
 with UV2 copied from UV1 or overlapping (measured: about 97% overlap on a
 VRC body). Rasterize UV2 per visible submesh and require no overlap; otherwise
 rewrite it in place with the same packing as a new UV2.
+
+**One record slot per face PFB** (Leon, `case-derived`). Each `cha000_10*`
+face PFB has a single `RecordSys_rtt` MaterialParam; body PFBs have 14–32. Only
+one face material can take accumulated blood. A second skin material in the
+face part stays clean, for example a neck moved there for decapitation. Put such
+skin into the bound material instead. Ichel r4 moves the neck's UV island into a
+free rect of the face page, scaled to 1/2 to fit, and box-filters the skin
+texels into that rect.
 
 **Writers.** The MDF add-on does not recompute `GPUBufferOffset` without a
 GPBF block and writes the string table from the last seek; set the last
@@ -1066,6 +1095,53 @@ skeleton:
 - identify extra joints such as lights or weapon anchors;
 - build a single-variable runtime candidate;
 - provide a rollback that does not disturb other characters/Mods.
+
+**Retargeted legs and the Hip track** (Leon, Ichel r4, `offline-accepted`,
+runtime pending). Below the Hip, Leon's body motions key only rotations. The
+Hip translation track carries the pelvis height for Leon's leg lengths, plus
+world travel (falls, ladders, step-ups). Once the legs use the character's own
+joints, no constant offset works. The needed offset changes with pose: 0 when
+standing, about −6 cm in a deep crouch. A formula proportional to height
+breaks on falls, whose keys reach −20 m to −89 m.
+
+Ichel r4 patches every raw-float Hip translation key of the campaign body
+motlists in place; none of those tracks were compressed. For each key it poses
+both leg sets with the same keyed rotations and shifts y by the difference of
+their lowest leg contacts (heel point, ankle and knee spheres). The shift fades
+out as the pelvis lies down. Additive layers are skipped. Leave Toe/ToeEnd
+contacts out: with different shoe platforms they make the pelvis bob up to 5 cm
+per stride.
+
+The patched lists replace Leon's for every user: other Leon costumes, and
+Mercenaries if it shares them. Cutscene motion stays unpatched. Scripts:
+`pelvis_retarget.py`, `patch_pelvis_motions.py`.
+
+**Moving the head off Leon's Head joint** (Ichel r5, `offline-accepted`,
+runtime pending). Matching the replacement's Head joint to Leon's (the usual
+floor-to-head scale) makes an anime-proportioned character tall: Ichel r4
+measured eyes +4.3 cm, skull +2.6 cm and hair top +9.9 cm above Leon's
+(`Scripts/probe_height.py`). r5 scales from the floor to the hair top instead
+and puts Spine_2 / Neck_0 / Neck_1 / Head at her own joints; only root,
+Null_Offset and Hip stay native. Points that make this work:
+
+- Leon's facial motlists key constant Spine_2 / Neck / Head translations *and*
+  rotations (Leon's rest) on the face part. The face still follows the body's
+  head turns in game, so the face part's shared joints are taken to come from
+  the body. This is an inference: check it first in gameplay with blink and lip
+  sync running (Extras figures play no facial motion and cannot show it). If it
+  fails, the face sits about 8 cm off the neck.
+- Build the face fit in Leon's head frame (shift the source by native Head −
+  new Head), then move the finished face part rigidly with Head. Every face
+  weight must lie inside the Head subtree for this to be exact.
+- Parts 10/20 follow the body bone by bone. Note that the shoulder binding had
+  already moved the hair part's shoulders, so accept either the native or the
+  post-shoulder state as the reference.
+- Mesh-only helpers and mounts (holsters, knife sheath, bags, chest/scapula/trap
+  helpers) keep their old place on the body through the old-to-new frame
+  similarity, not Leon's absolute rest.
+- PMX has one neck joint: Ichel r5 puts Neck_0 on it and Neck_1 5 mm above it,
+  so Leon's two-joint neck bend turns the Neck_1-weighted neck about its base.
+- Move the decapitation cut plane through the same similarity.
 
 ## 7. Suppressors And Placeholders
 

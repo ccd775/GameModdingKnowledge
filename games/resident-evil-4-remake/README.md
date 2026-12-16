@@ -33,6 +33,7 @@
 - [验证与发布](VALIDATION_AND_RELEASE.md)
 - [案例目录](cases/)
 - [项目记录模板](templates/PROJECT_RECORDS.md)
+- Cross-game: [RE Engine skeleton proportions and the runtime base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md) (Chinese): who writes each joint's local translation, two equivalent routes, scale anchors, gates, reference implementation
 
 ## 公开边界
 

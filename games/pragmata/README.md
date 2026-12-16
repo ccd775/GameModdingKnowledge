@@ -54,6 +54,7 @@ build `24543093`（2026-09-18 安装）有效。
 - [验证与发布](VALIDATION_AND_RELEASE.md)：闸门清单、确定性、打包
 - [排障手册](TROUBLESHOOTING.md)：症状导向的定位表与已被证伪的捷径
 - [案例：Karin → Hugh / Diana](cases/KARIN_HUGH_DIANA.md)：版本轨迹与每一轮反馈
+- 跨作：[RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)：谁在写每根骨的 local T、两种等价写法、缩放锚点、闸门与参考实现
 
 ## 公开边界
 

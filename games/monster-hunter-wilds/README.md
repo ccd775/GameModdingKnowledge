@@ -54,6 +54,7 @@
 - [案例：Karin_Original 替换 ch03_060_000](cases/KARIN_ORIGINAL_CH03_060.md)
 - [案例：1.042 更新后的 MDF 合同迁移](cases/KARIN_1042_MDF_MIGRATION.md)
 - [案例：Karin 变体的 lilToon 材质层](cases/KARIN_LILTOON_VARIANTS.md)
+- 跨作：[RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)：谁在写每根骨的 local T、两种等价写法、缩放锚点、闸门与参考实现
 
 ## 公开边界
 
