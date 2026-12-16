@@ -1,21 +1,30 @@
 {
+  "_note": "打包时生成一次，之后不改。validation 里的 runtime_* 是打包时的状态；之后的实机结果写进 PROJECT_STATE.md 和案例的版本表。路径写项目相对路径，{path, sha256} 引用的是本轮实际使用的报告或输入。",
   "schema_version": 3,
   "candidate_id": "candidate_000",
   "status": "working",
   "created_at": "YYYY-MM-DDTHH:MM:SS+08:00",
+  "supersedes": null,
   "target_survivor": "<target>",
-  "source_lock": {
-    "path": "<path>",
+  "vpk": {
+    "path": "<project-relative path>",
+    "size": 0,
     "sha256": "<hash>",
-    "verification": {"path": "<report>", "sha256": "<hash>"},
+    "entry_count": 0
+  },
+  "loose_tree": {"path": "<project-relative path>", "report": "<report>"},
+  "source_lock": {
+    "path": "source-lock.json",
+    "sha256": "<hash>",
+    "verification_report": "<report>",
     "required_roles_complete": false
   },
   "bind_contract": {
     "strategy": "<target-fit-mesh|source-fit-skeleton>",
+    "double_bind_transform_absent": true,
     "target_abi": {"path": "<report>", "sha256": "<hash>"},
     "pivot_and_seam": {"path": "<report>", "sha256": "<hash>"},
-    "triangle_edge_geometry": {"path": "<report>", "sha256": "<hash>"},
-    "double_bind_transform_absent": true
+    "triangle_edge_geometry": {"path": "<report>", "sha256": "<hash>"}
   },
   "animation_contract": {
     "output_slot": "<survivor/path>",
@@ -36,18 +45,6 @@
   "procedural_contract": {
     "world_light_field_parity": {"path": "<report>", "sha256": "<hash>"},
     "collapsed_chain_root_skinning": {"path": "<report>", "sha256": "<hash>"}
-  },
-  "vpk": {
-    "path": "<path>",
-    "size": 0,
-    "sha256": "<hash>",
-    "entry_count": 0,
-    "payload_bytes": 0
-  },
-  "loose_tree": {
-    "path": "<path>",
-    "report": "<path>",
-    "sha256": "<manifest hash>"
   },
   "first_person_arms_contract": {
     "slot_interface_source": {"path": "<report>", "sha256": "<hash>"},
@@ -70,6 +67,8 @@
     "first_person_arms": ["<mdl>", "<vvd>", "<vtx>"]
   },
   "reused_components": [],
+  "expected_changes_from_previous": [],
+  "unchanged_closure_attestation": {"path": "<report>", "sha256": "<hash>"},
   "negative_controls": [
     {
       "name": "<known-bad-candidate>",
@@ -80,15 +79,15 @@
     }
   ],
   "reports": {
-    "source_audit": "<path>",
-    "rig": "<path>",
-    "materials": "<path>",
-    "compiled_world": "<path>",
-    "world_vertex_mapping": "<path>",
-    "arms_hud": "<path>",
-    "vpk_validation": "<path>",
-    "installer_roundtrip": "<path>",
-    "final_validation": "<path>"
+    "source_audit": "<report>",
+    "rig": "<report>",
+    "materials": "<report>",
+    "compiled_world": "<report>",
+    "world_vertex_mapping": "<report>",
+    "arms_hud": "<report>",
+    "vpk_validation": "<report>",
+    "installer_roundtrip": "<report>",
+    "final_validation": "<report>"
   },
   "validation": {
     "static": "pending",
@@ -98,9 +97,5 @@
     "runtime_world_visual": "pending-user-test",
     "runtime_first_person_weapons": "pending-user-test"
   },
-  "expected_changes_from_previous": [],
-  "unchanged_closure_attestation": {"path": "<report>", "sha256": "<hash>"},
-  "runtime_evidence": [],
-  "supersedes": null,
   "known_limitations": []
 }

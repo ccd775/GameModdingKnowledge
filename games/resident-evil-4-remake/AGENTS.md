@@ -1,6 +1,62 @@
-# RE4R Agent Route
+# Agent 入口（生化危机4 重制版）
 
-Read `README.md`, `EVIDENCE_AND_AUTHORITY.md`,
-`CHARACTER_REPLACEMENT_SOP.md`, `TECHNICAL_CONTRACTS.md`, then
-`TOOLCHAIN.md` and `VALIDATION_AND_RELEASE.md`. Use `TROUBLESHOOTING.md` when a candidate fails.
-Select the sections relevant to the current candidate; preserve the project's existing state format.
+先读 [README](README.md) 和本文，再读目标项目自己的记录（见下一节第 1 条），然后按当前问题依次进入：
+[证据与权威](EVIDENCE_AND_AUTHORITY.md) → [角色替换 SOP](CHARACTER_REPLACEMENT_SOP.md) 的相关部分 →
+[技术合同](TECHNICAL_CONTRACTS.md)。工具和脚本分工看[工具链](TOOLCHAIN.md)；打包前读[验证与发布](VALIDATION_AND_RELEASE.md)；
+候选失败时查[排障手册](TROUBLESHOOTING.md)；每个阶段做完对一遍[核对清单](AGENT_CHECKLIST.md)。
+案例只在问题确实相似时读，全部文件见[详细索引](DETAILS_INDEX.md)。
+
+本目录只提供方法和已被证伪的假设。项目的当前状态在各项目自己的 `AGENTS.md` 和 `SOP.md`，沿用项目已有的状态格式。
+
+## 接手一个新任务前
+
+1. 读目标项目的 `AGENTS.md`、完整的 `SOP.md`、输入锁定、读取组件对照表、最新的取代里程碑，以及最新的、
+   绑定到具体候选的实机报告。项目里有更新的实机拒绝而 SOP 还没同步时，以拒绝为准。
+2. 记下用户的目标、包含和排除的内容、质量要求，以及这次是否授权启动游戏、安装或操作 Mod 管理器。
+3. 查许可和隐私元数据、再分发限制。源许可和要求的用途冲突就停；技术上做成了不等于有再分发权。
+4. 锁定输入并记哈希：源 FBX / Blend / VRM / 贴图、参考 mod、可执行文件、manifest、PAK 集合和索引、路径字典、
+   工具、插件和 schema（SOP 阶段 0）。
+5. 检测当前 build（本目录案例快照是 Steam `22377325`）和进程状态，不要沿用以前的快照。build 变了按
+   [验证与发布](VALIDATION_AND_RELEASE.md) §15 重来。
+6. 建项目工作区，所有输入保持只读；生成文件不写到源文件旁边，也不写进游戏的 PAK。
+
+## 硬性规矩（本工作区已付过学费）
+
+- **没有当次授权，不启动游戏、不操作 Fluffy、不写游戏目录、不改官方 PAK。** 实机测试默认由用户做，
+  多个项目（如 Luis / Riptide）用户明确不让 agent 自动测游戏。
+- **从不结束或控制用户的进程。** 只有会改游戏目录、操作管理器或依赖运行时状态的阶段才需要进程守卫；
+  把它扩大成一律停止，会白白卡住项目内的离线构建和打包（Chrome Merchant、Wasakura Luis 都在用户进程开着时完成了打包）。
+- **从当前 build 提取，不从参考 mod 的字节开始。** 参考 mod 只当路线、结构和「已知能加载」的对照。
+  PFB 偏移、资源后缀、补丁 PAK 的数量都随 build 变；把旧参考 PFB 当成当前 build 的依据，是本作典型的失败来源之一。
+- **一个候选只改一个变量，并和配对基线比。** 候选是完整的树，基线包含其他全部累积修正，其余路径断言逐字节不变。
+  否则实机结果无法归因；DR03 背包修复只改两个 Chain、另外 21 个资源不变，才确认问题就在背包解算。
+- **实机拒绝立即停止晋级，但不推翻已被单独证明的子结论。** Wasakura r2 被拒，它的 UV 修复仍成立；
+  Nyako R3 被拒，它的 PFB 可见性修复仍成立。丢掉这些正结果会让下一轮从头再查一遍。
+- **部署零文件时的截图不算对包的结论。** Nyako R5 时 Fluffy 启用了条目却部署了零个文件，截图里是原生 Ada。
+  先确认部署了非零文件、目标哈希对得上。
+- **MDF 查找闭合不等于结构闭合。** Krauser r9 补齐查找序列后不崩了，但 18 个材质的 MDF 配 13 个材质的 Mesh，
+  整个主线身体变成棕色棋盘格。Mesh、MDF、子网格索引和查询它们的组件当一份合同查。
+- **后期过渡单独测。** Krauser r10 第 11 章通过，到第 14 章过渡加载 `chf700`（Figure / 事件）时 `R_Arm_Mat` 查找失败崩溃。
+  同一角色更早的通过不能沿用。
+- **UV 按位置路由，不看层名或 active 标记。** Wasakura 初版 UV 层顺序是 `[UV_Source, UV_Atlas]`，固定版本的导出器把
+  `uv_layers[0]` 写成运行时 UV1，Mesh 自往返一致，游戏里脸、头发、衣服却全采到别的区域。
+- **改比例先查动画平移。** Umbrella v2 把 Leon 核心骨的 rest 挪到源关节，静态摆放对了，但 Leon 的动画按 Leon 的 rest 间距
+  写平移，实机又把腹部拉长（成因见 [RE Engine 骨架比例](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)）。
+- **不用脚骨角度代替鞋底平面。** Nyako R8 把 `Foot -> Toe` 角度强制到 45.8°，平底鞋仍然踮脚；R9 拟合鞋的低接触平面才修好。
+- **texconv 给 alpha 存独立数据的贴图加 `-sepalpha`，sRGB 输出加 `-srgb`。** 默认 mip 按 alpha 加权，alpha 为 0 的
+  texel 从 mip 1 起 RGB 变 0，正常距离下 matcap 和自发光消失；不加 `-srgb` 会再做一次 sRGB 编码，整页变亮
+  （均值 181.8 → 213.7，深色印花变成浅灰）。见技术合同 §4.6 和 lilToon 案例。
+- **嵌套的包装脚本不写裸的 `exit $LASTEXITCODE`。** 工具成功后它会结束外层发布流程，悄悄跳过后续阶段；非零就 throw，成功就 return。
+- **测过的包不再改、不再打包。** 把实机状态写进包里会得到一个没有实机证据的新哈希；实机记录放在包外。
+- **不要声称实机通过。** 离线闸门全绿、预览正确都只是 `offline-accepted`；进入游戏是 `runtime-load-pass`；
+  `runtime-confirmed` 只覆盖用户实际看过的场景，其余记 `not-observed`。
+
+## 报告与维护口径
+
+- 证据用五级，结论归到 `invariant` / `build-sensitive` / `case-derived` / `hypothesis` / `rejected` 之一
+  （判定条件见[证据与权威](EVIDENCE_AND_AUTHORITY.md)）。
+- 历史失败不删除；后来的证据只用于收窄旧结论的适用范围。新里程碑写日期和取代关系（`supersedes`），不把旧快照悄悄改成另一个结果。
+- 一个事实只放一处，其他文档链过去，不复制一份活的参数表。
+- 共享文档写可复用的合同；当前哈希和候选状态留在项目报告或案例快照里。只有真正可复用的教训进本库，案例数值留在案例或项目里。
+- 新的游戏 build、工具版本、插件版本或 PFB schema，会让对应的 `build-sensitive` 结论失效，直到重新核对。
+- 私有参考 mod 的 payload 和有许可的源模型不拷进本目录；需要时只记身份、哈希和授权边界。

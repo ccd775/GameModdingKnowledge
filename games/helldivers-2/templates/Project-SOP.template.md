@@ -1,170 +1,175 @@
-# <Character> -> HD2 <Target Slot> Mod SOP
+# <角色> 替换 HD2 <目标装备> 项目 SOP
 
-## 1. Objective And Current State
+复制到项目目录后再填写。项目状态只写在项目自己的 SOP 里，不写进公共知识库。
+证据级用本库五级：`reference-inferred` / `offline-accepted` / `runtime-load-pass` / `runtime-rejected` / `runtime-confirmed`。
 
-- Objective:
-- Current status: `inventoried`
-- Last runtime-accepted baseline: none
-- Current authoring candidate: none
-- Current final triplet: none
-- Current package: none
-- Deployment authorized: no
-- Game launch authorized: no
+## 1. 目标与当前状态
 
-## 2. Immutable Inputs
+- 目标：
+- 当前证据级：
+- 最近一次实机确认的基线：无
+- 当前制作候选：无
+- 当前最终三件套：无
+- 当前发布包：无
+- 部署授权：否
+- 启动游戏授权：否
 
-| Asset | Path | Bytes | SHA-256 | Role |
-| --- | --- | ---: | --- | --- |
-| Source model |  |  |  | read-only |
-| Reference Mod |  |  |  | read-only |
-| Donor source |  |  |  | read-only |
-| Donor triplet |  |  |  | read-only |
+## 2. 输入锁定
 
-Rule: recalculate these hashes before and after every write-producing stage.
+| 资产 | 路径 | SHA-256 | 用途 |
+| --- | --- | --- | --- |
+| 源模型 |  |  | 只读 |
+| 参考 mod |  |  | 只读 |
+| 载体来源 |  |  | 只读 |
+| 载体三件套 |  |  | 只读 |
 
-- Exact user-selected reference directory:
-- Reference authoring Blend + compiled triplet identity:
-- Reference source-character identity:
-- Forbidden/superseded reference lineages:
-- Saved nonzero source shape-key map:
+每个会写文件的阶段前后都重算这些哈希，确认脚本没有改到输入。
 
-## 3. Environment
+- 用户指定参考的精确目录：
+- 参考的制作 Blend 和编译三件套：
+- 参考的源角色：
+- 已禁用 / 已取代的参考来源：
+- 源文件里保存的非零形态键（对象 → 键 → 值）：
 
-| Tool | Version/commit | Path | SHA-256 | Notes |
+## 3. 环境
+
+| 工具 | 版本 / commit | 路径 | 哈希 | 备注 |
 | --- | --- | --- | --- | --- |
-| Game |  |  |  | |
-| Blender |  |  |  | |
-| AQ Modified |  |  |  | |
-| HD2SDK CE |  |  |  | |
-| FileDiver |  |  |  | |
-| texconv |  |  |  | |
+| 游戏 |  |  |  |  |
+| Blender |  |  |  |  |
+| AQ Modified |  |  |  |  |
+| HD2SDK CE |  |  |  |  |
+| FileDiver |  |  |  |  |
+| texconv |  |  |  |  |
 
-## 4. Directory Contract
+## 4. 目录约定
 
 ```text
-Ref/                 immutable references
-Work/Reference/      read-only imported studies
-Work/scripts/        project scripts
-Work/tools/          pinned tools
-Work/contracts/      machine contracts
-Work/reports/        build and gate reports
-Work/audits/         diagnostics and rejected evidence
-Work/candidates/     immutable versioned candidates
-Output/              accepted delivery only
+Ref/                 不可变的参考
+Work/Reference/      只读导入的参考研究
+Work/scripts/        项目脚本
+Work/tools/          锁定版本的工具
+Work/contracts/      机器可读的约定
+Work/reports/        构建与闸门报告
+Work/audits/         诊断与被拒证据
+Work/candidates/     带版本号、不再修改的候选
+Output/              只放已接受的交付物
 ```
 
-## 5. Target Resource Map
+## 5. 目标资源表
 
-| Equipment role | Body type/profile | Target FileID | Complete carrier FileID | Archive | Compile/clone policy | Visible/suppression | Evidence |
+| 装备分件 | 体型 | 目标 FileID | 完整载体 FileID | Archive | 编译 / 克隆方式 | 可见 / 隐藏 | 证据 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-## 6. Donor Contract
+## 6. 载体约定
 
-- Unit version:
-- Vertex stride:
-- UV count and semantics:
-- Skeleton/palette:
-- `LegacyWeightNames`:
-- Armature Modifier:
-- Mesh-local coordinate proof:
-- TransformInfo/BoneInfo/inverse-bind provenance:
-- Source-to-compiled residual gate:
-- Source longitudinal axis -> target chain-axis contract:
-- Segment endpoint closure and terminal inheritance policy:
-- Source/target shoulder semantic cardinality and many-to-one policy:
-- Carrier-per-role lineage and locked triplet hashes:
-- Expected compile count and whole-Unit clone targets:
-- Declared seam topology and torso/hip/leg ownership graph:
-- Natural final-lineage seam-weight error before any post edit:
-- Per-seam post-partition edits, rationale, changed vertices, and before/after error:
-- Targeted pose moving/excluded bones and measured coverage:
+- Unit 版本：
+- 顶点 stride：
+- UV 数量与语义：
+- 骨架 / 骨调色板：
+- `LegacyWeightNames`：
+- Armature 修改器：
+- 网格局部坐标的证明：
+- TransformInfo / BoneInfo / 逆 bind 的来源：
+- 源 → 编译结果的残差闸门：
+- 源骨纵轴 → 目标链轴的对应：
+- 段端点闭合与末端骨继承方式：
+- 源 / 目标肩部骨的语义数量与折叠方式：
+- 每个分件的载体来源与锁定的三件套哈希：
+- 预期编译次数与完整 Unit 克隆目标：
+- 声明的缝拓扑（闭环 / 开放 / 多组件）与 torso → hip → leg 归属图：
+- 任何改动之前，按最终来源链自然投影的缝权重误差：
+- 每条缝的分件后改权重：理由、改动的顶点、改前改后误差：
+- 专项姿态转动 / 排除的骨，以及实测的权重覆盖：
 
-## 7. Material Contract
+## 7. 材质约定
 
-| Role | Private Material ID | Parent | Texture IDs | Color space | Alpha mode |
+| 分件 | 私有 Material ID | Parent | Texture ID | 色彩空间 | Alpha 方式 |
 | --- | --- | --- | --- | --- | --- |
 
-- Namespace string:
-- Full-ID collision gate:
-- High32/ShortID collision gate:
-- Draw sections by LOD:
-- Aggregate private TextureMap base-level budget:
-- Semantic texture-area subtotals:
-- Namespace reuse policy (`new_namespace` or `exact_lineage_replacement`):
+- 命名空间字符串：
+- 完整 ID 碰撞检查：
+- High32 / ShortID 碰撞检查：
+- 各 LOD 的 draw section：
+- 私有 TextureMap 基础层总面积：
+- 按语义分类的贴图面积小计：
+- 命名空间复用方式（`new_namespace` 新建 / `exact_lineage_replacement` 原位替换旧版）：
 
-## 8. Frozen Domains And Allowed Delta
+## 8. 冻结范围与允许改动
 
-### Last Accepted Baseline
+### 最近一次实机确认的基线
 
-- Path/hash:
-- User-confirmed behavior:
+- 路径 / 哈希：
+- 实机确认的表现（谁测、哪天、测了什么）：
 
-### Current Iteration
+### 本轮
 
-- Problem screenshot/hash:
-- Root-cause hypothesis:
-- Allowed changes:
-- Must remain byte/float identical:
-- Targeted differential pose:
+- 问题截图 / 哈希：
+- 根因假设：
+- 允许改动：
+- 必须逐字节 / 逐浮点不变：
+- 专项差分姿态：
 
-## 9. Gate Status
+## 9. 闸门状态
 
-| Gate | Report | SHA-256 | Result | Limits |
+| 闸门 | 报告 | 结果 | 限制 |
+| --- | --- | --- | --- |
+| 输入不变 |  | 待做 |  |
+| 源模型 / 参考审计 |  | 待做 |  |
+| 制作文件静态检查 |  | 待做 |  |
+| 标准姿态 |  | 待做 |  |
+| 专项姿态 |  | 待做 |  |
+| 肩部：语义数量、分件、缝、坐标系、轴向、镜像、闭合 |  | 待做 |  |
+| 改动前的自然缝权重 / 每条缝改权重的理由 / 无人工过渡圈 |  | 待做 |  |
+| 骨盆归属图、缝、无 torso → leg 直连 |  | 待做 |  |
+| 保存的形态键烘焙 |  | 待做 |  |
+| 可见 Unit 编译 |  | 待做 |  |
+| 载体 bind 保持 / 完整 Unit 克隆一致 |  | 待做 |  |
+| 隐藏件几何与槽位归属 |  | 待做 |  |
+| 编译后检查 |  | 待做 |  |
+| 材质 / 命名空间 |  | 待做 |  |
+| 最终集成 |  | 待做 |  |
+| 独立重建 |  | 待做 |  |
+| 打包 |  | 待做 |  |
+| 部署 |  | 未授权 |  |
+| 实机 |  | 未测 |  |
+
+## 10. 已接受的产物
+
+| 产物 | 路径 | SHA-256 | 证据级 |
+| --- | --- | --- | --- |
+
+## 11. 被拒 / 被取代的产物
+
+| 版本 | 路径 | SHA-256 | 原因 | 证据 |
 | --- | --- | --- | --- | --- |
-| Input immutability |  |  | pending | |
-| Source/reference audit |  |  | pending | |
-| Authoring static |  |  | pending | |
-| Standard poses |  |  | pending | |
-| Targeted poses |  |  | pending | |
-| Shoulder semantic cardinality/partition/seam/frame/axis/mirror/closure |  |  | pending | |
-| Natural seam weights before edits / justified per-seam post edits / no artificial transition rings |  |  | pending | |
-| Pelvis ownership graph/seams/no direct bypass |  |  | pending | |
-| Saved shape-key bake |  |  | pending | |
-| Visible compile |  |  | pending | |
-| Carrier bind preservation/whole-Unit clone identity |  |  | pending | |
-| Suppression geometry and slot ownership |  |  | pending | |
-| Compiled postflight |  |  | pending | |
-| Material/namespace |  |  | pending | |
-| Final integration |  |  | pending | |
-| Independent rebuild |  |  | pending | |
-| Package |  |  | pending | |
-| Deployment |  |  | not_authorized | |
-| Runtime |  |  | not_tested | |
 
-## 10. Accepted Artifacts
-
-| Artifact | Path | Bytes | SHA-256 | Status |
-| --- | --- | ---: | --- | --- |
-
-## 11. Rejected/Superseded Artifacts
-
-| Version | Path | SHA-256 | Reason | Evidence |
-| --- | --- | --- | --- | --- |
-
-## 12. Recovery And Reproduction
+## 12. 恢复与复现
 
 ```powershell
-# Exact commands. Always use new output/report paths.
+# 精确命令。输出和报告一律写到新路径。
 ```
 
-## 13. Deployment And Rollback
+## 13. 部署与回滚
 
-- Deployment mode (`new_slot` or `exact_lineage_replacement`):
-- Replaced live triplet hashes, if applicable:
-- Old/new coexistence prohibited and checked:
-- Deployment report:
-- Installed paths/hashes:
-- Runtime hash binding:
-- Exact rollback paths/hashes:
+- 部署方式（`new_slot` 新槽 / `exact_lineage_replacement` 原位替换旧版）：
+- 被替换的已安装三件套哈希（如适用）：
+- 已检查新旧版不共存：
+- 部署报告：
+- 安装路径 / 哈希：
+- 实机截图对应的三件套哈希：
+- 回滚用的精确路径 / 哈希：
 
-## 14. Known Limits
+patch index 只是安装位置，Mod Manager 会重排；认版本一律用三件套哈希。
 
-- LOD:
-- gibs:
-- splat/dirt/blood/gunk/acid:
-- transparency:
-- untested equipment/animations:
+## 14. 已知限制
 
-## 15. Work Log
+- LOD：
+- 碎块（gibs）：
+- splat：污渍 / 血 / 虫液 / 酸液：
+- 透明：
+- 没测的装备 / 动作：
 
-- YYYY-MM-DD:
+## 15. 工作日志
+
+- YYYY-MM-DD：

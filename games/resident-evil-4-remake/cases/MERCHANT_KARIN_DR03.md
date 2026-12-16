@@ -1,310 +1,191 @@
-# Case Study: Karin DR03 Replaces Merchant
+# 案例：Karin DR03 替换 Merchant（2026-08-06）
 
-> Status: R3 runtime-rejected; R4 backpack-static package accepted by the user
-> Project: `RE4/Karin_DR03_replace_merchant`
-> Snapshot date: 2026-08-06
-> Game build: Steam `22377325`
-> Evidence level: R4 is `runtime-confirmed` for the user's explicit acceptance
-> of the exact delivered package; individual route, action, cold-start, and
-> lighting results were not enumerated
-> Reuse class: mixed invariant, case-derived, rejected, and build-sensitive;
-> all bone names, group counts, hashes, routes, and transforms are case values
+项目目录 `RE4/Karin_DR03_replace_merchant`，游戏 Steam build `22377325`，替换商人路由 `cha700`。源模型是锁定的优化版 Karin DR03
+Blend/FBX；同源 VRM 提供保存的形态键状态和物理语义。参考 mod 是一个私有的 Merchant 替换，只当路由和格式参考。构建过程没有启动游戏，
+没有操作 Fluffy Mod Manager，没有安装包，没写游戏目录，也没改官方 PAK；实机测试和最终验收由用户做。R4 经用户实机验收。
 
-## Scope And Result
+本案数值只对 DR03 Merchant R4 和这个 build 有效：运行时根骨 `KRB_000` 和它的静态父骨 `Spine_2`，保留的背包骨 `KRB_000..KRB_016`，
+源 VRM0 弹簧组 `54..56`，每个身体路由被关掉的 7 个 Chain 组，身体 20 组、Figure 20 组、头部 3 组 Chain，23 个运行时资源，
+项目地面偏移 `0.006787755293771625 m`，以及所有源模型特有的图集、形态键、材质和骨映射。换模型、目标、build 或工具版本，
+都要重新提取、重新测量。可复用的是取证方法和「要不要改静态回退」的决策过程，不是这些常量。
+项目里的脚本：Chain 构建 `build_karin_dr03_merchant_chains.py`，运行时资源暂存 `stage_merchant_dr03_runtime_assets.py`，
+发布 `Build-DR03MerchantRelease.ps1`。
 
-This project replaces Merchant route `cha700` with Karin DR03 using a locked
-optimized Blend/FBX, a sibling VRM for saved-state and physics semantics, and a
-private Merchant Mod as a route/format reference. The build process did not
-launch the game, operate Fluffy Mod Manager, install the package, write the game
-directory, or modify official PAKs. Runtime testing and final acceptance were
-user-owned.
+源 Blend / FBX / VRM、贴图、参考 mod 和生成的游戏资源都不随本库发布；项目的输入锁定和源许可元数据为准，技术和实机验收都不扩大再分发权利。
 
-R3 passed its declared offline Mesh, MDF/TEX, FBXSKEL, Chain, preview,
-determinism, and package gates. At runtime, however, the backpack rotated and
-lifted onto the shoulder. R4 changed only the campaign-body and Figure Chain
-resources: it removed every backpack dynamic group while retaining the Mesh,
-weights, physical bones, FBXSKEL hierarchy, materials, ground placement, head
-Chain, and all other body physics. The user then explicitly reported that
-acceptance passed.
+## 版本轨迹
 
-The accepted archive is:
-
-```text
-Output/Karin_DR03_Replace_Merchant_RE4R_build22377325_R4.zip
-Size 24,229,026 bytes
-SHA-256 E8B6AFBFD75725219BA688BD41EB00222CC05FE21DF1F17648C937556ABF0C0D
-```
-
-The user did not repeat the hash in the acceptance message. Candidate binding
-is based on the explicit acceptance arriving immediately after the unique R4
-handoff containing that path and hash. The project report records this
-qualification instead of inventing missing scenario details.
-
-## Evidence Timeline
-
-| Candidate | Runtime result | Narrow conclusion |
+| 版本 | 改动 | 实机结果 |
 | --- | --- | --- |
-| R3 `C0CDD5CC...90129` | Screenshot: backpack skewed and lifted onto shoulder | Parser/round-trip/deterministic Chain acceptance did not prove stable runtime motion; the generated backpack solve was blocking |
-| R4 `E8B6AFBF...0C0D` | User explicitly stated acceptance passed | Removing only the backpack Chain solve while preserving its FBX hierarchy was sufficient for the accepted scope |
+| R3 | 通过声明的全部离线闸门：Mesh、MDF / TEX、FBXSKEL、Chain、预览、确定性、打包 | 截图：背包歪斜，被抬到肩上（`runtime-rejected`） |
+| R4 | 只改主线身体和 Figure 两个 Chain：删掉所有背包动态组；Mesh、权重、物理骨、FBXSKEL 层级、材质、地面位置、头部 Chain 和其余身体物理都不变 | 用户实机验收（`runtime-confirmed`） |
 
-R3 remains useful as the matched offline baseline. Its runtime rejection does
-not invalidate its independently accepted Mesh, material, skeleton, ground, or
-package-integrity reports.
+- R3：解析、往返、确定性的 Chain 验收都证明不了运行时运动稳定；生成的背包解算阻挡发布。
+- R4：只去掉背包的 Chain 解算、保留它的 FBX 层级，对这次验收的范围足够。
 
-## Runtime-Only Physics Diagnosis
+R3 仍是对照用的离线基线。它被实机拒绝，不推翻它已被单独接受的 Mesh、材质、骨架、地面和包完整性报告。
 
-### Compare rest placement, hierarchy, and runtime motion separately
+用户验收时没有复述包哈希。对应关系的依据是：验收紧接在唯一一次 R4 交付（带路径和哈希）之后。项目报告记录了这一点，没有补写用户没提到的场景细节。
 
-`invariant` method, supported by this case:
+## 1. 只在运行时出现的物理问题
 
-1. Confirm whether the source/authoring/final-binary rest geometry is correctly
-   placed.
-2. Confirm the generated dynamic root has the intended static parent and full
-   hierarchy closure.
-3. Confirm whether the defect appears only after the runtime solver becomes
-   active.
-4. Change the smallest layer that first diverges.
+### 静止放置、层级和运行时运动分开比较
 
-In this case the offline textured rest views placed the backpack correctly. The
-source root `VRC_DR_03_BAG_1` was parented to source chest bone `Chest__4`, and
-the generated runtime root `KRB_000` was correctly parented to `Spine_2`.
-Therefore reauthoring vertices, collapsing weights, or moving the anchor would
-have changed already-correct contracts. The first observed divergence was the
-runtime Chain solve.
+`invariant` 方法，本案支持：
 
-A correct parent proves only the static inheritance path. It does not prove
-that RE Chain node roles, frames, limits, collision, or source-to-solver
-calibration will keep that branch in place.
+1. 确认源、制作、最终二进制里的静止几何放置正确。
+2. 确认生成的动态根骨有预期的静态父骨，层级完整闭合。
+3. 确认缺陷是否只在运行时解算生效后才出现。
+4. 只改最先出现偏差的那一层。
 
-## Static FBX-Hierarchy Fallback
+本案里，离线的带贴图静止视图里背包位置正确。源根骨 `VRC_DR_03_BAG_1` 的父骨是源胸骨 `Chest__4`，生成的运行时根骨 `KRB_000`
+的父骨正确地是 `Spine_2`。所以重做顶点、合并权重或移动锚点，都会改动本来正确的合同。最先出现偏差的是运行时的 Chain 解算。
 
-### Remove the solver, not the whole deformation contract
+父骨正确只证明了静态继承路径，证明不了 RE Chain 的节点角色、坐标系、限制、碰撞或「源→解算器」的标定能让这个分支待在原位。
 
-`case-derived`, runtime-accepted for this exact R4 candidate:
+## 2. 静态 FBX 层级回退：去掉解算，不去掉变形
 
-- keep the backpack geometry and original skin weights;
-- keep the physical bones and their rest hierarchy in Mesh and FBXSKEL;
-- suppress every Chain group that can drive the rejected branch;
-- verify the dynamic root still inherits a stable animated core parent;
-- leave unrelated physics routes unchanged;
-- declare that the branch no longer has independent secondary motion.
+`case-derived`，这个 R4 候选在实机上被接受（另见[技术合同](../TECHNICAL_CONTRACTS.md) §5.7）：
 
-With no Chain override, the extra bones retain their serialized local rest
-transforms and inherit the animated parent hierarchy. This can preserve the
-authored shape more faithfully than collapsing every branch weight into one
-core bone, especially when straps or accessories also carry shoulder, arm, or
-torso weights.
+- 保留背包几何和原始蒙皮权重；
+- 在 Mesh 和 FBXSKEL 里保留物理骨及其静止层级；
+- 关掉所有能驱动这个被拒分支的 Chain 组；
+- 确认动态根骨仍继承一个稳定的、有动画的核心父骨；
+- 无关的物理路由不动；
+- 写明这个分支不再有独立的二次运动。
 
-This is not a universal instruction to keep every failed physical branch as
-uncontrolled extra bones. Before using the fallback, prove:
+没有 Chain 接管时，这些额外的骨保持序列化的局部静止变换，并继承有动画的父层级。背带或饰品同时带着肩、手臂或躯干权重时，
+这比把整个分支的权重并到一根核心骨更能保住原来的形状。
 
-1. all retained bones serialize in every required Mesh/FBXSKEL consumer;
-2. the root parent is correct and stable;
-3. no PFB, JCNS, collider, or other runtime component requires that branch to
-   remain Chain-driven;
-4. every Chain path touching the branch is removed from every route;
-5. static posed/deformation checks remain valid;
-6. the loss of independent motion is an accepted limitation;
-7. the exact package receives runtime validation.
+这不是说每个失败的物理分支都该留成不受控的额外骨。用这个回退之前，要证明：
 
-If static inheritance is not supported or the retained local transforms are
-wrong, a deterministic weight collapse to a proven anchor may be a separate
-diagnostic candidate. Do not combine the two strategies and call the result a
-single-variable test.
+1. 保留的骨在每个需要它的 Mesh / FBXSKEL 读取方里都能序列化；
+2. 根骨的父骨正确且稳定；
+3. 没有 PFB、JCNS、碰撞体或其他运行时组件要求这个分支保持 Chain 驱动；
+4. 每个路由里，触及这个分支的每条 Chain 路径都删掉了；
+5. 静态的摆姿和变形检查仍然有效；
+6. 失去独立运动是被接受的限制；
+7. 这个具体的包经过了实机验证。
 
-## Branch Filtering After Chain Segmentation
+如果引擎不支持静态继承，或者保留的局部变换不对，可以另做一个候选：把权重确定性地并到一个已证明的锚点上。两种策略不要合在一起，
+再把结果叫作单变量测试。
 
-`invariant` implementation lesson; names and counts below are `case-derived`:
+## 3. Chain 分段之后的分支过滤
 
-Do not identify a rejected branch only by checking whether a final Chain path
-starts at its original source root. Merge and overlap segmentation can trim a
-shared prefix. Several R3 backpack groups therefore began at descendant bones
-such as left/right strap branches rather than at `VRC_DR_03_BAG_1`.
+方法是 `invariant`，下面的名字和数量是 `case-derived`。
 
-A robust suppressor should match every source node in the path against an
-explicit branch membership set or a validated source-name prefix. Then assert:
+不要只看最终 Chain 路径是不是从原来的源根骨开始，来认定被拒的分支。合并和重叠分段会剪掉共享的前缀。R3 的好几个背包组因此不是从
+`VRC_DR_03_BAG_1` 开始，而是从左右背带分支这类后代骨开始。
 
-- exact suppressed group count;
-- exact contributing source spring-group set;
-- exact retained static-bone closure;
-- expected remaining group count per route;
-- zero rejected-branch nodes in every final group;
-- the same result in every deterministic run.
+稳妥的过滤器要拿路径里的每个源节点去匹配一个明确的分支成员集合，或一个验证过的源名前缀，然后断言：
 
-R4 expected seven suppressed groups per body route, source VRM0 groups `54`,
-`55`, and `56`, 17 retained static runtime bones, and 20 remaining groups for
-both campaign body and Figure. These numbers are regression guards for this
-case, not reusable constants.
+- 被关掉的组数准确；
+- 贡献这些组的源弹簧组集合准确；
+- 保留的静态骨闭合准确；
+- 每个路由剩下的组数符合预期；
+- 每个最终组里被拒分支的节点数为零；
+- 每次确定性运行的结果都一样。
 
-## Matched-Baseline Resource Delta
+R4 预期：每个身体路由关掉 7 个组，源 VRM0 组为 `54`、`55`、`56`，保留 17 根静态运行时骨，主线身体和 Figure 各剩 20 个组。
+这些数字是本案的回归守卫，不是可复用常量。
 
-`invariant` method, strongly demonstrated by this case:
+## 4. 对照基线的资源差异
 
-A physics fix is not attributable merely because the author intended to touch
-one branch. Compare complete accepted trees and make the build fail unless the
-actual path/size/hash delta matches the declared variable.
+`invariant` 方法，本案有力地证明了它。
 
-R4 used the accepted R3 staged resource report as its baseline and required:
+物理修复不会因为作者「只想改一个分支」就自动可归因。要比较完整的被接受文件树；实际的路径 / 大小 / 哈希差异和声明的变量对不上时，构建要失败。
 
-- changed: `cha700_00.chain.53`;
-- changed: `cha700_00_figure.chain.53`;
-- unchanged: the head Chain and all 20 non-Chain runtime resources;
-- total closure: 23 runtime resources;
-- actual result: exactly two changed and 21 byte-identical resources.
+R4 以被接受的 R3 暂存资源报告为基线，要求：
 
-This gate protected the already-accepted model, materials, ground offset,
-FBXSKEL, and head/hair physics from incidental rebuild drift. It is stronger
-than comparing source parameters or trusting a changelog.
+- 变化：`cha700_00.chain.53`；
+- 变化：`cha700_00_figure.chain.53`；
+- 不变：头部 Chain 和全部 20 个非 Chain 运行时资源；
+- 总闭合：23 个运行时资源；
+- 实际结果：恰好 2 个变化，21 个逐字节相同。
 
-The R4 policy validator also used the unchanged R3 Chain report as a negative
-control. It rejected R3 because the required branch fallback was absent. A new
-validator should prove that the old failing candidate cannot pass under a new
-label; acceptance of only the positive candidate is insufficient coverage.
+这道闸门保护了已经被接受的模型、材质、地面偏移、FBXSKEL 和头发物理，不让它们在重建中意外漂移。它比对比源参数或相信改动记录更强。
 
-## Offline Chain Gates And Runtime Boundaries
+R4 的策略校验器还拿没改过的 R3 Chain 报告作反例：因为缺少要求的分支回退，R3 被拒。新的校验器要证明旧的失败候选换个标签也过不了；
+只证明正例能过，覆盖不够。
 
-`rejected` sufficiency claim:
+## 5. 离线 Chain 闸门与实机的边界
 
-> A Chain that parses, survives editor round-trip, has valid ancestry and
-> frames, and builds twice byte-identically is therefore runtime-stable.
+`rejected`：一个能解析、经得起编辑器往返、祖先和坐标系有效、两次构建逐字节相同的 Chain，就一定在运行时稳定。
 
-R3 disproved that claim. Those checks remain necessary and preserve valuable
-structural evidence, but source VRM spring values are semantic inputs rather
-than a proven one-to-one RE solver calibration. Runtime can still reveal branch
-rotation, lift, divergence, collision, or pose-specific instability.
+R3 推翻了这一点。这些检查仍然必要，也保留了有价值的结构证据；但源 VRM 的弹簧数值是语义输入，不是已证明的、一一对应的 RE 解算器标定。
+运行时仍可能出现分支旋转、抬起、发散、碰撞或特定姿势下的不稳定。
 
-When a structurally valid branch fails at runtime, first decide whether the
-desired product truly requires motion on that branch. A stable static fallback
-may be the right product decision for a rigid backpack or similar attachment.
-If motion is required, continue with isolated topology/frame/parameter/collider
-candidates instead of changing Mesh, weights, materials, and physics together.
+结构上有效的分支在运行时失败时，先判断产品是否真的需要这个分支动。对刚性的背包或类似附着物，稳定的静态回退可能就是正确的产品决定。
+如果需要运动，就继续做拓扑、坐标系、参数、碰撞体各自隔离的候选，不要把 Mesh、权重、材质和物理一起改。
 
-## Ground Contact And Physics Must Stay Independent
+## 6. 地面和物理分开
 
-`invariant` candidate-design lesson:
+`invariant`（候选设计）。R3 用了一个独立测得的整体地面偏移，在声明的离线容差内对上了当前原生 Merchant 的地面。R4 的背包修复沿用了完全相同的 Mesh 字节。
+地面、几何和物理互相独立，诊断上身饰品时才不会把已经解决的地面问题重新打开。
 
-R3 used an independently measured whole-character ground offset and matched the
-current native Merchant floor within its declared offline tolerance. The R4
-backpack fix reused those exact Mesh bytes. Keeping ground, geometry, and
-physics independent prevented a solved floor issue from being reopened while
-diagnosing an upper-body accessory.
+除非证据表明静态几何或世界接触合同也错了，不要因为一个运行时物理问题去做新的全局变换。
 
-Do not let a runtime physics complaint trigger a new global transform unless
-evidence shows the static geometry or world-contact contract is also wrong.
+## 7. 进程守卫与发布自动化
 
-## Process Guards And Release Automation
+### 用户的进程从来不是构建对象
 
-### User processes are never build targets
+不控制用户进程是 `invariant`；什么时候停下来是按阶段定的规则。
 
-`case-derived` release policy with an `invariant` non-interference rule:
+- 有用时检测并记录相关进程（RE4、Mod 管理器、Blender）；
+- 从不自动终止、控制或挪用用户的这些进程；
+- 在用户授权、不写游戏目录、不操作 Mod 管理器的前提下，项目内独立的制作、转换、暂存和打包可以照常进行；
+- 安装、移除、改动游戏文件树、操作 Mod 管理器或实机测试之前，要先满足该阶段的闭合和归属前提。
 
-Before Blender, binary conversion, staging, or packaging, detect RE4 and Mod
-Manager processes. Never terminate them automatically. Continue read-only
-forensics and script preparation while they are active, then resume the heavy
-phase only after the user closes them.
+决定因素是这个阶段会不会改动东西、会不会依赖运行时状态，不是进程名本身。
 
-This case paused the R4 build while `re4.exe` and later `Modmanager.exe` were
-active. The guard prevented concurrent authoring/staging against a user-owned
-runtime session.
+本案当时的做法更宽：Blender、二进制转换、暂存或打包之前检测 RE4 和 Mod 管理器进程，进程在运行就只做只读取证和脚本准备，等用户关掉后再继续重活。
+`re4.exe` 和后来的 `Modmanager.exe` 在运行时，R4 的构建都暂停了；这个守卫避免了在用户的游戏会话进行时同时制作和暂存。
+后来的 [Chrome 案例](MERCHANT_KARIN_CHROME.md)和 [Wasakura 替换 Luis 案例](LUIS_KARIN_WASAKURA.md)确认（2026-08-06 补注）：用户允许时，
+完全在项目内、不依赖进程的离线制作和打包，不必因为进程在运行而停。DR03 的全面暂停是它自己的历史项目规定，不是每次离线构建的要求。
 
-**Superseded scope note, 2026-08-06:** Chrome Merchant and Wasakura/Luis later
-established that process presence is not a universal stop condition for fully
-project-local, process-independent offline authoring and packaging when the
-user permits it. The reusable rule is to never control user processes and to
-block phases whose mutation/runtime boundary actually conflicts. DR03's broad
-pause remains its historical project policy, not a requirement for every
-offline build.
+### 嵌套的 PowerShell 包装脚本要交回控制权
 
-### Nested PowerShell wrappers must return control
+`invariant`（自动化教训）。项目的 Blender 包装脚本如果以一句裸的 `exit $LASTEXITCODE` 结尾，Blender 一结束，外层的发布编排脚本
+也会立刻退出，跳过暂存、合同生成、打包或校验。可能被别的脚本调用的包装脚本，
+应当运行原生工具、遇到非零退出码就抛异常、成功时正常返回。阶段顺序和最终的失败处理归外层编排脚本。
 
-`invariant` automation lesson:
+每个长时间运行的发布脚本还应当：
 
-A project Blender wrapper that ends with a bare `exit $LASTEXITCODE` can
-terminate an outer release orchestrator immediately after Blender finishes,
-skipping staging, contract generation, packaging, or verification. For wrappers
-that may be called by another script, run the native tool, throw on a non-zero
-exit code, and return normally on success. The outer orchestrator then owns
-phase sequencing and final failure handling.
+- 重活开始前先编译 / 解析一遍自己的脚本；
+- 自己跑进程守卫；
+- 任何阶段返回非零就停；
+- 重新验证输出报告，不相信控制台上的「成功」；
+- 归档构建两次，并干净地重新解包。
 
-Every long-running release script should also:
+## 8. 实机反馈的记录
 
-- compile/parse its scripts before the heavy phase;
-- run the process guard itself;
-- stop on the first non-zero phase;
-- revalidate output reports rather than trusting console success;
-- build archives twice and cleanly re-extract them.
+`invariant`（证据教训，[Chrome](MERCHANT_KARIN_CHROME.md) 和 [Wasakura](LUIS_KARIN_WASAKURA.md) 两案同样适用）：
 
-## Runtime Feedback Precision
+- 一张截图就能拒绝一个候选，即使缺少冷启动、进程和路由细节；缺的字段记为 `not-observed`，正面结论写窄。
+- 用户没有复述包哈希时，记下是什么上下文把反馈对应到交付的候选，并写明这一保留。
+- 明确的用户验收可以确认这个具体的包、在声明的验收范围内有效，但不能凭空生成用户没报告过的路由 / 动作 / 光照逐项表。
+- 测试过的包字节原样保留。反馈记在包外的项目报告里并更新 SOP；只为写进「已验收」而重建 ZIP，会产生一个新的、没测过的包。
+- 无论拒绝还是验收，都马上更新项目 SOP。
 
-`invariant` evidence lesson:
+## 被否定的假设
 
-- A screenshot can reject a candidate even when cold-start, process, and route
-  details are missing; record those fields as `not-observed` and keep positive
-  claims narrow.
-- If the user does not restate a package hash, record how task context binds the
-  report to the delivered candidate and state that qualification.
-- An explicit user acceptance can confirm that exact package for the declared
-  acceptance scope, but it does not manufacture an itemized route/action/
-  lighting matrix that the user did not report.
-- Preserve the tested archive bytes. Record feedback in a package-external
-  project report and update the SOP; rebuilding the ZIP merely to embed an accepted
-  status creates a new, untested candidate hash.
-- Update the project SOP immediately after both rejection and acceptance.
+以下都是 `rejected`：
 
-## Rejected Shortcuts
+- 结构上被离线接受的 Chain 数据证明了运行时运动稳定；
+- 动态根骨的父骨正确，就说明解算器会让附着物待在制作时的位置；
+- 只过滤从原分支根骨开始的路径，就能在合并 / 重叠分段后删掉全部相关组；
+- 只在解算器里出现的运行时缺陷，应先改 Mesh 几何、权重或 FBXSKEL；
+- 照搬 VRM 的 stiffness、drag、gravity 和碰撞体，就等于完成了 RE Chain 标定；
+- 打包确定性和干净重新解包能证明运行时物理；
+- 在多阶段的 PowerShell 发布编排里，子脚本一句裸 `exit` 无害；
+- 没有逐项场景的用户验收，证明了所有路由、动作、光照或冲突状态。
 
-Preserve these narrowly:
+## 转折点
 
-- `rejected`: structurally accepted offline Chain data proves stable runtime
-  motion;
-- `rejected`: a correct dynamic-root parent proves the solver will preserve the
-  attachment's authored position;
-- `rejected`: filtering only paths that start at the original branch root removes
-  every group after merge/overlap segmentation;
-- `rejected`: a solver-only runtime defect should first be fixed by changing
-  Mesh geometry, weights, or FBXSKEL;
-- `rejected`: copying VRM stiffness, drag, gravity, and colliders constitutes a
-  proven RE Chain calibration;
-- `rejected`: package determinism and clean re-extraction prove runtime physics;
-- `rejected`: a bare child-script `exit` is harmless inside a multi-phase
-  PowerShell release orchestrator;
-- `rejected`: explicit user acceptance without itemized scenarios proves every
-  possible route, animation, lighting, or conflict state.
+- 背包：离线静止视图和父骨都对，偏差只在运行时解算后出现，所以 R4 只动 Chain，不碰 Mesh、权重和地面。
+- 过滤：分段之后，R3 有好几个背包组从背带后代骨开始，只按根骨名过滤会漏掉它们；R4 改为按成员集合匹配路径中的每个节点。
 
-## Build-Sensitive Snapshot: Do Not Generalize
+## 未解决 / 未检查
 
-The following belong only to DR03 Merchant R4 on Steam build `22377325`:
-
-- runtime root `KRB_000` and static parent `Spine_2`;
-- retained backpack bones `KRB_000..KRB_016`;
-- source VRM0 groups `54..56` and seven suppressed Chain groups per body route;
-- 20 body, 20 Figure, and three head Chain groups;
-- 23 runtime resources and 29 package files;
-- the exact Mesh, MDF2, TEX, FBXSKEL, Chain, package, and manifest hashes;
-- the `0.006787755293771625 m` project ground offset;
-- every source-specific atlas, shape-key, material, and bone mapping.
-
-Re-extract and re-measure these for another model, target, build, or tool
-version. The reusable result is the evidence method and static-fallback decision
-process, not these constants.
-
-## Rights And Privacy Boundary
-
-No source Blend/FBX/VRM, texture, reference Mod payload, or generated game
-resource is copied into SharedKnowledge. The project-local input lock and source
-license metadata remain authoritative. Technical/runtime acceptance does not
-expand redistribution rights.
-
-## Key Evidence
-
-- [`SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-runtime-feedback-r3-backpack.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-runtime-feedback-r4-accepted.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-chain-build-report-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-dr03-runtime-assets-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-dr03-master-contract-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-dr03-package-build-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-dr03-package-verification-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`build_karin_dr03_merchant_chains.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`stage_merchant_dr03_runtime_assets.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`Build-DR03MerchantRelease.ps1`](../../../SOURCE_REFERENCES.md#local-only)
+- 各路由、动作、冷启动和光照的结果没有逐项记录。
+- 背包不再有独立的二次运动（已接受的限制）。

@@ -1,187 +1,219 @@
 # 自动化脚本目录
 
-本目录说明 Karin PT、Cloth04 Zoey 等项目中形成的自动化职责，便于后续项目复用设计。源脚本主要位于 `L4d2/Karin_PT_L4D2/src/scripts/` 和各项目 `src/scripts/`。它们包含角色路径和契约时，不应直接复制参数；先运行 `python <script> --help`、阅读实现，并检查是否硬编码骨数、对象名、材质 atlas、survivor、include 或 declaration 表。第一人称脚本的阶段关系、接受/否决分支见 [从角色源模型制作第一人称手臂](17-first-person-arms-from-source.md)；source-fit/procedural 回归见 [Source-Fit Bind、动画接入与 Procedural 回归排障](18-source-fit-bind-procedural-regression.md)。
+这里按职责列出 Karin PT、Cloth04 Zoey、Riptide Louis、Y Witch、Nyako Hunter 几个项目里写过的脚本，供新项目参考设计。
+脚本本体大多留在各自私有项目的 `src/scripts/` 下，不随本库发布。本库只附带下面五个：
 
-Riptide 项目证明“职责可复用”不等于“脚本可原样调用”。Karin_PT 的 proportion、world QC、jiggle、flex、atlas、arms/HUD 和 release 脚本包含角色/槽位常量；新项目应参数化算法或编写项目脚本，并把输入合同写进报告。
+| 脚本 | 位置 | 说明 |
+| --- | --- | --- |
+| [`extract_vpk_entries.py`](../../portable-kits/left-4-dead-2/scripts/extract_vpk_entries.py) | L4D2 便携包 | 从 VPK 精确提取指定条目 |
+| [`rescale_vta.py`](../../portable-kits/left-4-dead-2/scripts/rescale_vta.py) | L4D2 便携包 | 结构化缩放 VTA |
+| [`run_studiomdl.py`](../../portable-kits/left-4-dead-2/scripts/run_studiomdl.py) | L4D2 便携包 | 调用 StudioMDL 并记录日志和产物 |
+| [`validate_vpk_tree.py`](../../portable-kits/left-4-dead-2/scripts/validate_vpk_tree.py) | L4D2 便携包 | VPK 与散装目录逐文件比对 |
+| [`audit_blend_source.py`](../../portable-kits/common/scripts/audit_blend_source.py) | 公共运行层（来自 Karin PT 项目） | 只读审计 Blend |
+
+用法和限制见 [L4D2 便携包说明](../../portable-kits/left-4-dead-2/README.md)。
+
+**复用前先看实现。** 先跑 `python <script> --help`、读代码，检查有没有写死骨数、对象名、材质图集、survivor、
+include 或声明表。Riptide 项目的教训是：职责可以复用，脚本不能原样调用。Karin PT 的比例、world QC、jiggle、
+flex、图集、手臂 / HUD 和发布脚本都带有角色或槽位常量；新项目要么把算法参数化，要么写自己的项目脚本，
+并把输入合同写进报告。
+
+第一人称脚本的阶段关系和取舍见 [从角色源模型制作第一人称手臂](17-first-person-arms-from-source.md)；
+source-fit 和 procedural 回归见 [Source-fit bind 与 procedural 回归](18-source-fit-bind-procedural-regression.md)。
+调用示例见 [命令配方](14-command-recipes.md)。
 
 ## 1. 输入与来源审计
 
-| 脚本 | 职责 |
-| --- | --- |
-| `verify_source_lock.py` | 验证输入与工具哈希锁 |
-| `audit_blend_source.py` | 只读审计 Blend 场景、骨架、网格、材质和形态键 |
-| `audit_source_vrm.py` | 审计 VRM humanoid、spring、collider 与源信息 |
-| `audit_shape_key_deltas.py` | 计算每个 mesh/key 的非零 delta 与位移 |
-| `extract_vpk_entries.py` | 从参考/原生 VPK 精确提取指定 entry |
-| `audit_sourceio_model.py` | 用 SourceIO 独立检查 Source 模型 |
-| `build_binary_lineage_probe.py` | 比较模型二进制来源，防止误用原版或参考模型 |
+| 脚本 | 职责 | 复用注意 |
+| --- | --- | --- |
+| `verify_source_lock.py` | 验证输入和工具的哈希锁 | 见 §8 对必需角色清单的要求 |
+| [`audit_blend_source.py`](../../portable-kits/common/scripts/audit_blend_source.py) | 只读审计 Blend 的场景、骨架、网格、材质和形态键 | 本库已附带 |
+| `audit_source_vrm.py` | 审计 VRM 的 humanoid、spring、collider 和源信息 | Karin 定制，检查默认字段和角色名假设 |
+| `audit_shape_key_deltas.py` | 计算每个网格、每个形态键的非零 delta 和位移 | `epsilon` 是项目参数 |
+| [`extract_vpk_entries.py`](../../portable-kits/left-4-dead-2/scripts/extract_vpk_entries.py) | 从参考或原生 VPK 精确提取指定条目 | 本库已附带 |
+| `audit_sourceio_model.py` | 用 SourceIO 独立检查 Source 模型 | — |
+| `build_binary_lineage_probe.py` | 比较模型二进制的来源，防止误用原版或参考模型 | — |
 
 ## 2. 骨架与模型构建
 
-| 脚本 | 职责 |
-| --- | --- |
-| `build_rig_candidate_map.py` | 生成显式 source-to-target 骨映射及证据 |
-| `cloth04_replace_zoey/src/scripts/build_rig_map.py` | Cloth04 项目实例：显式多对一 mapping，并对 collapsed spring 的 path-0 direct-child 代表设置硬门；算法可复用，骨名/数量不可复制 |
-| `build_retargeted_world_blend.py` | 在派生 Blend 中构建最终骨架、单位、权重和常驻 shape |
-| `generate_sourcefit_target.py` | source-fit 实例：保留目标 ABI/接口方向，把有源代表的 pivot 放到源 bone head，并输出逐骨 lineage/pivot 误差 |
-| `build_sourcefit_blend_prototype.py` | 构建 no-LBS source-fit 派生 Blend；网格只做统一 similarity、权重映射/top-3，报告全 edge/bounds/centroid 合同 |
-| `nyako_replace_hunter/src/scripts/build_retargeted_models.py` | Hunter 项目实例：53 core 使用锁定动漫 Hunter Source world rotation、Nyako pivot，动态骨保留 source world transform；world 量化 no-LBS residual，L4D2/L4D1 claw 则各自 target-fit。算法可参考，骨数、Spine 比例、对象和目标路径不可复制 |
-| `audit_bind_geometry_contract.py` | 比较 target-fit 与 source-fit 候选的拓扑保形、pivot、side sign 和 lineage；已知坏候选作为负面对照 |
-| `compare_sourceio_skeletons.py` | 比较两个编译/导入 skeleton 的名称、父级和 rest transforms |
-| `export_world_smd.py` | 从冻结 Blend 导出 world SMD/VTA 及报告 |
-| `generate_proportion_smd.py` | 从角色 bind 与**已选动画基准**生成 proportion corrective/target SMD；参数名中的 `zoey-reference` 表示动画 corrective 输入，不表示 output slot |
-| `generate_jigglebone_include.py` | 从最终 rig map 生成经验证的 `$jigglebone` QCI |
-| `generate_flex_include.py` | 生成 flexdesc/controller/rule include |
-| `rescale_vta.py` | 结构化缩放 VTA position，并保留其他字段 |
-| `audit_face_flex_export.py` | 审计 VTA frame、名称、拓扑与 bounds |
-| `audit_export_packed_materials.py` | 检查导出 mesh 的材质槽/packed material 数据 |
-| `audit_first_person_arm_components.py` | 盘点 Blend 中完整 edge-connected 部件、bounds、材质和臂骨影响，辅助建立源选面规则；项目脚本含 Karin 假设，不能原样泛化 |
-| `build_source_arm_selection_manifest.py` | 在不可变源 Blend 上按形态键、原骨权重和完整 edge 连通关系生成 polygon-index 手臂 manifest；锁源 SHA 与精确三角闭包 |
-| `build_source_first_person_arms_blend.py` | 把源 manifest 应用到拓扑完全一致的派生 world Blend；复制当前 Basis、clear keys 后写回 mesh，再裁出三件手臂部件 |
-| `export_source_first_person_arms_smd.py` | 从裁剪 Blend 导出 126 骨 world-bind 手臂 SMD；是可审计分支，不优先于已验收 world-SMD 抽取 |
-| `extract_source_first_person_arms_from_world_smd.py` | 黄金抽取路径：按 manifest 从已验收 world SMD 精确复制 triangle blocks，并验证 Basis-bake 坐标、UV、权重和 header 合同 |
-| `retarget_first_person_arms_smd.py` | 逐 influence `sum(w * B_view * inverse(B_world) * p)` 候选/诊断器，处理 VRD 后备折叠、top-3 与归一化；必须附 triangle-edge stretch 门，Karin 最终因残余 helper 不连续未采用此几何路径 |
-| `align_first_person_arms_similarity.py` | 早期/分侧 similarity 试验；正式路径由硬验全 edge 比率的 rigid-alignment 构建器取代，保留作诊断 |
-| `transfer_reference_arm_weights.py` | Karin 最终 bone-fit 候选的同角色 nearest unique rest-position 权重来源：参考 corners 按五位坐标去重并平均，再逐源 corner 找最近点；只改权重，位置、法线、UV、拓扑和材质必须零变化 |
-| `transfer_reference_arm_surface_weights.py` | 最近参考三角面/barycentric 转移与平滑实验分支；除非报告优于锁定候选，不得仅因算法看似更平滑就替换正式输入 |
-| `audit_first_person_arms_surface_candidate.py` | 审计 source/geometry/candidate 的几何零变化、参考距离、左右泄漏、权重和、edge 与 triangle-corner 连续性 |
+| 脚本 | 职责 | 复用注意 |
+| --- | --- | --- |
+| `build_rig_candidate_map.py` | 生成显式的源骨到目标骨映射，附证据 | — |
+| `build_rig_map.py`（Cloth04） | 显式的多对一映射；折叠 spring 的代表骨必须是 path-0 的直接子骨，设为硬性检查 | 算法可复用，骨名和数量不能照搬 |
+| `build_retargeted_world_blend.py` | 在派生 Blend 里构建最终骨架、单位、权重和常驻形态 | — |
+| `generate_sourcefit_target.py` | source-fit：保留目标 ABI 和接口方向，把有源代表骨的 pivot 放到源骨 head，输出逐骨来源和 pivot 误差 | 项目实例 |
+| `build_sourcefit_blend_prototype.py` | 构建不重做 LBS 的 source-fit 派生 Blend：网格只做统一相似变换，权重映射后取前 3，报告全部边、bounds 和重心 | — |
+| `build_retargeted_models.py`（Witch） | 构建 source-fit / 自定义 bind 目标、权重来源链、局部拓扑保护和 bind 基准审计 | 算法职责可参考；骨名、对象、阈值不能原样调用 |
+| `build_retargeted_models.py`（Hunter） | 53 根核心骨用锁定的动漫 Hunter Source 世界旋转加 Nyako pivot，动态骨保留源世界变换；world 量化不做 LBS 的残差，L4D2 和 L4D1 两套 claw 各自 target-fit | 算法可参考；骨数、Spine 比例、对象和目标路径不能照搬 |
+| `audit_bind_geometry_contract.py` | 比较 target-fit 与 source-fit 候选的拓扑保形、pivot、左右符号和来源链；已知坏候选作负对照 | — |
+| `compare_sourceio_skeletons.py` | 比较两个编译 / 导入骨架的名字、父级和 rest 变换 | — |
+| `export_world_smd.py` | 从冻结的 Blend 导出 world SMD / VTA 和报告 | — |
+| `generate_proportion_smd.py` | 从角色 bind 和**已选动画基准**生成比例 corrective / target SMD | 参数名里的 `zoey-reference` 指动画 corrective 的输入，不是输出槽位 |
+| `generate_jigglebone_include.py` | 从最终骨映射生成验证过的 `$jigglebone` QCI | — |
+| `generate_flex_include.py` | 生成 flexdesc / controller / rule include | — |
+| [`rescale_vta.py`](../../portable-kits/left-4-dead-2/scripts/rescale_vta.py) | 结构化缩放 VTA 的 position，其他字段保持不变 | 本库已附带 |
+| `audit_face_flex_export.py` | 审计 VTA 的帧、名字、拓扑和 bounds | — |
+| `audit_export_packed_materials.py` | 检查导出网格的材质槽和 packed material 数据 | — |
 
-## 3. Physics
+## 3. 第一人称手臂与 HUD
 
-| 脚本 | 职责 |
-| --- | --- |
-| `prepare_physics_smd.py` | 从原生 physics 输入保留实际 hull 骨及必要祖先 |
-| `audit_physics_smd_binding.py` | 验证 physics SMD 骨、绑定、顶点和转换假设 |
-| `generate_world_physics_contract.py` | 从最终 target/rig-map 生成 definebone/jiggle QCI；支持角色专用有界 profile 并锁参数来源 |
-| `audit_ponytail_root_skinning.py` | collapsed spring 根部 CPU skin：验证 path-0 代表、segment、seam 边、根区位移，并运行已知坏候选负门 |
-| `audit_compiled_ponytail_physics.py` | 解码 world/light compiled procedural payload，逐字段验证父链、flags、length、mass、三向 stiffness/damping、angle 与 parity |
+按流水线顺序排列。
 
-## 4. 材质与 HUD
+| 脚本 | 职责 | 复用注意 |
+| --- | --- | --- |
+| `audit_first_person_arm_components.py` | 盘点 Blend 里完整的边连通部件、bounds、材质和臂骨影响，辅助制定源选面规则 | 含 Karin 的假设，不能原样泛化 |
+| `build_source_arm_selection_manifest.py` | 在不可变的源 Blend 上，按形态键、原骨权重和完整边连通关系生成手臂的 polygon 索引清单；锁定源 SHA 和精确的三角形闭包 | — |
+| `build_source_first_person_arms_blend.py` | 把源清单应用到拓扑完全一致的派生 world Blend：复制当前 Basis，清除 key 后写回网格，再裁出三件手臂部件 | — |
+| `export_source_first_person_arms_smd.py` | 从裁剪后的 Blend 导出 126 骨 world-bind 手臂 SMD | 可审计的旁路，优先级低于从已验收 world SMD 抽取 |
+| `extract_source_first_person_arms_from_world_smd.py` | 主路径：按清单从已验收的 world SMD 精确复制三角形块，验证 Basis 烘焙后的坐标、UV、权重和文件头 | — |
+| `build_view_arms_rigid_alignment_smd.py` | 对源几何做一次全局统一相似变换，硬性验证所有三角形的边长比例不变 | 参数要来自同角色视图 rest / 骨 / 表面的拟合，不能只猜 Z 偏移 |
+| `retarget_first_person_arms_smd.py` | 逐影响 `sum(w * B_view * inverse(B_world) * p)` 的候选生成和诊断，处理 VRD 后备折叠、取前 3 和归一化 | 必须配三角形边拉伸检查。Karin 最终因为残留的辅助骨不连续，没有走这条几何路线 |
+| `align_first_person_arms_similarity.py` | 早期、分左右的相似变换试验 | 正式路径已换成硬验全部边长比例的刚性对齐构建器，这个留作诊断 |
+| `transfer_reference_arm_weights.py` | Karin 最终骨拟合候选的权重来源：同角色参考里最近的唯一 rest 位置。参考角点按五位小数坐标去重并平均，再给每个源角点找最近点 | 只改权重；位置、法线、UV、拓扑和材质必须零变化 |
+| `transfer_reference_arm_surface_weights.py` | 最近参考三角面 / 重心坐标转移加平滑的实验分支 | 除非报告证明它优于锁定候选，不要因为算法看起来更平滑就替换正式输入 |
+| `smooth_transferred_arm_weights.py` | 沿源拓扑邻接平滑转移来的权重，默认最后才取前 3 和归一化，用来消除最近点权重的硬边；报告参数和影响闭包 | — |
+| `audit_first_person_arms_surface_candidate.py` | 审计源 / 几何 / 候选三者：几何零变化、到参考的距离、左右泄漏、权重和、边和三角角点的连续性 | — |
+| `generate_source_first_person_arms_qc.py` | 从成熟参考提取 55 个 definebone、49 个 bonemerge 和 idle / 比例 ABI；`$body`、材质路径、正式和预览的 `$modelname` 指向源模型派生的资源 | — |
+| `compare_arms_audits.py` | 比较原生和候选的 viewmodel 接口 | — |
+| `render_vtf_hud_previews.py` | 解码 HUD VTF，生成带 alpha 的预览 | — |
+| `assemble_source_arms_release.py` | 组装源派生手臂候选：替换三件伴随文件，删掉旧的 14 件参考手臂材质，锁定文件闭包，并做旧哈希、命名空间和 token 的负面检查 | — |
+| `build_rochelle_arms_hud.py` | 旧工具：搬运旧参考手臂的 token / VVD / VTX / 材质，并组装 HUD | 手臂部分已否决，只能用来审计旧候选或复现失败的来源链；只有显式的 HUD 子流程可以当历史实现参考 |
 
-| 脚本 | 职责 |
-| --- | --- |
-| `build_l4d2_atlas_materials.py` | 处理 base/normal/emission、调用 VTEX、生成 bile patch VMT/VTF |
-| `validate_l4d2_material_outputs.py` | 验证 VMT/VTF 闭包、shader 契约、flags、mip、方向和 mask |
-| `build_rochelle_arms_hud.py` | legacy：旧参考 arms token/VVD/VTX/材质搬运与 HUD 组装工具。arms 分支已否决；只允许将显式 HUD 子流程作为历史实现参考 |
-| `render_vtf_hud_previews.py` | 解码 HUD VTF，生成含 alpha 的预览 |
-| `compare_arms_audits.py` | 比较原生与候选 viewmodel 接口 |
+`build_rochelle_arms_hud.py` 是 Karin 早期的做法：把 `mechanic` 定长替换成 `producer`，原样搬运参考的 VVD / VTX
+和 14 件材质。这个方案已被否决，因为第一人称手臂必须来自用户提供的 Blend，搬运参考二进制不满足。HUD 图仍可以
+用独立、显式的输入处理，但不能借此把旧的手臂文件带回来。
 
-材质构建器是 source-of-truth。不要直接修 `work/compile_sandbox/materials/` 下派生 VMT，然后忘记回写生成器。
+## 4. 物理
 
-`build_rochelle_arms_hud.py` 中的 `mechanic -> producer` 定长 token 替换和参考 VVD/VTX/14 件材质搬运，是 Karin 早期实现。该方案已被用户否决并废弃，只能用于审计旧候选或复现失败血缘，不能进入新的构建流程。HUD 图仍可由独立、显式输入处理，不应借此复活旧 arms payload。
+| 脚本 | 职责 | 复用注意 |
+| --- | --- | --- |
+| `prepare_physics_smd.py` | 从原生 physics 输入保留实际拥有 hull 的骨和必要的祖先骨 | — |
+| `audit_physics_smd_binding.py` | 验证 physics SMD 的骨、绑定、顶点和转换假设 | — |
+| `generate_world_physics_contract.py` | 从最终 target 和骨映射生成 definebone / jiggle QCI；支持角色专用的有界参数，锁定参数来源 | — |
+| `audit_ponytail_root_skinning.py`（Cloth04） | 折叠 spring 根部的 CPU 蒙皮：验证 path-0 代表骨、骨段、接缝边和根部位移，并跑已知坏候选的负对照 | 骨名、阈值和参数是 Cloth04 个案 |
+| `audit_compiled_ponytail_physics.py`（Cloth04） | 解码 world / light 编译后的 procedural 数据，逐字段验证父链、flags、length、mass、三向 stiffness / damping、angle，以及 world 与 light 是否一致 | 同上 |
 
-## 5. QC、编译与预览
+## 5. 材质
 
-| 脚本 | 职责 |
-| --- | --- |
-| `generate_world_qc.py` | 从审计报告和 include 生成正式/preview QC |
-| `run_studiomdl.py` | 固定工具和 game root 调用 StudioMDL，捕获日志与产物 |
-| `audit_compiled_world_contract.py` | 审计编译 MDL/VVD/VTX/PHY 与目标契约 |
-| `Y_Replace_Witch/src/scripts/audit_compiled_models.py` / VTX mapping audit | Witch 双目标实例：逐 bodypart/model/mesh/strip-group 验证 compiled VVD 预算和 VTX -> MDL -> VVD 索引完整性；StudioMDL 成功不能替代 |
-| `Y_Replace_Witch/src/scripts/build_retargeted_models.py` | Witch 项目实例：构建 source-fit/custom-bind target、权重 lineage、局部 topology protection 和 bind-basis 审计；算法职责可参考，骨名/对象/阈值不得原样调用 |
-| `Y_Replace_Witch/src/scripts/prepare_model_sources.py` | Witch 项目实例：从双 target 契约生成 QC/QCI/SMD，保留每变体 collision/PHY 来源并比较共享 canonical/Pelvis/root 投影；路径和 native block 必须重新审计 |
-| `nyako_replace_hunter/src/scripts/prepare_model_sources.py` | Hunter 项目实例：从最终 target 生成全 85 骨 `$definebone`，并拆分 corrective/reference、`CustomModel`、`ragdoll` 的 custom/native pose 职责。数量与序列名是项目值 |
-| `audit_pose_deformation.py` | 从 Source predelta、FK 与 CPU LBS 评估完整动画的 surface edge 与关节运动学（bend delta、reach、segment drift、对象/局部区域）；必须有输入血缘、样本覆盖和已知坏候选策略 |
-| `nyako_replace_hunter/src/scripts/audit_compiled_models.py` | Hunter 项目实例：深层 VTX + 53 core/101 帧 proportion target-native delta + rotation identity + 三条本地 pose sequence owner；root 排除有明示理由。帧数、骨数和阈值不可复制 |
-| `render_blend_preview.py` | 在 Blender 中生成绑定/材质预览 |
-| `build_hlmv_preview_sheet.py` | 将 HLMV 原始截图整理成 contact sheet |
-| `hlmv_window_action.ahk` 或等价工具 | 对准确 HLMV 窗口和控件设置/回读 sequence、frame；避免多窗口焦点串控。不得固化其他项目的 HWND、PID 或屏幕坐标 |
-| `audit_light_animation_equivalence.py` | 同时输出 strict reference diagnostic 与 relative-to-bind motion hard gate，覆盖 light 本地序列逐帧/逐骨 |
-| `audit_light_idle_skinning.py` | 从 compiled light 动画执行 CPU LBS，检查 L/R、指骨段、pivot 半径、三角绝对边长与退化 |
-| `build_visual_pose_validation.py` / `render_compiled_pose_evidence.py` | HLMV 不可用时生成 compiled-pose payload、离线姿态渲染和非空图像闭包；不能冒充游戏实测 |
-| `generate_source_first_person_arms_qc.py` | 从成熟参考提取 55 definebone、49 bonemerge、idle/proportion ABI，但把 `$body`、材质路径和正式/唯一 preview `$modelname` 指向 source-derived 资产 |
-| `build_view_arms_rigid_alignment_smd.py` | 对 source-derived geometry 应用全局 uniform similarity，并硬验所有 triangle-edge 比率一致；参数必须来自同角色 view rest/bone/surface 拟合，不能只猜 Z offset |
-| `smooth_transferred_arm_weights.py` | 沿源 topology 邻接平滑同角色转移权重；默认最后才 top-3/归一化，用于消除 nearest-point 权重硬边，并报告参数与影响闭包 |
+| 脚本 | 职责 | 复用注意 |
+| --- | --- | --- |
+| `build_l4d2_atlas_materials.py` | 处理 base / normal / emission，调用 VTEX，生成带污渍 patch 的 VMT / VTF | 构建器是材质的源头：不要直接改 `work/compile_sandbox/materials/` 下派生出来的 VMT，改了就会和生成器脱节 |
+| `validate_l4d2_material_outputs.py` | 验证 VMT / VTF 闭包、shader 约定、flags、mip、方向和 mask | — |
 
-## 6. 组装、验证与发布
+## 6. QC、编译与预览
 
-| 脚本 | 职责 |
-| --- | --- |
-| `assemble_release_tree.py` | 从显式 world/material/arms/HUD 输入组装新的 loose tree |
-| `assemble_source_arms_release.py` | 组装 source-derived arms 候选；替换三件 companion、删除旧 14 件参考材质、锁定 33 文件闭包，并执行旧哈希/namespace/token 负面门 |
-| `stage_release.py` | 把通过门槛的构建暂存为命名候选 |
-| `validate_vpk_tree.py` | 逐 entry 读取 VPK payload，与 loose tree 比较 CRC/SHA/bytes |
-| `validate_installer_roundtrip.py` | 在 fake game root 验证安装、备份、卸载和恢复 |
-| `build_final_validation.py` | 汇总所有阶段报告，形成最终静态 gate |
-| `build_release_manifest.py` | Cloth04 实例：汇总 source-fit、light relative、procedural 正负门、组件闭包和 VPK 身份；manifest 参数/骨数是项目专用 |
-| `package_release.py` | 项目实例：重新哈希 compiled/pose 审计输入，按显式 allowlist 组装 loose tree，拒绝 preview/reference/compile-only source，最后逐 VPK entry 验 CRC/bytes/SHA |
-| `repair_runtime_mount_name.ps1` | 游戏关闭时校验候选哈希，备份 GBK `addonlist.txt` 和旧 VPK，把同一 payload 安装为短 ASCII 名并置为第一启用项，输出可回滚报告 |
+| 脚本 | 职责 | 复用注意 |
+| --- | --- | --- |
+| `generate_world_qc.py` | 从审计报告和 include 生成正式和预览 QC | — |
+| [`run_studiomdl.py`](../../portable-kits/left-4-dead-2/scripts/run_studiomdl.py) | 用固定的工具和游戏根调用 StudioMDL，记录日志和产物 | 本库已附带 |
+| `audit_compiled_world_contract.py` | 审计编译出的 MDL / VVD / VTX / PHY 与目标合同 | — |
+| `audit_compiled_models.py`（Witch） | 双目标：逐 bodypart / model / mesh / strip group 验证编译后 VVD 预算和 VTX → MDL → VVD 的索引完整性 | StudioMDL 编译成功代替不了它 |
+| `prepare_model_sources.py`（Witch） | 从双目标合同生成 QC / QCI / SMD，保留每个变体的 collision / PHY 来源，并比较共享的规范参考、Pelvis 和 root 投影 | 路径和原生数据块要重新审计 |
+| `prepare_model_sources.py`（Hunter） | 从最终 target 生成全部 85 根骨的 `$definebone`，并拆分 corrective / reference、`CustomModel`、`ragdoll` 各自用自定义姿态还是原生姿态 | 数量和序列名是项目值 |
+| `audit_compiled_models.py`（Hunter） | 深层 VTX 映射；53 根核心骨、101 帧比例动画的 target 减原生 delta；旋转为单位；三条本地姿态 sequence 的位置与旋转来源；root 排除并写明理由 | 帧数、骨数和阈值不能照搬 |
+| `audit_pose_deformation.py` | 用 Source predelta、FK 和 CPU LBS 评估完整动画的表面边长和关节运动学（弯曲变化、伸展、骨段漂移，按对象和局部区域） | 必须有输入来源链、样本覆盖和已知坏候选 |
+| `audit_light_animation_equivalence.py` | 同时输出严格参考对比（诊断）和相对 bind 的运动对比（硬性检查），逐帧逐骨覆盖 light 的本地序列 | — |
+| `audit_light_idle_skinning.py` | 用编译后的 light 动画做 CPU LBS，检查左右、指骨段、pivot 半径、三角形绝对边长和退化 | — |
+| `render_blend_preview.py` | 在 Blender 里生成绑定 / 材质预览 | — |
+| `build_hlmv_preview_sheet.py` | 把 HLMV 原始截图拼成总览图 | — |
+| `hlmv_window_action.ahk` 或同类工具 | 对准确的 HLMV 窗口和控件设置并回读 sequence、帧号，避免多窗口抢焦点串控 | 不要写死别的项目的 HWND、PID 或屏幕坐标 |
+| `build_visual_pose_validation.py` / `render_compiled_pose_evidence.py` | HLMV 不可用时，生成编译后的姿态数据、离线姿态渲染，并检查图像非空 | 不能冒充游戏实测 |
 
-## 7. 脚本设计要求
+## 7. 组装、验证与发布
 
-后续新增脚本应遵守：
+| 脚本 | 职责 | 复用注意 |
+| --- | --- | --- |
+| `assemble_release_tree.py` | 从显式给出的 world / 材质 / 手臂 / HUD 输入组装新的散装目录 | — |
+| `stage_release.py` | 把通过检查的构建暂存为命名候选 | — |
+| [`validate_vpk_tree.py`](../../portable-kits/left-4-dead-2/scripts/validate_vpk_tree.py) | 逐条读取 VPK 内的文件，和散装目录比较 CRC、SHA 和字节 | 本库已附带 |
+| `validate_installer_roundtrip.py` | 在假游戏根里验证安装、备份、卸载和恢复 | — |
+| `build_final_validation.py` | 汇总各阶段报告，形成最终的静态检查结论 | — |
+| `build_release_manifest.py`（Cloth04） | 汇总 source-fit、light 相对运动、procedural 正负检查、组件闭包和 VPK 身份 | 清单参数和骨数是项目专用 |
+| `package_release.py` | 项目实例：重新哈希编译和姿态审计的输入，按显式白名单组装散装目录，拒绝预览、参考和只用于编译的源文件，最后逐条验证 VPK 的 CRC、字节和 SHA | — |
+| `repair_runtime_mount_name.ps1` | 游戏关闭时校验候选哈希，备份 GBK 编码的 `addonlist.txt` 和旧 VPK，把同一份包装成短 ASCII 名并设为第一个启用项，输出可回滚的报告 | — |
 
-- 输入路径必须显式，不从整个目录猜“最新文件”；
-- 默认拒绝覆盖输出；
-- 只写项目/用户授权范围；
-- 输出 JSON 报告，必要时附 Markdown/PNG；
-- 报告包含工具版本、输入哈希、完整命令、时间和结果；
-- source-lock 验证 required role 清单完整性，不仅验证已列项；跨项目借用的解析库、插件和正式 gate 脚本也要锁定；
-- source-derived 选面报告必须包含源 Blend SHA、对象拓扑合同、规则参数、每对象 polygon indices 和三角/material totals；
-- manifest 映射到派生 Blend 前必须比较顶点、边、polygon 顺序/topology hash，不允许静默坐标近邻回退；
-- 删除 shape keys 前必须把当前 Basis 坐标烘回基础 mesh，并在报告中记录该操作；
-- 第一人称参考资产必须分别声明 `abi_source` 与 `visible_geometry_source`，不得用 55 骨兼容推断网格血缘；
-- 正式 arms gate 同时检查新 companion 正面哈希、旧参考 companion 负面哈希、允许材质名、禁止 token 和禁止 namespace；
-- HLMV preview QC 除唯一 `$modelname` 外必须与正式 QC 输入同源，并保留多角度截图清单；
-- 多 runtime target 的脚本分别生成/审计 companion family，同时把设计共享的 canonical/Pelvis/core/full/root 投影作为跨目标 equality gate；
-- bind-basis 报告必须区分 name/index/parent、pivot、rotation 与坐标来源；若组合来源不同，额外输出 child local-axis 与代表动画运动学门；
-- source-fit/no-LBS 报告以完成 global similarity 后的源几何为 baseline，逐 corner 量化
-  额外 bind displacement；不能只写布尔声明，也不能把该零位移门套到另行选择
-  target-fit 的 viewmodel；
-- proportion frame count 由当前 sequence contract 决定，不硬编码“一帧”；静态重复帧
-  必须逐帧覆盖且 transform 一致；
-- 每条关键 local pose sequence 显式记录 frame count、position owner 和 rotation owner，
-  不根据 `reference`/`CustomModel`/`ragdoll` 名字猜姿势；
-- 从 target SMD 生成 `$definebone` 后，必须从 compiled MDL 做全骨 rest roundtrip；raw
-  SMD rotation 到当前 QC 字段的换序为 `(Y,Z,X)` 并从 radians 转 degrees，但公式仍需
-  用当前工具链/原生控制组交叉验证；
-- 姿态回归器同时覆盖表面形变和关节运动学，按对象/局部区域输出样本与指标；全局 edge 统计不能替代；
-- HLMV 自动化必须锁定目标窗口身份并回读 sequence/frame/Ground 等关键状态；保存的截图文件名不是控件状态证据；
-- release 脚本将 preview alias、compile-only include sidecar、QC/SMD、DX80/SW 和参考资产作为 denylist，而不是依赖人工清理；
-- 构建报告显式包含 `output_slot`、`slot_interface_source`、`rest_skeleton_source`、`primary_animation_basis`、`corrective_source + sha256`、`sequence_contract_source`、`ordered_includes` 和 `ground_offset_owner`；
-- 禁止从 `$modelname`、survivor 文件名或输出目录自动推断动画基准/corrective；
-- declaration 和 include 使用有序列表，记录 total、unique 与重复项，不自动去重或排序；
-- 编译验证器读取最终 VVD/VTX 数据，执行 `<=60,000` 工程预算和逐 mesh mapping 完整覆盖；
-- 验证集合应检查 `actual == expected`，不能只检查 expected 子集存在；
-- 派生目录中的 extra/stale 文件应失败；
-- 常量图片的方向检查可有明确豁免，非恒定图不可豁免；
-- 重试必须有上限、间隔和最终错误；
-- 出错时不删除可用于诊断的日志和中间产物。
-- 回归器锁正候选和已知坏候选的输入哈希、schema 与预期失败 check ID；禁止空集合或恒通过。
-- 复用上一候选组件时生成本轮 hash reuse attestation，不只引用历史报告路径。
+## 8. 写新脚本时
 
-## 8. 推荐调用顺序
+**输入、输出与出错**
+
+- 输入路径显式给出，不从整个目录猜「最新文件」。
+- 默认拒绝覆盖输出；只写项目或用户授权的范围。
+- 输出 JSON 报告，需要时附 Markdown / PNG。报告包含工具版本、输入哈希、完整命令、时间和结果。
+- 重试要有上限、间隔和最终错误。出错时不删可用于诊断的日志和中间产物。
+
+**验证集合**
+
+- 检查 `actual == expected`，不能只检查 expected 的子集存在。派生目录里多出来的或过期的文件要报失败。
+- 常量图片的方向检查可以明确豁免，非恒定的图不能豁免。
+- source-lock 要验证必需角色清单是否齐全，不只验已列出的项；跨项目借用的解析库、插件和正式检查脚本也要锁定。
+- 回归器锁定正候选和已知坏候选的输入哈希、报告 schema 和预期失败的检查 ID；不允许空集合，也不允许恒通过。
+- 复用上一候选的组件时，本轮重新出一份哈希相等的证明，不只引用历史报告的路径。
+
+**动画与 bind**
+
+- 构建报告显式写出 `output_slot`、`slot_interface_source`、`rest_skeleton_source`、`primary_animation_basis`、
+  `corrective_source`（带 sha256）、`sequence_contract_source`、`ordered_includes` 和 `ground_offset_owner`。
+- 不从 `$modelname`、survivor 文件名或输出目录推断动画基准或 corrective。
+- declaration 和 include 用有序列表，记录总数、去重后的数量和重复项，不自动去重或排序。
+- 比例动画的帧数由当前 sequence 合同决定，不写死成一帧；静态的重复帧逐帧覆盖，变换一致。
+- 每条关键的本地姿态 sequence 显式记录帧数、位置来源和旋转来源，不根据 `reference` / `CustomModel` / `ragdoll`
+  这些名字猜姿态。
+- bind 基准报告区分名字 / 索引 / 父级、pivot、旋转和坐标来源；组合的来源不同时，额外输出子骨局部轴检查和代表动画的运动学检查。
+- source-fit / 不做 LBS 的报告以全局相似变换后的源几何为基线，逐角点量化额外的 bind 位移；不能只写一个布尔值，
+  也不能把这个零位移检查套到另外选了 target-fit 的 viewmodel 上。
+- 从 target SMD 生成 `$definebone` 后，从编译出的 MDL 做全骨 rest 往返核对。原始 SMD 旋转写进当前 QC 字段时
+  换序为 `(Y,Z,X)`，并从弧度转成角度；这个公式仍要用当前工具链和原生对照组交叉验证。
+- 姿态回归器同时覆盖表面形变和关节运动学，按对象和局部区域输出样本与指标；全局的边长统计代替不了。
+- 多运行时目标的脚本分别生成和审计各自的伴随文件族，同时把设计上共享的规范参考 / Pelvis / 核心骨 / 全骨 / root
+  投影作为跨目标的相等检查。
+
+**第一人称**
+
+- 源选面报告包含源 Blend 的 SHA、对象拓扑合同、规则参数、每个对象的 polygon 索引和三角形 / 材质总数。
+- 清单映射到派生 Blend 前，比较顶点、边、polygon 顺序和拓扑哈希；不允许悄悄退回按坐标就近匹配。
+- 删除形态键前把当前 Basis 坐标烘回基础网格，并在报告里写明做了这一步。
+- 第一人称参考资源分别声明 `abi_source` 和 `visible_geometry_source`；不能因为 55 骨兼容就推断网格的来源。
+- 正式的手臂检查同时看：新伴随文件的正面哈希、旧参考伴随文件的负面哈希、允许的材质名、禁止的 token 和禁止的命名空间。
+
+**预览与发布**
+
+- HLMV 预览 QC 除唯一的 `$modelname` 外，和正式 QC 来自同一份输入，并保留多角度截图清单。
+- HLMV 自动化要锁定目标窗口的身份，回读 sequence、帧号、Ground 等关键状态；截图文件名不能当控件状态的证据。
+- 编译验证器读取最终的 VVD / VTX，执行 `<=60,000` 的工程预算和逐 mesh 映射完整覆盖。
+- 发布脚本把预览别名、只用于编译的 include 附带文件、QC / SMD、DX80 / SW 和参考资源列进黑名单，不靠人工清理。
+
+## 9. 推荐调用顺序
 
 ```text
-verify source lock
-  -> audit Blend / VRM / native / references
-  -> build rig map
-  -> build retargeted derivative Blend
-  -> compare target-fit and source-fit bind candidates with edge/pivot/seam gates
-  -> export and audit SMD/VTA
-  -> build source arm polygon manifest on immutable Blend
-  -> verify manifest topology against accepted world derivative
-  -> extract exact arm triangle blocks from accepted world SMDs
-  -> fit one shape-preserving view-space transform and reject local edge stretch
-  -> transfer ABI-only same-avatar view weights
-  -> smooth full weights on source topology, then final top-3
-  -> generate formal and unique-alias arms QC from ABI-only reference
-  -> compile/audit source-derived arms + multi-angle HLMV gate
-  -> lock output slot / animation basis / corrective / sequence contracts
-  -> generate proportion / flex / jiggle / physics inputs
-  -> run collapsed-chain CPU skin positive + known-bad negative controls
-  -> build and validate materials
-  -> generate QC
-  -> run StudioMDL
-  -> audit compiled contract + VVD budget + VTX mapping
-  -> audit light bind-relative motion + world/light procedural field parity
-  -> HLMV visual gate
-  -> build HUD and assemble source-derived arms release closure
-  -> assemble new loose tree
-  -> build VPK
-  -> validate VPK payloads
-  -> validate installer roundtrip
-  -> build final validation + candidate manifest
+验证 source lock
+  -> 审计 Blend / VRM / 原生资源 / 参考 mod
+  -> 生成骨映射
+  -> 构建重定向后的派生 Blend
+  -> 比较 target-fit 和 source-fit 候选（边长 / pivot / 接缝检查）
+  -> 导出并审计 SMD / VTA
+  -> 在不可变的源 Blend 上生成手臂 polygon 清单
+  -> 核对清单和已验收 world 派生 Blend 的拓扑
+  -> 从已验收的 world SMD 精确抽取手臂三角形块
+  -> 拟合一个保形的视图空间变换，拒绝局部边拉伸
+  -> 转移同角色参考的视图权重（参考只提供 ABI）
+  -> 在源拓扑上平滑完整权重，最后取前 3
+  -> 用只提供 ABI 的参考生成正式和唯一别名的手臂 QC
+  -> 编译并审计源派生手臂 + 多角度 HLMV 检查
+  -> 锁定输出槽位 / 动画基准 / corrective / sequence 合同
+  -> 生成比例 / flex / jiggle / physics 输入
+  -> 折叠链 CPU 蒙皮：正面通过 + 已知坏候选负对照
+  -> 构建并验证材质
+  -> 生成 QC
+  -> 运行 StudioMDL
+  -> 审计编译合同 + VVD 预算 + VTX 映射
+  -> 审计 light 的相对 bind 运动 + world / light 的 procedural 字段一致
+  -> HLMV 视觉检查
+  -> 构建 HUD，组装源派生手臂的发布闭包
+  -> 组装新的散装目录
+  -> 打 VPK
+  -> 验证 VPK 内的文件
+  -> 验证安装往返
+  -> 生成最终验证 + 候选清单
 ```
 
-每个箭头都是门槛。上游报告失败时，不运行下游并把错误扩散到最终 VPK。
+每个箭头都是一道检查：上游报告失败就不跑下游，免得错误一路带进最终的 VPK。

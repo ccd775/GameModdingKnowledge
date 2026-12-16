@@ -1,6 +1,6 @@
 # L4D2 便携包
 
-读 [端到端制作](../../games/left-4-dead-2/10-end-to-end-sop.md) 和 [项目脚本职责](../../games/left-4-dead-2/12-automation-script-catalog.md)。下面四个脚本已实际附带，其余角色脚本按新模型实现。
+先读 [端到端流程](../../games/left-4-dead-2/10-end-to-end-sop.md) 和 [自动化脚本目录](../../games/left-4-dead-2/12-automation-script-catalog.md)。本包只附带下面四个脚本；其余脚本带有角色或槽位常量，按新模型自己实现。
 
 ```powershell
 python portable-kits/left-4-dead-2/scripts/extract_vpk_entries.py --vpk-exe $VpkExe --dir-vpk ../MyMod/Ref/pak01_dir.vpk --output ../MyMod/Work/native --entry models/survivors/survivor_teenangst.mdl --report ../MyMod/Work/extract.json
@@ -9,6 +9,9 @@ python portable-kits/left-4-dead-2/scripts/run_studiomdl.py --studiomdl $StudioM
 python portable-kits/left-4-dead-2/scripts/validate_vpk_tree.py --vpk-exe $VpkExe --vpk ../MyMod/Output/addon.vpk --loose ../MyMod/Output/stage --report ../MyMod/Work/vpk.json
 ```
 
-VTA 的单位/骨数/帧数取自输入，1/2 是合成示例；工具只缩放 position、保留 normals，检查 frame-0 bounds 与 scaled SMD 一致。VPK 提取支持无 preload 的分卷/embedded；包回读限定无 preload 的单体 VPK。
+- `extract_vpk_entries.py`：支持没有 preload 数据的分卷包，以及数据内嵌在目录文件里的包。
+- `rescale_vta.py`：单位、骨数和帧数都取自输入，示例里的 `1` / `2` 只是合成值。它只缩放 position、保留法线，并检查第 0 帧的 bounds 和缩放后的 SMD 一致。
+- `run_studiomdl.py`：日志、报告和模型输出都必须是新的，已存在就报错，免得把旧产物当成这次的结果。它只证明编译返回 0、伴随文件齐全，代替不了对二进制的深度审计。隔离沙盒的 `gameinfo.txt` 要能挂载游戏的编译依赖；world、light、手臂各用自己的 QC。
+- `validate_vpk_tree.py`：用 Valve 的 `vpk.exe` 打完包后运行，逐文件和散装目录比对。只支持没有 preload、数据全部内嵌的单文件 VPK。
 
-StudioMDL 记录器要求新日志和新模型输出，只证明编译 exit/伴随文件存在，不替代二进制深审计。隔离 sandbox/gameinfo.txt 需挂载游戏编译依赖，world/light/arms 分别有 QC。用 Valve vpk 装包后执行 payload 检查。不会自动安装或操作 HLMV/游戏。[工具来源](../../references/TOOL_SOURCES.md)。
+这些脚本不会自动安装 mod，也不会操作 HLMV 或游戏。工具来源见 [工具来源](../../references/TOOL_SOURCES.md)。

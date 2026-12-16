@@ -23,12 +23,12 @@
 | 真三国无双 起源 | [DW Origins](games/dynasty-warriors-origins/README.md) | Karin PicodraTech→鸾翼将装：修复接缝/外套脏/翻领发糊（源模型重烘焙、UV 切开重排）经用户实机验收，脸部"可接受"；Karin_Original→鸾翼将装 v20261002a：从 FBX 构建、复用同网格的脸、按原版辅助骨分布迁移权重，仅由 agent 读档在旅馆/装备界面截图验证，用户未验收；无次级物理 |
 | 浪人崛起 | [Rise of the Ronin](games/rise-of-the-ronin/README.md) | Karin_Picodra：头发 / 脸 / 下身材质 / 背标 / 上衣 UV / 手指动画逐项经用户验收（20260908f 为基线）；20261004a 的腿部分段权重、13 张共用贴图恢复（NPC 发白）与下身 SHADING 仅离线检查；Karin_Original 从 FBX 构建，两种头部变体由 agent 实机自测；无物理与表情，室内绑腿未解决 |
 | 剑星 | [Stellar Blade](games/stellar-blade/README.md) | Karin_Original→EVE 初始服装 `CH_P_EVE_09` v1.0：从 VRM 完整构建（UE 4.26 SB 分支，IoStore）；后处理 AnimBP 由编辑器插件无界面生成（ControlRig、运行时改腿长、28 个 KawaiiPhysics，物理链借用游戏骨架配件链）；比例、材质、物理与裙摆穿模修复经用户实机验收；表情未在游戏里检查，服装变体未替换 |
-| 杀手暗杀世界 | [Hitman WOA](games/hitman-world-of-assassination/README.md) | Signature Suit 0.1.0 在 Dartmoor 的基础动作 |
-| 看门狗 | [Watch Dogs](games/watch-dogs/README.md) | 默认服装 v1.3.0，保留少数手指变形限制。2026-10-03 起不再需要 ZModeler：纯 Python 写出 XBG 的 1.4 / 1.5 和 Karin_Original 0.1.2 经用户实机认可；Karin_Original 只确认了读档和脸部。附通用 VRM 构建器，配置驱动，可逐字节重建 0.1.2。2026-10-06 物理（链、大衣布料）经实机验收；2026-10-10 私有头部材质兼容 Windy City II；2026-10-24 面部表情（改写面部定义 dpdx）第一轮实机：嘴会动，眨眼和视线的修正版尚未实机 |
-| 刺客信条黑旗记忆重置 | [Black Flag Resynced](games/assassins-creed-black-flag/README.md) | 角色替换及最终 1.6.1 修复，用户于 9 月 6 日确认 |
-| 生化危机4重制版 | [RE4R](games/resident-evil-4-remake/README.md) | 多个角色案例，具体场景/build 分别记录；lilToon 材质层（私有母材质 DXIL 补丁、流光、袜口抖动半透明）在展柜实机确认 |
-| 求生之路2 | [L4D2](games/left-4-dead-2/README.md) | 多个实机确认案例，另有静态完成待复测项目 |
-| 绝地潜兵2 | [HD2](games/helldivers-2/README.md) | Unit/绑定/材质多案例；splat 等分支单独验收 |
+| 杀手暗杀世界 | [Hitman WOA](games/hitman-world-of-assassination/README.md) | Karin Signature Suit 0.1.0：Dartmoor 关卡里站立、前进、蹲伏、拔枪瞄准都能运行（验证流程记录，没有用户验收记录）；长发没有二级物理，翻越、ragdoll、跨地图 LOD 未测 |
+| 看门狗 | [Watch Dogs](games/watch-dogs/README.md) | Karin 默认服装 1.3.0；2026-10-03 起用纯 Python 直接写 XBG，不再需要 ZModeler（1.4 / 1.5、Karin_Original 0.1.2 经用户实机认可）；链与大衣布料物理、Windy City II 兼容（私有头部材质）经用户实机验收；面部表情第一轮实机只确认嘴会动，眨眼和视线的修正版未实机。附通用 VRM 构建器 |
+| 刺客信条黑旗记忆重置 | [Black Flag Resynced](games/assassins-creed-black-flag/README.md) | Karin 替换 Duncan 服装：1.0 起独立 patch，1.6.1 只关掉服装里的原生口腔开关，经用户实机确认（2026-09-06）；全动作、全地图没有逐项测 |
+| 生化危机4重制版 | [RE4R](games/resident-evil-4-remake/README.md) | 十三个 Karin 案例（Ashley、Luis、商人、Ada、Krauser、Leon），多数经用户实机验收，范围在各案例里写明；原生受击血迹和 lilToon 材质层（私有母材质 DXIL 补丁）实机确认；2026-12 的骨架重定向推广只做了离线 |
+| 求生之路2 | [L4D2](games/left-4-dead-2/README.md) | 五个案例：Karin PT→Rochelle、Cloth04→Zoey、Karin Y→Witch / Bride、Nyako→Hunter 经用户实机验收；Riptide→Louis v1.3 离线通过，等待复测 |
+| 绝地潜兵2 | [HD2](games/helldivers-2/README.md) | 五个案例：SR-24 的 V19 / V23、SSF→FS-37 v4、DR03 v2 颜色经用户实机确认；Armor LUT splat 多数分支未实机。附 IAS 2.x 社区工具链指引 |
 | PRAGMATA | [Pragmata](games/pragmata/README.md) | Karin_Original→Hugh、Karin_kipfel→Diana v0.3.0：从源模型完整构建（refskel / 原生 rest 两条骨架路线、Env_Emissive 材质、从零插入 chain2 与 prefab 组件、裙摆碰撞体与节点胶囊）经用户验收；另为 Gamer JP 的两个替换 mod 加装物理（phys3 用户认可）；无表情，GPU 发丝与其它服装未覆盖 |
 | 师父 | [Sifu](games/sifu/README.md) | Karin_Original→女主默认服装 v6：从 VRM 构建（W 骨架、游戏面部姿势资产驱动表情、眼球转动）、后处理动画蓝图里的 RigidBody 骨链、NvCloth 裙摆（插件补上 backstop）；裙摆按用户实机反馈改了五轮后「基本好了」；另外四个 Karin 模型（两套 PicodraTech、Umbrella、Y）v1 只做了离线检查，未进游戏；对话口型、过场、第 2/3 套服装未测 |
 | 幻兽帕鲁 | [Palworld](games/palworld/README.md) | Karin_Original→女性玩家默认服装 r4：从 VRM 构建（Karin 自己的比例、11 个面部形变、隐藏发型），服装层动画蓝图里 7 个 KawaiiPhysics 节点；加载、物理运行、眨眼经用户实机确认；r3 手感偏硬、跑动时大腿穿出裙片，r4 用 KawaiiPhysics 1.17.1 的离线移植在游戏跑步动画上复现后重调，手感待用户判断；其余表情、游泳 / 滑翔 / 战斗中的裙摆未测 |
@@ -86,6 +86,6 @@ python -B tools/export_kit.py --game watch-dogs --output ../WatchDogs-Portable -
 
 [工具来源](references/TOOL_SOURCES.md)、[迁移清单](portable-kits/PROVENANCE.json)、[能力边界](references/CAPABILITY_GAPS.md)、[项目模板](templates/)、[机器目录](CATALOG.json)。
 
-历史项目命令可能依赖未迁移的角色脚本。540 处本地证据引用已转到 [来源索引](SOURCE_REFERENCES.md)，不会伪装成公开可下载文件。旧知识中的固定骨数、偏移、材质 ID 和阈值是案例值；新项目以当前资源测量为准。
+历史项目命令可能依赖未迁移的角色脚本。文档里的结论来自不公开的项目报告，这些报告不随仓库发布，见 [来源说明](SOURCE_REFERENCES.md)。旧知识中的固定骨数、偏移、材质 ID 和阈值是案例值；新项目以当前资源测量为准。
 
 原模型、参考 Mod、游戏资源、账号、DLL 和私人候选不随仓库发布。原创文档和脚本的使用权说明见 [NOTICE.md](NOTICE.md)。

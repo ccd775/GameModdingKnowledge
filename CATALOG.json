@@ -121,11 +121,11 @@
     {
       "id": "hitman-world-of-assassination",
       "path": "games/hitman-world-of-assassination",
-      "status": "runtime-confirmed-scoped",
-      "milestone": "Karin Signature Suit 0.1.0",
+      "status": "runtime-load-pass-scoped",
+      "milestone": "Karin Signature Suit 0.1.0：Dartmoor 基础动作（验证流程记录，无用户验收记录）",
       "date": "2026-07-22",
       "topics": ["SMF", "RPKG", "Dartmoor", "character replacement"],
-      "limits": ["long-hair secondary physics", "vaulting/ragdoll/cross-map LOD not fully tested"]
+      "limits": ["长发没有二级物理", "翻越 / ragdoll / 跨地图 LOD 未测", "瞄准时头发多挡左侧视野"]
     },
     {
       "id": "watch-dogs",
@@ -140,30 +140,36 @@
       "id": "assassins-creed-black-flag",
       "path": "games/assassins-creed-black-flag",
       "status": "runtime-confirmed-scoped",
-      "milestone": "Karin Playable 1.6.1 local mouth switch",
+      "milestone": "Karin Playable 1.6.1：只关闭服装里的原生口腔 Active 开关",
       "date": "2026-09-06",
       "topics": ["Forge v50", "BMS/LZ4", "outfit-local visibility", "shared-head recovery"],
-      "limits": ["1.6.1 acceptance confirmed by user on 2026-09-06; no new exhaustive scenario matrix implied"]
+      "limits": ["1.6.1 经用户实机确认（2026-09-06），全动作、全地图没有逐项测", "资源 ID / TOC 行号只对 BuildID 24326718、24424450、24833802 有效"]
     },
     {
       "id": "resident-evil-4-remake",
       "path": "games/resident-evil-4-remake",
-      "status": "multi-case-runtime-confirmed",
-      "milestone": "build-sensitive character replacement contracts",
+      "status": "runtime-confirmed-scoped",
+      "milestone": "十三个 Karin 案例；原生受击血迹（记录系统）、lilToon 私有母材质层、骨架重定向推广",
+      "date": "2026-12-12",
+      "limits": ["各案例的实机范围分别记录", "2026-12-12 骨架重定向推广与血迹批量翻新只做了离线", "资源后缀与路线只对 build 22377325 有效"],
       "topics": ["Mesh/MDF/TEX", "FBXSKEL", "Chain", "PFB/RSZ", "JCNS", "blood record system (UV2 + RecordSys_rtt binding)", "custom shading via patched private master (lilToon layer)", "texconv mip/sRGB traps"]
     },
     {
       "id": "left-4-dead-2",
       "path": "games/left-4-dead-2",
-      "status": "mixed-static-and-runtime-evidence",
-      "milestone": "Source character replacement knowledge base",
+      "status": "mixed-runtime-confirmed-and-open-issues",
+      "milestone": "五个 Source 角色替换案例（Rochelle、Zoey、Louis、Witch / Bride、Hunter）",
+      "date": "2026-08-18",
+      "limits": ["Riptide→Louis v1.3 等待复测", "文档没有记录游戏 build 号", "武器动作、地图、FOV 没有逐项测"],
       "topics": ["SMD/QC/VTA", "StudioMDL", "VTF/VMT", "PHY", "VPK", "jigglebone"]
     },
     {
       "id": "helldivers-2",
       "path": "games/helldivers-2",
-      "status": "mixed-project-proven",
-      "milestone": "AQ/HD2SDK Unit and material contracts",
+      "status": "mixed-runtime-confirmed-and-open-issues",
+      "milestone": "AQ / HD2SDK 的 Unit、绑定与材质合同，五个案例",
+      "date": "2026-08-09",
+      "limits": ["Armor LUT splat 多数分支未实机", "文档没有记录游戏 build 号", "IAS 2.x 工具链只记录了入口，未实际使用"],
       "topics": ["Unit triplets", "TransformInfo/BoneInfo", "UV0/UV1/UV2", "namespace", "Armor LUT"]
     },
     {

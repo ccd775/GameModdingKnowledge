@@ -1,340 +1,189 @@
 # 排障手册
 
-> 使用方式：先根据运行时症状选择假设，再用最小差分审计证伪。不要从截图直接跳到大规模重绑或全身比例重做。
-
-## 全身或局部明显拉伸
-
-### 高概率根因
-
-- 把 armature/world-space 顶点写成 donor mesh-local，运行时二次应用 transform。
-- 错把 Stingray edit-bone roll 当人体骨段方向。
-- 按 HD2 原生骨长逐段拟合源角色，破坏原比例。
-- donor swap 实际继承 donor bind，但 authoring 按 target bind 计算。
-- rest origin 逐骨替换不连续，多骨 LBS 边界产生剪切。
-- local `0_N` palette 映射错位。
-
-### 检查顺序
-
-1. 对比源、authoring、compiled RawMesh 的逐顶点坐标与矩阵链。
-2. 检查 object matrix 是否 identity、AQ 是否未应用它。
-3. 证明 `Z_ObjectID` donor 的 TransformInfo/BoneInfo provenance。
-4. 对每 Unit 解析 `0_N -> BoneInfo`，不要只看组名。
-5. 比较骨 origin delta 在父子链上的连续性。
-6. 用差分姿势和 edge ratio 定位第一条异常边。
-
-### 不要做
-
-- 不要继续通过视觉缩放某一肢体“对齐”。
-- 不要用 neutral pose 成功证明动态合同正确。
-- 不要把全身权重重新自动归一后直接发布。
-
-## 多个分件同时爆开，或头盔巨大悬空
-
-肩、胯、腿、尾巴和头盔若在同一装备中同时出现比例/间距异常，优先把问题升级为 Unit ABI/lineage 故障，不要逐个部位刷权重或缩放：
-
-1. 比较每个最终目标 Unit 的 `MeshInfo transform`、`TransformInfo`、`BoneInfo/RealIndices` 与 inverse bind provenance。
-2. 检查编译器是否把同一 RawMesh 分别注入了多个 target-native Unit，却默认这些 target bind 相容。
-3. 按逻辑角色统计完整 Toc/GPU/Stream payload 哈希；若预期完全相同而哈希不同，继续做字段差分。
-4. 选择一个已证明的完整 carrier 做单角色探针：编译一次、锁定 bind signature、只改 FileID 克隆完整 Unit。
-5. Helmet 单独检查 head carrier 与 anchor；刚性 `head` 权重不能证明 container 尺度正确。
-
-若同一模型在一个目标相对正常、在另两个目标整体爆开，这是 target-native bind 差异的强信号。Umbrella v1 的 RS6/RS67/RS100 运行时反例见 [案例记录](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)。
-
-不要先做局部缩放/平移。它可能只让一个目标或 neutral 画面对齐，同时固化错误 mesh-local/container 关系。
-
-## 头发、腹部或单侧肢体完全消失
-
-先查 role/face coverage，而不是骨权重：
-
-1. 从权威源生成对象、连通片、源面和保存 shape-key inventory。
-2. 记录每个源面是被显式删除，还是恰好归一个 visible role；零归属和多归属都硬失败。
-3. 对每个 role 核对 target Unit、全部正 LOD、local palette、section index/count 和材质。
-4. 检查左右 role/target manifest 是否完整；不要因为一个体型或 LOD 与另一个字节相同就少写目标 FileID。
-5. 删除衣物使用精确 delete set；共享材质、空间接近或名字相似不构成删除依据。
-
-若 authoring 中存在但 compiled Unit 不存在，定位编译 role/LOD/section；若 compiled 中存在但游戏不显示，定位 target ownership、culling/LOD 或材质。不要用新增重复几何掩盖缺失。
-
-## 肩膀圆、塌、断开或举臂破面
-
-先按症状定位责任层：
-
-| 运行时/预览症状 | 首查 | 典型根因 |
-| --- | --- | --- |
-| 肩膀圆、宽、像健壮体型 | reference identity、源 current mix、局部形变清单 | 用错参考；人工抬肩峰/扩肩；腋下误分到 Arm |
-| 肩根有直切断面 | Torso/Arm face ownership 与权威 seam 拓扑 | 漏面、重复面、声明边界不对应、顶点不共点或完整权重行不同 |
-| 上背绳从肩顶跨到大臂 | game-space partition 与腋下位置 | 在 source space 套 game-space envelope，把腋下切向肘部 |
-| 右臂向前折、左臂向后折 | signed source/target chain axis | source local `+Y` 被映到 target local `+Y`，而目标链沿 `+X` |
-| 左右宽袖反向扭转 | elbow roll 与 parent-child axis | 直接套用不镜像的 target raw roll |
-| 腕口剪切、掌心方向错 | LowerArm/Hand continuity | Hand 使用独立 fixed frame，未继承 LowerArm linear |
-| endpoint closure 近 0 仍断肩 | source/target 肩语义基数、seam、完整 Unit lineage | closure 只覆盖被测 correction；Shoulder/UpperArm 仍可能分骨或使用不同 bind |
-| 肩线仍错且大臂中段出现折带 | natural seam 权重、几何 correction、post-edit rings | 几何按 shoulder 烘焙后改绑 clavicle；固定两圈过渡把断缝移到上臂中段 |
-
-排查顺序：
-
-1. 锁定用户指定的精确 Ref 目录、Blend、triplet、源角色和哈希。发现参考错误时，隔离所有派生阈值/候选，不在其上继续调肩。
-2. 比较 source current mix 与候选的肩帽、肩胛、腋下和近端上臂。若出现未授权 local shape edit，先回滚。
-3. 将候选面心变换到阈值所属的游戏空间，再分 Torso/Arm；检查每个源面恰好归属一次。冻结权威 seam 点/边集合；只有 Ref 证明单闭环时才要求单闭环，开放衣物也必须两侧覆盖完整、共点且同完整权重行。
-4. 以 neck-to-axilla 绳路作示踪；绳子跨大臂时先修面归属，不先改绳权重。
-5. 比较 source Shoulder/UpperArm 与 final-lineage clavicle/shoulder 的语义数量。many-to-one 时把两组权重投影到同一 target shoulder，以 UpperArm -> LowerArm 为实际段锚。
-6. 在任何 seam edit 前分别计算 Torso/Arm 的自然 final-lineage 权重。若已逐点一致，禁止 blanket shared-bone override；若误差很大，先修 owner/palette/projection，不用覆写掩盖。
-7. 肩部保留已证明 carrier roll，并只附加闭合实际链轴的 minimal swing；再计算有符号 chain axis、segment endpoint closure、full-3D mirror、target-local transverse 和 world fore/aft。
-8. 肘部使用 parent-child shortest-arc + 轴向段长配准；Hand 继承 LowerArm linear 后在 wrist 重锚。
-9. 在 authoring 与最终编译 Unit 上分别跑 idle、salute、arm-up、左右 hand-to-head、asymmetric locomotion；固定 neutral seam 对应，不在 posed 状态重新配对。专项姿态显式排除待证伪的替代骨，并同时检查 seam gap、上臂邻接 edge ratio、正背与两侧近景。
-
-禁止操作：
-
-- 不用局部抬肩峰、外扩肩帽或缩放近端上臂“做出肩峰”。
-- 不用 `R_target * transpose(R_source)` 代替有符号语义轴证明。
-- 不用 radial RMS 单独验收方向；错转 90 度仍可能保持相同半径。
-- 不给左右两侧使用额外相反的 basis sign；镜像应由源骨架和完整三维门禁证明。
-- 不把 endpoint closure、neutral 共点或 bounds 正常中的任何一个单项写成“肩部已通过”。
-- 不把肩缝整圈锁成 clavicle/chest/root 后再用固定两圈插值“平滑”；先证明自然权重和最终 Unit lineage。
-- 不让差分姿态同时旋转正确 shoulder 与待证伪 clavicle，再以 gap=0 宣布通过。
-
-肩部主方法见 [Karin Nyako RE2310 案例](case-studies/Karin_Nyako_RE2310.md)；开放跨 profile seam 见 [DR03 案例](case-studies/Karin_DR03_CM10_EX00.md)；many-to-one 肩骨与完整 Unit 反例见 [Umbrella 案例](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)；自然权重与错误人工过渡圈的运行时对照见 [SSF 案例](case-studies/Karin_SSF_FS37_SC15.md)。
-
-## 腹部黑带、锯齿空隙或巨大断层
-
-### 先区分材质与几何
-
-- 黑色区域轮廓随姿态扩张、能看见背景：通常是几何/权重断层。
-- 区域始终贴着表面且纹理连续性异常：可能是材质/UV。
-- 前后都有环状断层：常见于 torso/hip 壳的不同骨语义。
-
-### 常见几何根因
-
-- bridge 几何归属错误或被放在可替换 Helmet 槽。
-- 腹部环一部分由 chest/spine2，另一部分由 spine1/hips 驱动。
-- 最近表面权重迁移穿过腰带/内衬/皮肤之间的空间邻近，却忽略拓扑组件。
-- 脚本只在 authoring 对象上修复，最终编译 Unit 使用另一 LOD/副本。
-
-### 排查
-
-1. 列出断层上下边界的连通片和 winner bones。
-2. 构造 chest-spine2、spine1-hips 最大相对姿势。
-3. 在 authoring 与 compiled Unit 中分别定位同一 semantic vertices。
-4. 检查所有 LOD 和 Slim/Stocky 副本。
-5. 比较最终 draw/index，确认不是 section 漏面。
-6. 只回滚/重分配目标权重行，冻结已确认的比例和材质。
-
-## 大腿根嵌入骨盆、短裤消失
-
-- donor 最近三角形迁移把短裤/腿带当皮肤处理。
-- thigh/hips 权重边界按空间距离而非连通片语义切分。
-- 骨 origin/rest 与源骨盆比例不一致。
-
-解决：分别审计皮肤、短裤、腰带和腿带连通片；比较源模型姿态轮廓；使用 donor 语义作为引导而不是全模型直接拷贝权重。对相邻但独立的刚性组件设置明确保护。
-
-若症状是真正的腿/胯断开，再检查 ownership 图是否从 Torso 直接跨到 Leg。设计为 `torso -> hip -> leg` 时，必须分别冻结 torso/hip 与 hip/leg seam，并把 direct torso/leg 共享点数量设为 0；不要用一条 emergency root 权重旁路掩盖缺失的 hip bridge。
-
-## 手指极度扭曲
-
-### 失败方法
-
-- 将所有 finger weights 合并到 hand：外观暂时不扭曲，但手指完全不动。
-- 逐骨复制另一个角色 finger rest origin：枢轴距离和父子不连续会拉长/反曲。
-- 保留远离手指的微小 finger 权重：袖口/饰带在 curl 时飞出。
-
-### 正确方向
-
-- 保留完整左右 finger palette 和逐指 articulation。
-- 在分件/导出前把源 rest 顶点按每个 influence 烘焙到 Ref/game bind；显式证明源骨纵轴到目标链轴。
-- Hand 继承 LowerArm linear 并在 wrist 重锚，finger 再使用其已证明的 semantic frame，避免掌腕断开。
-- 过渡区权重限制在合理枢轴距离，最多 4 influences。
-- 远离手指的附件清除 finger mass，并转给语义父骨（通常 hand/elbow，需按组件证明）。
-- 验证 30/30 语义骨运动、单/双手 curl、抬臂 + curl、过渡环 edge ratios。
-
-## 鞋底卷曲或脚折叠
-
-先区分三类：
-
-- 鞋尖静态卷曲：可能是“geometry rest override + 已合并权重”重复校正。
-- 走路/踏步时双脚交叉：通常是腿链只做全局 affine，未完成 `thigh -> knee -> foot -> ball` 的 source-rest -> target-bind。
-- 脚趾静态穿出鞋面：优先检查源 Blend 保存的高跟/鞋型 shape key 是否在 retarget 前烘焙。
-
-检查：
-
-1. 源/候选侧面轮廓和鞋底平面。
-2. Toe/Foot 的 geometry overrides 与权重合并是否同时存在。
-3. 审计完整腿链的 signed axis、segment closure、左右 palette、distal mirror 和 Foot/Ball linear/pivot continuity。
-4. 冻结保存中的 `对象 -> shape key -> value`；用 shape-key-only current mix 烘焙，证明 topology/UV/weights/face ownership 不变。
-5. 验证左右腿所有 LOD，并在 alternating step 的正面和两侧近景检查脚距中线及鞋面包覆。
-
-Karin Nyako v4 因漏烘焙 `Foot_HighHeel=1.0` 而在游戏中露脚趾；该键影响 1,886 顶点、最大源位移 `0.0305432 m`。这是 `case-specific` 反例，不是通用阈值。
-
-## 头部/身体接口过低、头盔悬空
-
-- 不要直接拉长脖子。
-- 先测最终编译 Torso 顶部与已验证 donor 的 body interface，高度问题可能是整个身体 anchor/rest，而非可见颈部顶点。
-- bridge 必须属于 Torso 等常驻槽。
-- 使用原版头盔和其他自定义头部验证；只用自家头部会掩盖接口错误。
-- 检查 Helmet 与 Torso Unit 是否使用不同 rest 合同。
-- 若头盔巨大悬空且其他身体分件也有比例问题，优先检查 Helmet target-native Unit 与写入 RawMesh 的完整 bind/container lineage；不要先缩小或下移头盔。
-
-## 原版盔甲呈透明塑料叠加
-
-这不是“透明度还不够低”，而是 suppression 方法错误：原生三角形仍在 draw，只换成 glass/alpha 材质。glass shader 可继续输出 base opacity、specular、refraction 或排序效果。
-
-正确方向：
-
-1. 枚举全部 suppression target 与其每个正 render LOD，另行识别 culling LOD。
-2. 保留 Unit metadata、TransformInfo/BoneInfo、LOD/MeshInfo、indices、sections、原材质和 culling body。
-3. 仅把正 render LOD position stream 收缩为确定性微型占位，或使用已被当前工具/游戏证明的 zero-draw 合同。
-4. 编译后回读 bounds、finite positions、weights、palette、sections；禁止任何正 draw 依赖 suppression glass。
-5. 游戏内在强光、正背和两侧确认没有面罩、绑带、板甲或透明轮廓。
-
-不要把“纹理 alpha=0”或“材质名 Transparent”写成 invisible 证明。
-
-## 穿盔甲有头，但头盔槽为空
-
-这是 target ownership 错误，不是头部模型丢失：完整头部被编进 armor/body role，而 Helmet Unit 被 suppression。
-
-1. 从 customization/manifest 建立实际消费者槽位图。
-2. 让 head/face/hair/ears/head accessories 只归可见 Helmet role，并使用该目标可解析的 head palette。
-3. 从 Torso 移除同一批源面；每个源面/对象恰好出现一次。
-4. Helmet target 必须从 suppression 集合移到 visible 集合，两集合互斥。
-5. 分别装备盔甲和头盔验证；整套同时装备会掩盖跨槽重复或缺失。
-
-## 刘海黑色或消失
-
-### 黑色
-
-- 第二 draw 仍引用 donor gore/错误 child material。
-- material ID 正确但 draw start/count 仍是旧数值。
-- 私有 TextureMap ID 未闭合或与另一 Mod 冲突。
-- BaseColor/alpha 编码污染。
-
-### 消失
-
-- 材质名显示 Transparent，因此误套 AlphaClip；实际 alpha 可能接近 1。
-- alpha mask 通道/阈值错误。
-- Head LOD 只有部分 draw 被重写。
-
-### 处理
-
-1. 统计源 alpha min/max、低于阈值的像素比例。
-2. 若最低仍约 0.996 且无像素低于 0.5，按 opaque 处理。
-3. 只重写 Head 各 LOD 的目标 draw material ID。
-4. 证明 GPU、indices、UV、weights 不变。
-5. 锁定当前实际 draw start/count，不沿用旧 magic number。
-
-## 角色青白过曝或面部亮度异常
-
-### 青白过曝
-
-- donor child material emission strength 很高。
-- atlas alpha 非零并参与 emission mask。
-- BaseColor BC7 编码未声明 sRGB，gamma 被抬高。
-
-检查 child 参数与 atlas 通道联合效果，不能只看贴图 RGB。关闭/降低 emission 后做 exact float/payload delta 和解码 luma 对比。
-
-### 面部过亮/过暗/脏
-
-- 先判断 AO、NAR、diffuse 梯度、动态光照和 emission 哪一项主导。
-- 面部修复使用 skin-only UV mask，排除眼睛、嘴线和刘海。
-- 以强阴影和中等光照两个场景做 ROI 统计，防止修暗处时把正常光照烧白。
-- New_SR24 最终选择 emission 归零；说明离线 fill 有帮助不代表游戏 parent shader 下应保留。
-
-## 头部纯黑或纯白
-
-稀疏 alpha 与 BC7 联合压缩可能污染遮罩外 RGB。症状可以表现为大块黑/白，而材质 ID 本身完全正确。
-
-处理：
-
-- 用 `texconv -sepalpha` 重新编码。
-- 保持 TextureMap ID 和 Material payload 不变，仅替换目标 GPU 区间。
-- 解码候选 DDS，比较 alpha 外/内 ROI、luma、边界颜色。
-- 做 TextureMap load-save 和整档 roundtrip。
-
-## 两个 Mod 互相串贴图
-
-根因通常不是 Unit ID，而是复用了 donor 的本地 child Material 或 TextureMap ID。加载顺序决定同 ID 最终解析到哪份 payload。
-
-修复：
-
-1. 生成稳定 namespace 字符串，例如 `mods/<author>/<character>/<slot>/<version>`。
-2. 为所有本地 child Material/TextureMap 生成确定性私有 64-bit ID。
-3. 重写材质内部纹理引用和模型 material ID。
-4. 允许 stock parent 保留外部引用。
-5. 扫描当前游戏和工作区的 full ID 与 high32/ShortID 碰撞。
-6. 验证每个私有材质被模型按预期引用，所有纹理闭合。
-
-## AQ 合并随机失败或 OSError 22
-
-- 检查是否并发运行了多个 Blender/AQ 进程。
-- 检查共享 `TEMP/TMP` 是否被竞争。
-- 串行重跑，并为进程设置隔离临时目录。
-- 检查 AQ 插件是否在 `--factory-startup` 下未注册。
-- 保留失败报告；不要因最终文件哈希碰巧相同而重新解释为成功。
-
-## 静态报告全绿但游戏仍错
-
-这说明验证模型缺少外部合同。常见缺口：
-
-- preview rig 与游戏驱动矩阵不同。
-- 只测 neutral，没有骨 A/B 相对运动。
-- 只测 post-override seam 相同，没有记录 natural pre-override 权重失败。
-- 差分姿态把正确骨和错误替代骨一起移动，实际没有制造相对运动。
-- 只测 authoring，没有检查 compiled Unit。
-- 只测自家头部，没有可组合装备。
-- 只看 LOD0/Slim。
-- 材质 roundtrip 正确，但 parent shader 运行时语义不同。
-
-正确反应是把运行时症状转成新的可证伪门禁，并回到最近运行时接受基线；不是继续提高同一离线报告的检查数量而不改变其观察面。
-
-## Armor LUT 迁移后仍无血液/虫液/污渍
-
-按层排查，不要继续盲调 LUT 颜色：
-
-1. child 是否真的迁移到完整 Armor LUT/hybrid ABI，而非只替换 parent ID。
-2. shader 读取的 UV component 是否有非恒定、非退化坐标；“存在 UV1”不是证据。
-3. `IdMasksArray` 是否实际提供非零 row weights，static `MaterialLut` 是否与它匹配。
-4. 当前装备的 `Piece.MaterialLut` 是否在 spawn 时覆盖 static LUT。
-5. coverage map 是否遗漏 undergarment、outer armor、肩、附件、Slim/Stocky 或左右侧 Piece。
-6. 游戏目录实际部署哈希与 intended candidate 是否一致；同 archive root 不得堆叠多个候选。
-
-若颜色/粗糙度变化但 splat 边界不变，说明 LUT 可达但不是唯一主导层。若整件变灰、银、黑白或出现棕灰摩尔纹，优先检查 DecalSheet coordinate、ID-mask 行权重和 donor LUT/模型耦合，不要把现象命名成“灰尘”。
-
-当 face/Advanced draw 正常而所有 Armor LUT body draw 同时变成深灰反光金属时，优先按“作者颜色 sampler 未执行”处理：
-
-1. 确认 DecalSheet 纹理槽确实绑定作者 BaseColor，但不要把“已绑定”当作“已采样”。
-2. 从目标 parent shader 确认 DecalSheet 使用 UV0/UV1/UV2 中哪一层及坐标范围门禁。
-3. 对选中 Material 的 compiled Unit 顶点统计该层的 unique/min/max；常量 `(0,1)` 可能被严格开区间直接拒绝。
-4. 若源颜色来自 UV0、目标 DecalSheet 来自 UV2，用 material-scoped UV0 -> UV2 单变量候选；保留专用 UV1，不要再次改 LUT。
-5. 要求候选 GPU 精确等于源 GPU 加目标 UV2 写入，并做 clean-color 运行时复验。
-
-当身体 splat 已恢复、但整个头部或头盔完全没有时，不要继续修改九个 body LUT：
-
-1. 从 customization-set 重新枚举全部 kit type；确认 Helmet 是否属于独立 `kit_type=1`、独立 archive/set/kit。
-2. 以可见 Head/Helmet Unit 为终点反查 Material；检查它是否仍为 Advanced child，以及目标 Material 顶点的 UV1/UV2 是否仍为常量。
-3. 单独统计 Helmet `Piece.MaterialLut` 的全局引用和 `PatternLut`；只有爆炸半径已证明并接受的 MaterialLut 才能 same-ID 覆盖，不要顺手覆盖 PatternLut。
-4. 反提取原生 Helmet LUT，要求目标与验证源的完整 DDS ABI 一致，再保留目标 ID/header/mip 合同注入内容。
-5. head 材质迁移应保留已接受的脸部 atlas/颜色处理；不要把 body 的 DecalSheet 纹理直接套到 face。
-6. 分开记录 body runtime accepted 与 head/helmet pending；一个 Piece 成功不能提升整套装备状态。
-
-当 head 已迁移到 hybrid、UV 和 Helmet LUT 均已闭合，但 hair/eyes/ears 反而呈深灰反光金属时，优先检查 DecalSheet alpha，而不是再次修改 UV 或 LUT：
-
-1. 先证明 RGB atlas 仍完整，并冻结能区分 body 正常、head 金属的前后截图。
-2. 解码 head Decal，统计 alpha min/max、0/255 像素数和实际 UV ROI。大量 alpha=0 且 RGB 有内容，说明颜色可能被 coverage 遮掉。
-3. 比较 source/target parent 的 alpha 语义。Advanced Color/Emission alpha 可能是 fill/emission mask；Armor LUT DecalSheet alpha 可能是作者颜色 coverage，二者不可直接等同。
-4. 若 head draw 逻辑上应不透明，构造 RGB 保持、alpha=255 的独立 Decal；使用 alpha-preserving BC7 并解码确认每个像素仍为 255。
-5. 只替换该 TextureMap 的 GPU payload，要求 Material、UV、LUT、Texture main、其他 GPU 区间和贴图预算不变；双构建与整档 roundtrip 仍需通过。
-6. DDS 输入头和归档继承头的 `miscFlags2` 可不同。若宽高/format/mip/array 相同且 BC payload 逐字节一致，不要为了整份 DDS 哈希相等而擅自改 Texture main metadata。
-
-New_SR24 V24 就是该故障：head atlas RGB 正常，但 alpha 88.4498596% 为 0，Armor LUT 因此显示金属底层。V25 仅把 2048² head Decal alpha 固定为 255；这是一项 texture-payload 修复，不是新的骨架、UV 或 LUT 修复。
-
-## Armor LUT 同 ID 覆盖污染其他装备
-
-- 从当前 armor-set 快照统计该 LUT ID 的所有 Piece 和 armor kit，不只看目标套装。
-- 目标 ID 只要被另一个 kit 引用，就必须拒绝默认 same-ID 覆盖，除非用户明确接受完整爆炸半径。
-- 发布包保留目标套装自己的 LUT ID；donor 只可作为像素内容证据，不能复用 donor ID。
-- target/source DDS 的 148-byte header、尺寸、mip、format、array、总长和 GPU payload 必须全部一致。
-- 注入后反提取每个目标 DDS，并比较精确哈希；仅看 builder 成功日志不够。
-
-## 降贴图后包仍异常大或透明件复发
-
-- 按语义累加所有独立 TextureMap 的 base-level 面积；不要只列每张最大尺寸。
-- 检查 primary/secondary 是否携带内容相同但 ID 不同的重复图。
-- 检查已经无 draw 引用的旧 AlphaClip、材质探针和纹理闭包是否仍被打包。
-- 逻辑不透明 BaseColor 必须解码检查 alpha。普通 BC7 即使输入 alpha=255，也可能回读到 251；需要提高 alpha 权重的编码探针，而不是重新启用 AlphaClip。
-- 将 GPU/ZIP 体积变化与资源清单绑定；体积下降本身不能证明材质和引用闭包正确。
+先按症状选假设，再用最小的差分去证伪。不要从一张截图直接跳到大范围重绑或全身比例重做。
+
+表里「先查什么」按顺序查。方法细节在 [骨架、权重与变形](03_Rigging_Weights_Deformation.md) 和
+[材质、贴图与私有资源 ID](04_Materials_Textures_Namespace.md)。版本号指 New_SR24（[案例](case-studies/New_SR24.md)），
+另有说明的除外；表里的数值都是 `case-derived`。
+
+## 1. 骨架、形体与槽位
+
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 全身或局部明显拉伸 | ① 源、制作、编译后 RawMesh 的逐顶点坐标和矩阵链；② object matrix 是否 identity，AQ 是否确实没应用它；③ `Z_ObjectID` 参考 Unit 的 TransformInfo / BoneInfo 来源；④ 每个 Unit 解析 `0_N -> BoneInfo`，不只看组名；⑤ 父子链上 origin 改动是否连续；⑥ 用差分姿态和边长比找第一条异常边 | world / armature 空间的点写成了 mesh-local，运行时二次套 transform；把 Stingray edit-bone roll 当成人体骨段方向；按 HD2 原生骨长逐段拟合，比例被破坏；AQ 替换实际继承了参考 Unit 的 bind，制作时却按目标 bind 算；rest origin 逐骨替换不连续，多骨混合边界剪切；局部 `0_N` 映射错位 | 靠视觉缩放某个肢体去「对齐」；拿中立姿态成功证明动态正确；把全身权重自动重新归一后直接发布 |
+| 肩、胯、腿、尾巴、头盔在同一套装备里同时比例 / 间距异常，或头盔巨大悬空 | ① 每个最终目标 Unit 的 `MeshInfo transform`、`TransformInfo`、`BoneInfo/RealIndices` 和 inverse bind 来源；② 编译器是否把同一个 RawMesh 分别注入多个目标原生 Unit，却默认它们的 bind 相容；③ 按逻辑角色统计完整的 Toc / GPU / Stream 数据哈希，本应相同却不同就继续做字段差分；④ 选一个已证明的完整载体做单角色探针：编译一次、锁定 bind 签名、只改 FileID 克隆完整 Unit；⑤ Helmet 单独查头部载体和锚点 | Unit 接口 / 来源链故障：同一几何编进了 bind 不同的目标原生 Unit。同一模型在一个目标上相对正常、在另两个目标上整体爆开，是目标原生 bind 不同的强信号（[Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md) v1，RS6 / RS67 / RS100） | 逐个部位刷权重或缩放；先做局部缩放 / 平移（只会让一个目标或中立画面对齐，同时把错误的 mesh-local / 容器关系固化下来）；拿刚性的 `head` 权重证明容器尺度正确 |
+| 头发、腹部或单侧肢体完全消失 | 先查分件和面的覆盖，不先查骨权重：① 从权威源生成对象、连通片、源面和保存的 shape key 清单；② 每个源面是被显式删除，还是恰好归一个可见分件；③ 每个分件对应的目标 Unit、全部正 LOD、局部骨调色板、section 下标 / 数量和材质；④ 左右分件 / 目标清单是否完整 | 零归属或多归属的面；制作里有、编译后没有 → 编译的分件 / LOD / section 出错；编译后有、游戏里不显示 → 目标归属、剔除 / LOD 或材质；因为一个体型或 LOD 和另一个字节相同，就少写了目标 FileID | 用新增的重复几何掩盖缺失；按共享材质、空间接近或名字相似删衣物（删除要用精确的删除集合） |
+| 头部 / 身体接口过低，头盔悬空 | ① 最终编译的 Torso 顶部与已验证参考的身体接口高度；② 桥接面属于 Helmet 还是 Torso（要归 Torso 这类常驻槽）；③ Helmet 与 Torso 的 Unit 是否用了不同的 rest 合同；④ 用原版头盔和其他自定义头部验证；⑤ 同时有其他分件比例问题时，查 Helmet 目标原生 Unit 与写入的 RawMesh 的完整 bind / 容器来源链 | 整个身体的锚点 / rest 有问题，而不是可见的颈部顶点；桥接面放在可替换的 Helmet 槽里，换头盔就消失 | 直接拉长脖子（V8 已证伪）；只用自家头部测（会掩盖接口错误）；先缩小或下移头盔 |
+| 原版盔甲像一层透明塑料叠在模型外面 | 枚举全部要隐藏的目标和每个正渲染 LOD，另外识别剔除用的 LOD | 隐藏方法错：原生三角形仍在绘制，只是换成了 glass / alpha 材质；glass shader 仍会输出基础不透明度、高光、折射或排序效果 | 继续降低透明度；把「贴图 alpha=0」或「材质名 Transparent」当作看不见的证明 |
+| 穿盔甲时有头，但头盔槽是空的 | 从 customization / 清单建立实际读取各槽位的映射 | 目标归属错：完整的头部被编进 armor / body 分件，Helmet Unit 却被隐藏了 | 整套同时装备来验证（会掩盖跨槽重复或缺失） |
+| 大腿根嵌进骨盆，短裤消失 | 分别审计皮肤、短裤、腰带和腿带的连通片；对比源模型的姿态轮廓 | 最近三角形迁移把短裤 / 腿带当成了皮肤；thigh / hips 权重边界按空间距离切，没按连通片语义；骨 origin / rest 与源骨盆比例不一致 | 全模型直接复制参考权重（参考语义只作引导）；相邻但独立的刚性组件不加保护 |
+| 腿和胯真正断开 | 分件归属图是不是从 Torso 直接跨到了 Leg | 设计为 `torso -> hip -> leg` 时，没有分别冻结 torso / hip 和 hip / leg 两条缝，Torso 与 Leg 直接共享的点数不为 0 | 用一条应急的 root 权重旁路掩盖缺失的 hip 桥接 |
+| 鞋尖静态卷曲 | ① 源 / 候选的侧面轮廓和鞋底平面；② Toe / Foot 的几何覆盖与权重合并是否同时存在 | 「几何 rest 覆盖 + 已合并的权重」双重校正（V4c）；删掉几何覆盖即恢复源轮廓 | 既把 Toe 权重并进 Foot，又额外旋转 Toe 几何 |
+| 走路、踏步时双脚交叉，或腿脚大面积折叠 | ① 完整腿链的有符号轴、骨段闭合、左右骨调色板、远端镜像、Foot / Ball 的线性变换与枢轴连续；② 左右腿的所有 LOD；③ 交替踏步时的正面和两侧近景，看脚到中线的距离和鞋面包覆 | 腿链只做了全局仿射，`thigh -> knee -> foot -> ball` 没做源 rest 到目标 bind 的转换 | 先怀疑脚模型本身 |
+| 脚趾静态穿出鞋面 | 冻结保存中的 `对象 -> shape key -> 值`；用只动 shape key 的 current mix 烘焙，证明拓扑 / UV / 权重 / 面归属不变 | 保存时的高跟 / 鞋型 shape key 没在 retarget 前烘焙（Karin Nyako v4 漏了 `Foot_HighHeel=1.0`：1,886 个顶点，源最大位移 `0.0305432 m`，实机露脚趾被拒） | 把这个位移当通用阈值 |
+| 手指拉成长条或反折 | 序列化的手指枢轴是否落在父子过渡环上（[骨架、权重与变形](03_Rigging_Weights_Deformation.md) §6.2） | 枢轴离过渡区约 114 mm（V7）；逐骨复制另一个角色的手指 rest origin，枢轴距离和父子关系不连续 | 把手指权重全并到 hand |
+| 手指不扭曲，但完全不动 | 手指骨是否还有正权重点，握拳时是否产生位移（[骨架、权重与变形](03_Rigging_Weights_Deformation.md) §6.4） | 所有手指权重被并到了 hand（V4e，被用户否决） | 把「不扭曲」当成修好了 |
+| 握拳时袖口 / 饰带飞出去 | 远离手指的组件上是否有微量手指权重 | 远端的微量手指权重在大角度旋转下被放大 | 用一个距离阈值一刀切 |
+
+### 1.1 手指的正确方向
+
+完整方法见 [骨架、权重与变形](03_Rigging_Weights_Deformation.md) §3.5、§6。要点：
+
+- 保留完整的左右手指骨调色板和逐指关节。
+- 在分件 / 导出之前，按每个 influence 把源 rest 顶点烘焙到 Ref / 游戏 bind，显式证明源骨纵轴到目标链轴的对应。
+- Hand 继承 LowerArm 的线性变换并在腕部重新锚定，手指再用自己已证明的语义 frame，避免掌腕断开。
+- 过渡区权重限制在合理的枢轴距离内，最多 4 个 influence。远离手指的附件清掉手指权重，转给语义父骨
+  （通常是 hand / elbow，要按组件证明）。
+- 验证 30/30 语义骨都在动、单手 / 双手握拳、抬臂加握拳、过渡环的边长比。
+
+### 1.2 隐藏原版盔甲的做法
+
+1. 枚举全部隐藏目标和每个正渲染 LOD，另外识别剔除用的 LOD。
+2. 保留 Unit 元数据、TransformInfo / BoneInfo、LOD / MeshInfo、indices、sections、原材质和剔除用的形体。
+3. 只把正渲染 LOD 的 position stream 收缩成确定性的微型占位，或者用当前工具 / 游戏已证明可行的零绘制合同。
+4. 编译后回读包围盒、位置是否有限、权重、骨调色板和 sections；任何正绘制都不能依赖隐藏用的 glass 材质。
+5. 游戏里在强光下从正面、背面和两侧确认没有面罩、绑带、板甲或透明轮廓。
+
+### 1.3 头部归到头盔槽
+
+1. 从 customization / 清单建立实际读取各槽位的映射。
+2. 头部、脸、头发、耳朵和头部饰件只归可见的 Helmet 分件，并使用该目标能解析的头部骨调色板。
+3. 从 Torso 移除同一批源面；每个源面 / 对象恰好出现一次。
+4. Helmet 目标从隐藏集合挪到可见集合，两个集合互斥。
+5. 盔甲和头盔分别装备来验证。
+
+## 2. 肩部
+
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 肩膀圆、宽，像健壮体型 | 参考身份、源 current mix、局部形变清单 | 用错了参考；人工抬肩峰 / 外扩肩帽；腋下的面被分进了 Arm | 局部抬肩峰、外扩肩帽或缩放近端上臂去「做出肩峰」 |
+| 肩根有一道直切的断面 | Torso / Arm 的面归属和权威缝的拓扑 | 漏面、重复面、声明的边界对不上、顶点不共点，或两侧完整权重行不同 | 不看拓扑声明，一律强制单闭环 |
+| 上背的绳子从肩顶跨到大臂 | 游戏空间的分件和腋下位置 | 在源空间套用了游戏空间的包络，把腋下的切线推向了肘部 | 先改绳子的权重（先修面归属） |
+| 右臂向前折、左臂向后折 | 有符号的源 / 目标链轴 | 源 local `+Y` 被映到了目标 local `+Y`，而目标链沿 `+X`（RE2310 RefBind v2） | 用 `R_target * transpose(R_source)` 代替有符号的语义轴证明；只用径向 RMS 验收方向（转错 90° 半径不变） |
+| 左右宽袖反向扭转 | 肘部 roll 与父子轴 | 直接套用了不镜像的目标 raw roll | 给左右额外加相反的 basis 符号（镜像应由源骨架和完整三维闸门证明） |
+| 腕口剪切、掌心方向错 | LowerArm / Hand 的连续性 | Hand 用了独立的固定 frame，没继承 LowerArm 的线性变换 | 为对齐掌骨单独重建 Hand frame |
+| 端点闭合接近 0，肩还是断 | 源 / 目标的肩部语义骨数、缝、完整 Unit 的来源链 | 闭合只覆盖被测的那段校正；Shoulder / UpperArm 仍可能分到两根骨或用了不同的 bind；混用了目标原生 Unit 的 bind（Umbrella v1） | 把端点闭合、中立共点或包围盒正常中的任何一项写成「肩部已通过」 |
+| 肩线不对，上臂中段出现折带 | 自然缝权重、几何校正用的骨、缝编辑加的过渡圈 | 几何按 shoulder 烘焙后又改绑到 clavicle；固定两圈的过渡把断缝挪到了上臂中段（[SSF](case-studies/Karin_SSF_FS37_SC15.md) v3） | 把肩缝整圈锁成 clavicle / chest / root，再用固定两圈插值去「平滑」；不先证明自然权重和最终 Unit 来源链 |
+| 差分姿态里缝间隙为 0，游戏里仍断 | 姿态的运动骨和排除骨集合 | 把正确的 shoulder 和待证伪的 clavicle 一起转了，没有制造相对运动 | 用这种间隙为 0 宣布通过 |
+
+排查顺序按 [骨架、权重与变形](03_Rigging_Weights_Deformation.md) §7.1 的九层逐层走：参考身份 → 源轮廓 → 语义骨数 →
+自然权重 → 分件 → 肩 frame → 语义轴 → 肘腕连续 → 序列化与姿态。前一层没闭合不要进下一层。
+
+肩部主方法见 [RE2310](case-studies/Karin_Nyako_RE2310.md)；开放的跨体型缝见 [DR03](case-studies/Karin_DR03_CM10_EX00.md)；
+多对一肩骨和完整 Unit 反例见 [Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)；自然权重与错误人工过渡圈的
+实机对照见 [SSF](case-studies/Karin_SSF_FS37_SC15.md)。
+
+## 3. 腹部黑带、锯齿空隙或巨大断层
+
+先分清是材质还是几何：
+
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 黑色区域的轮廓随姿态扩张，能看到背景 | 断层上下边界的连通片和赢家骨；Torso / Hip 对应的边界点、语义权重；差分姿态下的缝 | 几何 / 权重断层（见下方几何原因） | 随手补一圈新面 |
+| 黑色实体环仍遮挡身体，贴着表面，纹理连续性异常 | 断开的内衬 / 附件连通片、UV 落点和材质 | 深色内衬分层后露出来（V18 精确回滚权重后仍有黑带，就是这个原因）；或材质 / UV 问题 | 当成缺贴图或 AO |
+| 前后都有环状断层 | torso / hip 壳体的骨语义 | 腹部环一部分由 chest / spine2 驱动，另一部分由 spine1 / hips 驱动（V17） | 只用标准姿势验收 |
+| 没有开口，但腹部被拉长 | 几何来源、rest 来源、spine / chest 的权重过渡 | 这三项之一出错 | 缩放腹部去「对齐原版体型」 |
+
+常见的几何原因：
+
+- 桥接几何的归属错了，或被放进了可替换的 Helmet 槽。
+- 腹部环一部分由 chest / spine2、另一部分由 spine1 / hips 驱动。
+- 最近表面权重迁移穿过腰带 / 内衬 / 皮肤之间的空间邻近，忽略了拓扑上它们是不同组件。
+- 脚本只修了制作对象，最终编译的 Unit 用的是另一个 LOD / 副本。
+
+排查：
+
+1. 列出断层上下边界的连通片和赢家骨。
+2. 构造 chest–spine2、spine1–hips 相对运动最大的姿势。
+3. 在制作文件和编译后的 Unit 里分别定位同一批语义顶点。
+4. 查所有 LOD 和 Slim / Stocky 副本。
+5. 比较最终的 draw / index，确认不是 section 漏了面。
+6. 只回滚 / 重新分配目标权重行，冻结已确认的比例和材质。
+
+V17–V19 的经过和最终做法（`spine1=1.0` 共享桥接）见 [骨架、权重与变形](03_Rigging_Weights_Deformation.md) §7.2。
+
+## 4. 材质与贴图
+
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 全身青白过曝 | child 材质的自发光强度 / 颜色与 atlas alpha 的组合；关掉或降低自发光后，做精确的 float / 数据差分和解码亮度对比 | 参考 child 材质的自发光强度很高（O44 Advanced 是 `20/30`）；atlas alpha 非零，参与了自发光遮罩；BaseColor 的 BC7 没声明 sRGB，gamma 被抬高 | 当成 BaseColor 太亮；只看贴图 RGB |
+| 整体普遍偏亮 | 自发光归零后，比较 sRGB 解码亮度 | BaseColor 编码没声明 sRGB，gamma 被抬高（错误路径把平均亮度从 `102.8` 抬到约 `139.7`） | 认定还是自发光的问题 |
+| 头发局部异常偏暗 | normal 是否真的被源材质绑定；对应 UV 格子里是不是黑的 / 无效法线 | 用了源材质并没有绑定的邻近 normal 贴图（SSF v1） | 当成 atlas 底色坏了 |
+| 刘海发黑 | Head 每级 LOD 每个 draw 的 material ID 和 start / count；私有 TextureMap 的闭包与冲突扫描；BaseColor / alpha 解码 | 第二个 draw 仍引用参考的 gore / 错误 child 材质；material ID 对了，但 draw 的 start / count 还是旧值；私有 TextureMap ID 没闭合，或与别的 Mod 冲突；BaseColor / alpha 编码污染 | 当成 UV 坏了；沿用旧的硬编码数值（如 `54879`） |
+| 刘海消失 | 统计源 alpha 的 min / max 和低于阈值的像素比例 | 材质名显示 Transparent，被误套了 AlphaClip，实际 alpha 接近 1；alpha 通道 / 阈值用错；Head LOD 只重写了部分 draw | 先调 cutoff |
+| Head 纯黑或纯白（大块黑白） | 解码 BC7，看遮罩外的 RGB；编码时是否用了 `-sepalpha` | 稀疏 alpha 与 BC7 联合压缩污染了遮罩外的 RGB；material ID 本身完全正确 | 当成命名空间冲突 |
+| 动漫脸看着脏 | 先确认 NAR 里的 AO 是否本来就是中性的；再把 diffuse 梯度、动态光、AO、自发光拆开做 A/B | 主导项可能是 diffuse 梯度、动态光或自发光，不一定是 AO | 认定 AO 一定过重 |
+| 脸比身体亮，或脸部过亮 / 过暗 | 先判断 AO、NAR、diffuse 梯度、动态光和自发光哪一项主导；在强阴影和中等光照两个场景做 ROI 统计 | 脸部自发光仍不为 0（离线补光有效，不代表游戏的 parent shader 下也该保留） | 当成 diffuse 清理过头；用自发光长期抵消阴影 |
+| 两个 Mod 互相串贴图 | child Material / TextureMap 的完整 ID 和 high32 冲突 | 复用了参考 Mod 的本地 child Material 或 TextureMap ID，加载顺序决定同一 ID 解析到哪份数据 | 当成 Unit ID 冲突 |
+| 一启动就崩溃 | 各级 LOD 的材质槽、section 数、draw range | 替换 LOD 的材质槽 / section 数超过了目标原生合同 | 当成骨架坏了 |
+| AQ 导入后材质名变了 | 解析数值 ID | AQ 导入旧 patch 时恢复不出原生的材质槽 ID | 当成原 ID 变了；相信显示名 |
+| 降了贴图尺寸，包还是异常大，或透明件又出现 | ① 按语义累加所有独立 TextureMap 的 base 级面积；② primary / secondary 是否带着内容相同、ID 不同的重复图；③ 已经没有 draw 引用的旧 AlphaClip、材质探针和贴图闭包是否仍被打包；④ 逻辑不透明的 BaseColor 解码后看 alpha | 普通 BC7 即使输入 alpha=255 也可能回读成 251 | 只列每张的最大尺寸；重新启用 AlphaClip（应改用提高 alpha 权重的编码探针）；拿 GPU / ZIP 体积下降证明材质和引用闭包正确 |
+
+处理要点：
+
+- **刘海**：源 alpha 最低仍约 `0.996`、没有像素低于 `0.5` 时按 opaque 处理；只重写 Head 各级 LOD 的目标 draw 的
+  material ID；证明 GPU、indices、UV、权重不变；锁定当前实际的 draw start / count，不沿用旧数值。见
+  [材质、贴图与私有资源 ID](04_Materials_Textures_Namespace.md) §2.2、§7。
+- **Head 纯黑 / 纯白**：用 `texconv -sepalpha` 重新编码；TextureMap ID 和 Material 数据不变，只替换目标 GPU 区间；
+  解码候选 DDS，比较 alpha 内外的 ROI、亮度和边界颜色；做 TextureMap load-save 和整档往返。见同文 §5。
+- **串贴图**：建立稳定的命名空间，给所有本地 child Material / TextureMap 生成确定性的私有 64 位 ID，改写材质内部的
+  贴图引用和模型的 material ID，原版 parent 可以保留外部引用；扫描当前游戏和工作区的完整 ID 与 high32 / ShortID
+  碰撞；验证每个私有材质都按预期被模型引用、所有贴图闭合。见同文 §9。
+- **包仍很大 / 透明件复发**：见同文 §6、§12。
+
+## 5. Armor LUT / splat
+
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 迁移到 Armor LUT 后，仍没有血液 / 虫液 / 污渍 | 按层查：① child 是否真的迁移到了完整的 Armor LUT / hybrid 接口，而不只是换了 parent ID；② shader 读的 UV 分量是否有非恒定、非退化的坐标（「有 UV1」不算证据）；③ `IdMasksArray` 是否实际给出非零行权重，静态 `MaterialLut` 是否与之匹配；④ 当前装备的 `Piece.MaterialLut` 是否在生成时覆盖了静态 LUT；⑤ 覆盖映射是否漏了内衬、外甲、肩、附件、Slim / Stocky 或左右侧的 Piece；⑥ 游戏目录里实际部署的哈希是否就是想测的候选 | 以上任一层没闭合；同一个归档根目录下叠了多个候选 | 继续盲调 LUT 颜色 |
+| 颜色 / 粗糙度会变，但 splat 边界不变 | 按上一行的分层顺序继续查 | LUT 可达，但不是唯一的主导层 | 继续只调 LUT |
+| 整件变灰、银、黑白，或出现棕灰摩尔纹 | DecalSheet 坐标、ID 遮罩的行权重、参考 LUT 与模型的耦合 | 这三项之一出错 | 把现象叫成「灰尘」 |
+| 脸部 / Advanced 的 draw 正常，所有 Armor LUT 身体 draw 同时变成深灰反光金属 | 见 §5.1 | 作者颜色的采样器没执行：DecalSheet 读 UV2，而 UV2 是常量 `(0,1)`（V22） | 再改 LUT；把「贴图已绑定」当成「已采样」 |
+| 身体 splat 已恢复，整个头部或头盔完全没有 | 见 §5.2 | Helmet 属于独立的 `kit_type=1`；头部仍是 Advanced child；头部的 UV1 / UV2 仍是常量（V23） | 继续改九个身体 LUT；顺手覆盖 `PatternLut`；把身体的 DecalSheet 贴图直接套到脸上 |
+| 头部已迁移到 hybrid，UV 和 Helmet LUT 都闭合了，但头发 / 眼睛 / 耳朵呈深灰反光金属 | 见 §5.3 | Advanced 的 atlas alpha 被当成了 Armor LUT 的 Decal 覆盖（V24：alpha 有 88.4498596% 为 0） | 再改 UV 或 LUT；为了整份 DDS 哈希相等擅自改 Texture main 元数据 |
+| 同 ID 覆盖 LUT 后，其他装备也被改了 | ① 从当前 armor-set 快照统计这个 LUT ID 的所有 Piece 和 armor kit，不只看目标套装；② 目标与源 DDS 的 148 字节头、尺寸、mip、format、array、总长和 GPU 数据是否全部一致；③ 注入后反提取每个目标 DDS，比较精确哈希 | 目标 ID 还被别的 kit 引用 | 用户没明确接受完整影响范围就默认同 ID 覆盖；在发布包里复用参考 Mod 的 LUT ID（参考只能提供像素内容证据）；只看 builder 的成功日志 |
+
+方法细节见 [材质、贴图与私有资源 ID](04_Materials_Textures_Namespace.md) §13。
+
+### 5.1 身体全变深灰金属：作者颜色没被采样
+
+1. 确认 DecalSheet 贴图槽确实绑定了作者的 BaseColor，但「已绑定」不等于「已采样」。
+2. 从目标 parent shader 确认 DecalSheet 用的是 UV0 / UV1 / UV2 中哪一层，以及坐标范围的检查。
+3. 对被选 Material 在编译后 Unit 里的顶点，统计该层的唯一值 / min / max。常量 `(0,1)` 可能被严格开区间直接拒绝。
+4. 源颜色来自 UV0、目标 DecalSheet 来自 UV2 时，做按材质范围的 UV0 → UV2 单变量候选；保留专用的 UV1，不要再改 LUT。
+5. 要求候选的 GPU 数据正好等于源 GPU 加上目标 UV2 的写入，再做干净颜色的实机复验。
+
+### 5.2 身体有 splat，头部 / 头盔没有
+
+1. 从 customization-set 重新枚举全部 kit type，确认 Helmet 是否属于独立的 `kit_type=1`、独立的归档 / set / kit。
+2. 以可见的 Head / Helmet Unit 为终点反查 Material：它是否仍是 Advanced child，目标 Material 顶点的 UV1 / UV2 是否仍是常量。
+3. 单独统计 Helmet 的 `Piece.MaterialLut` 全局引用和 `PatternLut`。只有影响范围已证明并被接受的 MaterialLut
+   才能同 ID 覆盖，不要顺手覆盖 `PatternLut`。
+4. 反提取原生 Helmet LUT，要求目标和验证过的源 DDS 接口完全一致，再保留目标的 ID / 头 / mip 合同注入内容。
+5. 头部材质迁移要保留已接受的脸部 atlas 和颜色处理。
+6. 身体的实机通过和头部 / 头盔的待验证分开记录。一个 Piece 成功不能提升整套装备的状态。
+
+### 5.3 头发 / 眼睛 / 耳朵变金属：Decal alpha 覆盖
+
+1. 先证明 RGB atlas 仍完整，冻结能区分「身体正常、头部金属」的前后截图。
+2. 解码头部 Decal，统计 alpha min / max、0 和 255 的像素数、实际 UV ROI。大量 alpha=0 而 RGB 有内容，说明颜色可能被覆盖遮掉了。
+3. 比较源 / 目标 parent 的 alpha 语义：Advanced 的 Color / Emission alpha 可能是补光 / 自发光遮罩，Armor LUT 的
+   DecalSheet alpha 可能是作者颜色覆盖，两者不能等同。
+4. 头部 draw 逻辑上应不透明时，做 RGB 保持、alpha=255 的独立 Decal；用保 alpha 的 BC7 编码，解码确认每个像素都是 255。
+5. 只替换这个 TextureMap 的 GPU 数据，要求 Material、UV、LUT、Texture main、其他 GPU 区间和贴图预算都不变；
+   双构建和整档往返仍要通过。
+6. DDS 输入头和归档继承来的头里，`miscFlags2` 可以不同。宽高 / format / mip / array 相同、BC 数据逐字节一致时，
+   不要为了整份 DDS 哈希相等去改 Texture main 元数据。
+
+V25 只把 2048² 头部 Decal 的 alpha 固定为 255。这是一次贴图数据修复，不是骨架、UV 或 LUT 修复。
+
+## 6. 工具与流程
+
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| AQ 合并随机失败，或 `OSError 22`、往返偶发失败 | ① 是否并发跑了多个 Blender / AQ 进程；② 共享的 `TEMP/TMP` 是否被争用；③ AQ 插件是否在 `--factory-startup` 下没注册 | 并发争用共享临时目录；插件没注册 | 因为最终文件哈希碰巧相同，就把失败改判为成功；当成资源坏了 |
+| 静态报告全绿，游戏里仍然错 | 验证缺了哪类外部合同：预览 rig 与游戏驱动矩阵不同；只测了中立姿态，没有骨 A / B 的相对运动；只测了覆写后的缝相同，没记录覆写前自然权重的失败；差分姿态把正确的骨和错误的替代骨一起转了；只测了制作文件，没查编译后的 Unit；只测自家头部，没测可组合的装备；只看了 LOD0 / Slim；材质往返正确，但 parent shader 的运行时语义不同 | 离线验证的观察面不覆盖游戏 | 继续在同一份离线报告里加检查项，却不改变观察面 |
+
+AQ 出错时：串行重跑，给每个进程设隔离的临时目录（[工具与脚本](08_Tools_And_Scripts.md) §5），失败报告保留。
+
+静态全绿、游戏仍错时，把实机症状转成一个新的、可以证伪的闸门，回到最近一个实机接受过的基线重新开始。

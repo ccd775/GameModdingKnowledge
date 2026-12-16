@@ -1,663 +1,489 @@
-# Troubleshooting Playbook
+# 排障手册
 
-> Status: active
-> Scope: symptom-led diagnosis for RE4R character replacement
-> Last verified: 2026-08-07
+按症状定位 RE4R 角色替换的问题。主体整理于 2026-08-07，之后随新案例追加了表格行（血迹记录系统、断头、
+lilToon 私有母材质、texconv、Unity 材质意图）。文中的组号、骨名、数量、阈值都是对应案例在 Steam build `22377325`
+上的值，换 build 或换角色要重新测量。
 
-## Diagnostic Order
+## 排查顺序
 
-Do not start with parameter tuning. Check layers in this order:
+不要从调参数开始。按层往下查：
 
-1. **Identity and routing:** exact candidate, build, consumer, alias, and actual
-   requested path.
-2. **Binary contract:** resource version, parse, material index, bone closure,
-   PFB dependencies, and runtime-tree conflicts.
-3. **Source saved state:** retained-object shape keys, object transforms, source
-   attachment frames, and intended transparency.
-4. **Authoring geometry/rig:** source-to-target transform, weights, rest bones,
-   clearance, visibility groups, and export comparison.
-5. **Chain structure:** true root, terminal/dummy, overlap, frames, and colliders.
-6. **Chain parameters:** spring, damping, gravity, wind, hardness, and limits.
-7. **Rendering:** alpha mode, opacity channel, MMTR, material/submesh order.
-8. **Runtime-only behavior:** animation, IK, cutscene state, GPU Cloth, lighting,
-   wetness/dirt, and engine-specific sorting.
+1. **身份与路线**：确切的候选包、build、读取方（读取该资源的组件或路线）、别名、实际请求的路径。
+2. **二进制合同**：资源版本、能否解析、材质索引、骨闭包、PFB 依赖、运行时目录冲突。
+3. **源文件保存的状态**：保留对象的形态键、对象变换、源附件的坐标系、本来想要的透明效果。
+4. **制作文件里的几何与骨架**：源到目标的变换、权重、rest 骨、间隙、可见性组、导出对比。
+5. **Chain 结构**：真正的根、末端 / dummy、组重叠、坐标系、碰撞体。
+6. **Chain 参数**：弹簧、阻尼、重力、风、硬度、角度限制。
+7. **渲染**：alpha 模式、不透明度通道、MMTR、材质与子网格顺序。
+8. **只在运行时出现的行为**：动画、IK、过场状态、GPU Cloth、光照、湿 / 脏效果、引擎排序。
 
-At each layer compare source -> authoring -> exported binary -> runtime. The
-first stage where the result diverges is the best fault boundary.
+每一层都按「源 → 制作文件 → 导出的二进制 → 运行时」比较，第一个出现偏差的阶段就是故障边界。
 
-## Symptom Matrix
+## 症状定位表
 
-| Symptom | First evidence to collect | Likely layers | Avoid as first move |
+最后一列是不要**先**做的事。这些事不一定错，但在前几列查清楚之前做，只会把因果搞乱。
+
+### 加载、部署与路线
+
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
 | --- | --- | --- | --- |
-| Loading stalls near the end | Named control candidate, accessed/loose logs, exact tree manifest | routing, PFB/JCNS/GPUC, Chain, aliases, texture layout, conflict | rebuilding the whole model or changing many resources |
-| Actor creation crashes at one repeatable native instruction with an invalid material index | exact ZIP/install binding, dump registers and stack, caller return, material/property hash, Mesh/MDF/PFB parse | unchecked runtime material/property lookup and cross-array index consumption | changing Chain, Motion, PFB, or one guessed material without resolving the full caller matrix |
-| An earlier encounter passes but a later boss/event transition crashes in the same character | exact late-transition timestamp, sub-second PFB/Mesh/MDF accessed and loose-hit window, dump key/index, route-scoped native MDF properties | a different event/Figure/alternate consumer with its own material-query and alias closure | assuming the chapter description or mutation filename identifies the active route, or copying the earlier route's material set |
-| `Files encountered` keeps rising | timestamped accessed/loose logs and candidate path hits | repeated resource construction/request loop | interpreting it as loose-file count or directory recursion |
-| Chainsaw death shows almost no blood; the head comes off an intact neck | which part holds the neck skin (10 vs 00), what 11/12 contain, cut-surface materials, face PFB record-slot count | decapitation parts: neck skin left in the body part, 12 suppressed, no `CrossSection_Mat` caps (TECHNICAL_CONTRACTS §3.7) | raising blood-fade intervals or editing efx |
-| Default costume works, alternate shows donor/native | consumer matrix and path-hit logs | missing alias/alternate route | changing geometry/materials |
-| Mod Manager says enabled but the native character remains | enabled entry plus actual deployed-file list, target-path hashes, and request logs | zero-file/stale installation, conflict priority, wrong package root | changing Mesh/PFB before proving any candidate bytes were deployed |
-| Character is invisible or only a tiny placeholder appears | current PFB resource-table paths, RSZ component fields, occurrence counts, and runtime path hits | table/component path mismatch, missing dependency, scoped suppressor/fallback | changing model scale or rebuilding materials first |
-| Part disappears entirely | source alpha stats, decoded ATOC, MDF alpha-test flags, submesh material | opacity/cutout contract, visibility, missing TEX | moving geometry |
-| Part topology is intact but the surface is absent | evaluated source/build positions, saved shape keys, body clearance, affected-vertex displacement | hidden-state shape-key bake or geometry moved inside another surface | concluding that vertices were deleted from equal topology counts |
-| Semi-transparent part becomes a hard hole | dedicated material and opacity-channel audit | alpha test discarding low alpha | raising material alpha without separating the surface |
-| Transparent object draws through another | source/authoring/final clearance plus material order | draw order if geometry is correct; retarget if geometry intersects | treating ordering and placement as one problem |
-| Attachment sits inside clothing | source vs authoring anchor frames and final export error | incoherent retarget anchors/rest package | material reordering alone |
-| Both forearms look reverse-bent or severely twisted | source/target upper-arm, forearm, and hand rest directions plus roll/frame matrices | wrong limb rest-frame mapping or donor/core mismatch | retuning weights or Chain parameters first |
-| Torso or abdomen is plausible at rest but elongates in motion | source/target rest intervals plus native animation translation deltas and runtime pose | moved target core rest under animation authored for target lengths; mixed proportion contracts | further moving core rest landmarks from a static screenshot |
-| Fingers twist mainly while aiming or gripping a weapon | per-phalange positive weights, source geometry pivots, final animation pivots, and exact grip pose | small-joint pivot mismatch despite normalized weights and correct neutral pose | repainting hands, changing Chain, or accepting a neutral preview |
-| Whole character explodes into long triangles | exact Mesh/FBXSKEL pair, all-positive vertex-to-pivot distances, absolute posed bounds | bind-space transform, bone order/parents/rest, cross-slot skeleton mismatch | assuming normalized weights or a parsable Mesh proves compatibility |
-| Rigid cuff strap or hard accessory has one segment standing away from the body | source branch intervals, target collapse map, rigid-component membership, and runtime parent motion | source rigid shell compressed onto unrelated articulation or remote pivots | adding stronger gravity or mapping every source segment to any available Cloth bone |
-| Sneaker front splits or looks shattered only in motion | saved shoe state, Toe/Foot pivots, shoe-weight regions, and toe-rotation pose | rigid shoe shell bound to incompatible target Toe articulation | baking shape keys alone or moving the whole foot skeleton |
-| Texture islands show unrelated skin/clothing pages | source material UV intent -> authoring layer index -> serialized runtime UV stream, plus per-triangle page closure | wrong positional UV stream, guessed page/class, lost local UV island | repainting the atlas or changing all MDF parameters |
-| One isolated strap/part stays pure white under changing light | source primitive material index, importer fallback slot, base/emissive factors, actual node links, final MDF/TEX binding | unbound primitive, default material, wrong base PBR class/path | adding emissive or changing a whole atlas page |
-| Hair/ribbon points upward at rest | source saved pose, actual Chain path, terminal identity | missing terminal dummy, wrong dynamic root, frame | stronger gravity or quaternion reversal |
-| Hair is static, then spins violently | Chain topology, repeat drive, frames, solver type, wind | terminal/root semantics, overlapping groups, parameter mismatch | copying another chain by list index |
-| Hair continuously flies above the head or ears fold inward after rest-bone reconstruction | final successor directions, inherited vs rebuilt node-frame axes, angular-error report | stale donor angle-limit frames on changed rest directions | spring/gravity tuning before frame rebuild |
-| Twin-tail or fringe first segment kinks upward while the remaining chain moves | source spring root and parent, weighted first segment, final first simulated node | fixed weighted attachment anchor incorrectly included as dynamic root | making the anchor unweighted or reversing gravity |
-| Tail or long hair bends in visible steps | source deform intervals, ordered unique final weight targets, many-to-one collapse map | insufficient deform-chain density before solver tuning | changing damping/spring to recreate removed spatial degrees of freedom |
-| Twin-tail volume or other authored hair silhouette is wrong even when motion is stable | all retained hair-object saved keys, values, evaluated displacements, and prior bake report | nonzero saved state removed without bake | changing Chain parameters or sculpting Basis before source-state audit |
-| Rigid accessory is correct offline but flies, rotates, or lifts at runtime | exact candidate screenshot, final rest placement, root parent, and every Chain path containing branch members | runtime Chain topology/frame/calibration or collision | moving geometry, collapsing weights, or changing FBXSKEL before isolating the solver |
-| Tail has no physics | runtime path hits, Chain group/terminal, Mesh bone closure | missing route/alias, missing group, absent terminal | adding arbitrary gravity |
-| Tail moves only after locomotion, does not settle, or tangles after lateral steps | complete node path, zero-weight terminal helper, repeated drive, rest frames, return/damping profile | missing terminal semantics, overlap, or no stable rest return | increasing gravity before topology/frame proof |
-| Sleeve looks curled/rotated | sleeve plane normal relative to forearm in several views | wrong rest transform/frame | gravity-only tuning |
-| Sleeve points across or perpendicular to the forearm | per-segment upper-arm/forearm membership, static-transfer matrices, physical-rest matrices, and root parents | one connected sleeve forced through the wrong limb frame | assigning one matrix to the whole connected component |
-| Sleeve moves but does not droop | topology segmentation, dynamic root, then solver parameters | geometry/rest silhouette plus solver | assuming one gravity value is sufficient |
-| Cloth penetrates body | collision groups/colliders after motion is otherwise correct | collision, geometry clearance | mixing collision and droop changes |
-| One mirrored skirt side collapses or bulges only when physics runs | exact package, mirrored static rest/collider audit, explicit branch membership, Chain-only matched candidate | runtime Chain solve, terminal/frame/collider calibration | assuming visual left/right proves the named source branch or editing Mesh first |
-| High-heel foot outside shoe | saved source shape keys and source foot-to-sole relationship | source-state loss or wrong footwear fit | translating the whole foot skeleton |
-| Foot fits shoe but sole is underground | outer-sole min-Z against the runtime floor, animation/IK state | world-ground contact and lower-leg geometry | treating an offline feet-side preview as floor evidence |
-| Flat shoe touches at one point but remains on tiptoe | fitted low-contact plane, sole tilt, front/back height delta, and per-side floor residual | shoe/rest-package orientation; stale post-rotation floor offset | forcing a scalar `Foot -> Toe` angle or accepting one minimum-Z vertex |
-| Focused preview is blank or clipped | scoped geometry bounds, camera target, clipping planes, rendered pixel coverage | camera/focus setup rather than missing geometry | accepting the image as proof the part is absent |
-| One surface has checkerboard/missing texture | MDF path, actual ordinary TEX, version/mips | path/version/packaging | duplicating complete TEX into streaming |
-| Body route becomes checkerboard while an independent head route is correct, especially after a material-lookup crash fix | exact body Mesh/MDF name/count/index tables, PFB material-query target, downstream use of returned indices | Mesh/MDF material-array closure or missing backing submeshes before TEX | changing all textures or assuming “no crash” proves the material repair is complete |
-| Metallic part is nearly black | decoded ALBD/dielectric map and light response | BaseDielectricMap/base color | changing all metallic/roughness fields together |
-| Eyes converge or face looks dirty | eye pivots/weights and unified Head transfer | rig/overlap/normals | repainting textures first |
-| Candidate Verify fails but its files match | four-way master/disk/state/runtime audit | unrelated base drift | deleting unexpected files |
-| Multi-phase release stops after Blender succeeds | child wrapper source and outer phase log | nested PowerShell `exit`, stale `$LASTEXITCODE`, or missing throw/return contract | manually running later phases while leaving the orchestrator broken |
-| Replacement never shows hit blood, dirt, or rain wetness (the native character does) | Mesh `uvCount` and a typing-3 UV2 element; each visible material's master has a `RecordSys_rtt` slot; every PFB `MaterialParam(RecordSys_rtt).MaterialName` vs the visible material names; Stamp present in that PFB; whether the Mod ships that PFB at all | no UV2; record binding names hidden native materials; non-record master (hair, emissive, transparent) | moving materials onto a blood master without remapping packed channels: surfaces go very dark ([`TECHNICAL_CONTRACTS.md`](TECHNICAL_CONTRACTS.md#47-dynamic-blood-dirt-and-wet-record-system)) |
-| Blood appears but fades within seconds | `ReLibMarkStampController.IntervalFrame*` and `RenderTargetOperator` operands in the costume/face PFBs | native fade pacing | shrinking the operand below the 8-bit step, which can stop the fade or round to nothing (§4.7) |
-| Converted outfit renders as dark or black chrome; the Unity avatar is white | atlas ORM metal/roughness per material vs Unity `_Metallic * _MetallicGlossMap.r` | optimized atlas baked the `_Metallic` float without its map | darkening reflections or blaming exposure ([`TECHNICAL_CONTRACTS.md`](TECHNICAL_CONTRACTS.md#49-unity-source-material-intent-versus-the-optimized-atlas)) |
-| Matcap, rim, glow, or metal look right up close and vanish at mid distance | decode mip 1-3 of every TEX that stores independent data in alpha | texconv alpha-weighted mip filter (alpha-0 texels -> RGB 0) | raising effect strength; use `-sepalpha` (§4.6) |
-| Rewritten albedo is washed out; dark print reads light gray | decode the TEX back and compare with the source page mean | `*_SRGB` output encoded from a PNG treated as linear | blaming showcase exposure before the decode check; pass `-srgb`/`-srgbi` (§4.6) |
-| Fine knit or rib stripes on skin and smooth suits | each material's `DetailMap`, tiling, `Detail_Cavity`, `RimColorDetail` | detail map inherited from the cloned template | repainting textures or flattening normals first; set `NullGrayArray` + cavity 0 (§4.9) |
-| Patched private master shows no change, or the GPU hangs (TDR) | which shader family the scene uses (solid-colour probe per family); heap index guard; MDF really names the private path | unpatched family; sampling heap index -1 | patching more entries blindly ([`TECHNICAL_CONTRACTS.md`](TECHNICAL_CONTRACTS.md#48-custom-shading-in-a-private-master-liltoon-layer)) |
-| Dithered alpha fade shows as a hard edge at the alpha-test threshold | is `PS_ShadowCast` (depth prepass) patched with the same discard | prepass wrote depth for pixels the G-buffer pass discards | lowering `AlphaTestRef` further (§4.8) |
-| Replacement turns dark after its materials move to a blood-capable master | decode the bound NRMR/ATOC and compare per-channel means with native Character textures (NRMR B about 1, A roughness 0.55-0.9; ATOC G 1); which slot the source texture was authored for | a texture packed for another slot or by a converter (B = 0 read as cavity, smoothness in A) | brightening with emissive or `BaseColor` instead of repacking the channels (§4.7) |
-| Blood smears onto the wrong place or mirrors across the body | rasterized UV2 overlap per visible submesh, even when `uvCount=2` already | UV2 copied from UV1 or overlapping islands from a converter | trusting an existing UV2 without measuring overlap (§4.7) |
+| 加载到快结束时卡住 | 一个有名字的对照候选；accessed / loose 日志；确切的目录树清单 | 路线、PFB / JCNS / GPUC、Chain、别名、贴图布局、冲突 | 重建整个模型，或一次改很多资源 |
+| `Files encountered` 一直往上涨 | 带时间戳的 accessed / loose 日志；候选路径的命中 | 资源被反复构建 / 请求 | 当成散装文件数或目录递归 |
+| Mod Manager 显示已启用，游戏里仍是原生角色 | 启用条目和实际部署的文件列表；目标路径的哈希；请求日志 | 零文件或过期的安装、冲突优先级、包根目录不对 | 还没证明候选文件真的部署了，就去改 Mesh / PFB |
+| 默认服装正常，替代服装显示原角色 | 各路线读取哪些资源的对照表；路径命中日志 | 缺别名或缺替代路线 | 改几何、改材质 |
+| 角色不可见，或只出现一个很小的占位物 | 当前 PFB 资源表的路径、RSZ 组件字段、出现次数、运行时路径命中 | 资源表和组件字段的路径不一致；缺依赖；特定槽位的抑制件或回退 | 先改模型缩放或重建材质 |
+| 候选的 Verify 失败，但它自己的文件都对 | 主合同 / 磁盘 / 事务状态 / 游戏目录四方比对 | 与候选无关的底层漂移 | 删掉多出来的文件 |
 
-## Loading Stall Isolation
+### 实例化崩溃与棋盘格
 
-### Establish a control
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 创建角色时在同一条原生指令上稳定崩溃，用的是无效的材质索引 | 确切的 ZIP 与安装绑定；dump 的寄存器和栈；调用方返回地址；材质 / 属性哈希；Mesh / MDF / PFB 解析 | 运行时材质 / 属性查找失败后没检查，返回的索引又被拿去访问另一个数组 | 没弄清调用方的完整查找集合，就去改 Chain、Motion、PFB，或猜一个材质补上 |
+| 同一角色前面的战斗正常，后面的 boss / 过场切换时崩溃 | 后期切换的确切时间戳；崩溃前一秒内 PFB / Mesh / MDF 的 accessed 与 loose 命中；dump 里的键和索引；该路线原生 MDF 的属性 | 另一组 event / Figure / 替代读取方在读，它有自己的材质查询集合和别名闭包 | 凭章节描述或「变异」文件名认定当前路线；照搬前一条路线的材质集合 |
+| 身体路线整片棋盘格，独立的头部路线正常（常见于刚修完材质查找崩溃） | 身体 Mesh / MDF 的材质名、数量、索引表；PFB 材质查询的目标；返回索引在后续怎么被使用 | 在 TEX 之前，先是 Mesh / MDF 材质数组没闭合或缺支撑子网格 | 换掉全部贴图；以为「不崩了」就说明材质修好了 |
 
-Use an unmodified known-working reference Mod as a control when licensing and
-scope allow. A control that reaches gameplay proves the game build, loader, and
-basic deployment channel for that exact test, then narrows the fault to the
-replacement payload.
+### 几何、骨架与形态键
 
-### Build an additive ladder
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 部件拓扑完整，但表面看不见 | 源与构建结果求值后的位置、保存的形态键、与身体的间隙、受影响顶点的位移 | 形态键按隐藏状态烘焙了，或几何被挪进了另一层表面里面 | 只凭拓扑计数相等来判断顶点有没有被删 |
+| 附件嵌在衣服里 | 源与制作文件的锚点坐标系对比；最终导出误差 | 重定向锚点或 rest 包不一致 | 只调材质顺序 |
+| 两侧前臂都像反折或严重扭曲 | 源与目标的上臂、前臂、手的 rest 方向，以及 roll / 坐标系矩阵 | 肢体 rest 坐标系映射错，或参考角色与核心骨不匹配 | 先调权重或 Chain 参数 |
+| 躯干、腹部静止时正常，动起来被拉长 | 源与目标的 rest 骨段长度；原生动画的平移增量；运行时姿态 | 目标核心骨的 rest 被挪了，而动画是按目标骨长做的；比例约定混用 | 看着静态截图继续挪核心骨的 rest 地标 |
+| 手指主要在瞄准或握武器时扭曲 | 每节指骨的正权重、源几何的轴心、最终动画的轴心、确切的握持姿态 | 小关节轴心不匹配（权重已归一化、中性姿态也正确） | 重刷手部权重、改 Chain，或凭中性姿态的预览放行 |
+| 整个角色炸成长三角 | 确切的 Mesh / FBXSKEL 配对；每个正权重的顶点到轴心距离；摆姿后的绝对包围盒 | bind 空间变换；骨序 / 父子 / rest；跨槽位的骨架不一致 | 以为权重归一化或 Mesh 能解析就说明兼容 |
+| 硬质袖口带或硬配件有一段翘离身体 | 源分支的骨段、目标的合并映射、刚性部件的归属、运行时父骨的运动 | 源的刚性壳被压到不相关的关节或远处的轴心上 | 加大重力，或把每段源骨随便映射到某根 Cloth 骨 |
+| 运动鞋前部只在动起来时裂开、像碎了 | 鞋的保存状态、Toe / Foot 轴心、鞋的权重区域、脚趾旋转姿态 | 刚性鞋壳绑到了不兼容的目标 Toe 关节上 | 只烘焙形态键，或整体挪脚部骨架 |
+| 眼睛对眼，或脸看起来脏 | 眼睛的轴心和权重；是否统一用 Head 空间转移 | 骨架、重叠、法线 | 先重画贴图 |
 
-The Ashley project isolated a load issue with:
+### 鞋与地面
 
-```text
-reference control
-head render
-body render
-head + body render
-head Chain
-body Chain
-remaining aliases/PFB/control resources
-```
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 高跟鞋里脚露在鞋外 | 源保存的形态键；源里脚与鞋底的关系 | 源状态丢失，或鞋的贴合不对 | 整体平移脚部骨架 |
+| 脚在鞋里正常，但鞋底陷进地面 | 外鞋底最低 Z 与运行时地面的对比；动画 / IK 状态 | 与世界地面的接触、小腿几何 | 拿离线的脚部侧视预览当地面证据 |
+| 平底鞋只有一点着地，仍然踮着脚 | 拟合出的低接触平面、鞋底倾斜、前后高度差、每侧到地面的残差 | 鞋 / rest 包的朝向不对；旋转后没重算地面偏移 | 强行设定一个 `Foot -> Toe` 角度，或只看一个最低 Z 顶点就放行 |
 
-Each candidate was a full tree with one declared delta. This provided more
-information than repeatedly rebuilding the full package.
+### Chain 物理
 
-### Read loader counters correctly
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 头发 / 飘带静止时朝上 | 源的保存姿态、实际的 Chain 路径、末端是哪根骨 | 缺末端 dummy、动态根选错、坐标系 | 加大重力，或把四元数反过来 |
+| 头发先不动，然后猛转 | Chain 拓扑、是否重复驱动、坐标系、求解器类型、风 | 末端 / 根的语义、组重叠、参数不匹配 | 按列表下标照抄另一条链 |
+| 重建 rest 骨后头发一直飘在头顶，或耳朵向内折 | 最终的子节点方向；继承的与重建的节点坐标轴；角度误差报告 | rest 方向变了，角度限制的坐标系还是参考角色的旧值 | 没重建坐标系就调弹簧 / 重力 |
+| 双马尾或刘海第一段向上折，其余部分正常摆动 | 源 spring 的根和父骨、带权重的第一段、最终第一个模拟节点 | 本该固定、带权重的挂接锚点被错当成动态根 | 把锚点权重清零，或把重力反过来 |
+| 尾巴或长发弯曲时一节一节的 | 源的变形骨段、最终有序且不重复的权重目标、多对一合并映射 | 变形链密度不够，这是调求解器之前的问题 | 调阻尼 / 弹簧去补被删掉的空间自由度 |
+| 动作稳定，但双马尾的体积或其他头发轮廓不对 | 每个保留的头发对象保存的键、值、求值后位移，以及上一次的烘焙报告 | 非零的保存状态没烘焙就被删了 | 还没审源状态就改 Chain 参数或去雕 Basis |
+| 刚性配件离线正确，实机里飞起、转动或抬起 | 确切候选的截图；最终 rest 位置；根父骨；包含该分支成员的每条 Chain 路径 | 运行时 Chain 的拓扑 / 坐标系 / 标定，或碰撞 | 没隔离求解器就挪几何、合并权重或改 FBXSKEL |
+| 尾巴没有物理 | 运行时路径命中、Chain 组与末端、Mesh 骨闭包 | 缺路线或别名、缺组、没有末端 | 随手加重力 |
+| 尾巴只随移动摆动、停不下来，横移几步后缠绕 | 完整节点路径、零权重末端辅助骨、重复驱动、rest 坐标系、回位 / 阻尼设置 | 缺末端语义、组重叠、没有稳定的回位 | 拓扑和坐标系没确认就加重力 |
+| 袖子卷曲、转了方向 | 多个视角下袖口平面的法线相对前臂的方向 | rest 变换或坐标系错 | 只调重力 |
+| 袖子横过前臂或与前臂垂直 | 每段属于上臂还是前臂；静态权重转移矩阵；物理 rest 矩阵；根父骨 | 一整条相连的袖子被套进了错误肢体的坐标系 | 给整个相连部件用同一个矩阵 |
+| 袖子会动但不下垂 | 先看拓扑分段、动态根，再看求解器参数 | 几何 / rest 轮廓加求解器 | 以为一个重力值就够 |
+| 布料穿进身体 | 其他运动都正确之后，再看碰撞组 / 碰撞体 | 碰撞、几何间隙 | 碰撞和下垂一起改 |
+| 裙子镜像的一侧只在物理运行时塌下或鼓起 | 确切的包；镜像两侧的静态 rest / 碰撞体审计；分支成员的明确归属；只改 Chain 的对照候选 | 运行时 Chain 求解；末端 / 坐标系 / 碰撞体标定 | 以为画面上的左右就是源里那个名字的分支，或先改 Mesh |
 
-In the observed LooseFileLoader behavior, `Files encountered` incremented for
-each non-empty resource request before cache handling. A rising number indicated
-repeated construction/request attempts, not the number of files on disk.
+### 材质、贴图与透明
 
-This is case evidence tied to the observed loader version; recheck source/log
-behavior when the loader changes.
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 某个部件整块消失 | 源 alpha 统计、解码后的 ATOC、MDF 的 alpha test 标志、子网格材质 | 不透明度 / 镂空约定、可见性、缺 TEX | 挪几何 |
+| 半透明部件变成硬边的洞 | 是否有专用材质；不透明度通道审计 | alpha test 把低 alpha 像素丢掉了 | 不拆出独立表面就提高材质 alpha |
+| 透明物体透过另一个物体被画出来 | 源 / 制作文件 / 最终网格三处的间隙，加材质顺序 | 几何正确时是绘制顺序；几何相交时是重定向 | 把绘制顺序和摆放位置当成一个问题 |
+| 贴图岛显示成不相关的皮肤 / 衣服页面 | 源材质要用的 UV → 制作文件里的层索引 → 序列化后的运行时 UV 流；逐三角形的页面闭合 | 按位置选错了 UV 流；页面或渲染类是猜的；局部 UV 岛丢了 | 重画图集，或改全部 MDF 参数 |
+| 某根孤立的带子或部件在光照变化下一直纯白 | 源 primitive 的材质索引、导入器生成的回退槽、基础色 / 自发光系数、实际的节点连线、最终 MDF / TEX 绑定 | primitive 没绑材质、默认材质、基础 PBR 类别或路径错 | 加自发光，或改整页图集 |
+| 某个表面出现棋盘格或缺贴图 | MDF 路径、实际的普通 TEX、版本 / mip | 路径、版本、打包 | 把完整 TEX 再复制一份到 streaming |
+| 金属部件近乎全黑 | 解码后的 ALBD / 介电图，以及受光表现 | `BaseDielectricMap` 或基础色 | 把所有金属度 / 粗糙度字段一起改 |
+| 转换来的服装渲染成暗色或黑色镜面，Unity 里的模型却是白的 | 图集 ORM 里每个材质的金属度 / 粗糙度，对比 Unity 的 `_Metallic * _MetallicGlossMap.r` | 优化图集只烘了 `_Metallic` 浮点值，没乘它的贴图 | 压暗反射或怪曝光（[技术合同](TECHNICAL_CONTRACTS.md) §4.9） |
+| matcap、边缘光、发光或金属近看正常，中距离就消失 | 解码每张在 alpha 里存独立数据的 TEX 的 mip 1–3 | texconv 默认按 alpha 加权生成 mip（alpha 为 0 的像素 RGB 变成 0） | 加大效果强度。应加 `-sepalpha`（§4.6） |
+| 重写的 albedo 发灰发白，深色印花变成浅灰 | 把 TEX 解码回来，和源页面的均值比 | 输出 `*_SRGB` 时，PNG 被当成线性重新编码 | 没做解码检查就怪展示场景的曝光。应传 `-srgb` / `-srgbi`（§4.6） |
+| 皮肤和光滑紧身衣上有细密的针织 / 罗纹条纹 | 每个材质的 `DetailMap`、tiling、`Detail_Cavity`、`RimColorDetail` | 从克隆的模板继承了 detail 贴图 | 先重画贴图或压平法线。应改成 `NullGrayArray` 且 cavity 为 0（§4.9） |
+| 打过补丁的私有母材质没有任何变化，或 GPU 挂起（TDR） | 场景实际用的是哪个 shader 家族（每个家族各打一个纯色探针）；堆索引保护；MDF 是否真的指向私有路径 | 没打补丁的那个家族；直接采样了堆索引 -1 | 盲目给更多入口打补丁（[技术合同](TECHNICAL_CONTRACTS.md) §4.8） |
+| 抖动 alpha 渐隐在 alpha test 阈值处变成硬边 | `PS_ShadowCast`（深度预通道）有没有打同样的 discard | 预通道已经给 G-buffer 阶段丢掉的像素写了深度 | 继续调低 `AlphaTestRef`（§4.8） |
 
-### Preserve rejected sufficiency claims
+### 血迹、泥污、湿身与断头
 
-Ashley runtime candidates showed that the following changes alone did not fix
-the load stall:
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 替换后从不出现受击血迹、泥污、雨水湿身（原生角色会） | Mesh 的 `uvCount` 和 typing 3 的 UV2 元素；每个可见材质的母材质有没有 `RecordSys_rtt` 槽；每个 PFB 的 `MaterialParam(RecordSys_rtt).MaterialName` 与可见材质名是否对得上；该 PFB 里有没有 Stamp；Mod 到底有没有带这个 PFB | 没有 UV2；记录绑定写的是隐藏的原生材质名；母材质没有记录槽（头发、自发光、透明类） | 不重排打包通道就把材质挪到支持血迹的母材质上：表面会变得很暗（[技术合同](TECHNICAL_CONTRACTS.md) §4.7） |
+| 有血，但几秒就淡掉 | 服装 / 脸 PFB 里的 `ReLibMarkStampController.IntervalFrame*` 和 `RenderTargetOperator` 操作数 | 原生的淡出节奏 | 把操作数调到 8 位步长以下：可能取整成无变化，淡出整个停住（§4.7） |
+| 材质挪到支持血迹的母材质后整体变暗 | 解码绑定的 NRMR / ATOC，逐通道均值和原生 Character 贴图比（NRMR 的 B 约为 1，A 是粗糙度 0.55–0.9；ATOC 的 G 为 1）；源贴图原本是为哪个槽打包的 | 贴图按别的槽或按转换器的方式打包（B = 0 被读成 cavity，A 存的是光滑度） | 用自发光或 `BaseColor` 提亮，而不重排通道（§4.7） |
+| 血迹抹到错误位置，或在身体两侧镜像出现 | 逐可见子网格光栅化 UV2 查重叠（已经 `uvCount=2` 也要查） | UV2 是从 UV1 复制的，或转换器生成了重叠的岛 | 没量重叠就相信已有的 UV2（§4.7） |
+| 电锯处决几乎不出血，头从完好的脖子上掉下来 | 脖子皮肤在哪个部件（10 还是 00）；11 / 12 里装的是什么；切面材质；脸 PFB 的记录槽数 | 断头部件不对：脖子皮肤留在身体部件里，12 被抑制，没有 `CrossSection_Mat` 切面盖（[技术合同](TECHNICAL_CONTRACTS.md) §3.7） | 调大血迹淡出间隔，或改 efx |
 
-- adding inferred JCNS compatibility bones;
-- correcting visibility groups/submesh compaction;
-- disabling one GPU Cloth Bool;
-- removing duplicate loose streaming TEX.
+### 预览与发布工具
 
-Several were still valid structural corrections. The rejection is that each was
-not sufficient alone.
+| 症状 | 先查什么 | 常见原因 | 别做什么 |
+| --- | --- | --- | --- |
+| 局部预览图是空的或被裁掉 | 该部件的包围盒、相机目标、裁剪面、渲染出的像素覆盖 | 相机 / 对焦设置，不是缺几何 | 把这张图当部件不存在的证据 |
+| 多阶段发布脚本在 Blender 成功后就停了 | 子包装脚本的源码和外层的阶段日志 | 嵌套 PowerShell 的 `exit`、过期的 `$LASTEXITCODE`，或没有 throw / return 约定 | 手动跑后面几个阶段，却不修编排脚本 |
 
-## Actor-Instantiation Crash, Checkerboard, Or Later-Route Recurrence
+## 加载卡住
 
-Treat a repeatable native crash and the visual state after removing it as two
-successive consumer boundaries, not as one binary pass/fail result.
+**先立一个对照。** 授权和范围允许时，用一个未修改、已知能运行的参考 mod 做对照。它能进入游戏，就证明这次测试里
+游戏 build、加载器和基本部署通道都没问题，故障收窄到替换内容本身。
 
-1. Freeze the exact candidate archive, installed-tree identity when available,
-   crash dump, accessed/loose logs, and timestamps before restarting the game or
-   changing the Mod Manager state. An old dump that predates the current
-   session is not evidence for the new symptom.
-2. Confirm which body/head/variant route was requested. A separately correct
-   head proves that route and some shared texture namespace can load; it does
-   not prove the body Mesh/MDF contract.
-3. Bind the fault to the current executable. Record RIP, invalid effective
-   address, index register, lookup-name/property hashes, and the immediate
-   caller return. Resolve hashes from executable strings, current schemas, and
-   parsed native/reference resources rather than memory alone.
-4. If a candidate keeps the same fault instruction but advances to the next
-   caller position or next material hash, preserve that as positive evidence:
-   the earlier lookup fix was active. The candidate is still runtime-rejected,
-   and the result does not prove the whole lookup set is closed.
-5. Once caller control flow proves a fixed lookup matrix, enumerate the complete
-   name/property set and compare current native, successful reference, target
-   PFB/RSZ parameters, candidate MDF, and candidate Mesh. A coherent full-matrix
-   candidate is more informative than continuing one-name-at-a-time after the
-   matrix is proven.
-6. Do not stop at “the crash disappeared.” Trace how the returned indices are
-   cached and consumed. If a material index later addresses a Mesh-side or
-   renderer-side array, validate index equivalence across the full Mesh/MDF
-   binding graph.
-7. When a queried compatibility material has no visible source geometry, use a
-   consumer-proven minimal hidden backing submesh that survives serialization.
-   Require a non-degenerate triangle, valid vertex layout/weights, unchanged
-   visible submesh semantics, and unchanged skeleton/remap/bounding boxes.
-8. Build the post-crash visual correction against the exact crash-free parent.
-   Assert the one declared changed resource and the byte-identical remainder,
-   then retest both stability and rendering at the same checkpoint.
-9. If the same character fails only at a later transition, restart consumer
-   attribution. Inspect the immediate pre-crash PFB/Mesh/MDF hits instead of
-   assigning ownership from chapter, boss-form, Figure/gallery, or variant
-   naming. A previously passing route is a control, not proof that the later
-   scene uses it.
-10. Derive the complete material/property query set for the newly observed
-    consumer from current-native records and caller/component evidence. Do not
-    reuse the earlier route's fixed set merely because one name overlaps.
-11. Close every existing/requested MDF alias plus the paired Mesh-side slots,
-    then retest the exact later transition. Record crash clearance, first
-    rendered state, special-part visibility, and subsequent scene entry as
-    separate rows.
-
-Interpret the common symptom progression narrowly:
+**叠加式排查。** [Ashley 项目](cases/ASHLEY_KARIN_Y.md)按下面的顺序隔离加载问题：
 
 ```text
-missing material lookup -> invalid sentinel index -> native crash
-MDF-only lookup closure -> actor instantiates -> later Mesh/material-array mismatch
-Mesh/MDF backing closure -> candidate eligible for the same stability + render retest
-later transition -> re-attribute consumer -> derive route-local query/alias closure
+参考 mod 对照
+头部渲染
+身体渲染
+头 + 身体渲染
+头部 Chain
+身体 Chain
+其余别名 / PFB / 控制资源
 ```
 
-This sequence is `case-derived`, not a universal RE Engine state machine. The
-Krauser/Karin SSF case confirmed it for one current-build body updater, then
-showed that a Chapter 11 Campaign pass did not cover the Chapter 14
-Figure/event consumer. See
-[`KRAUSER_KARIN_SSF.md`](cases/KRAUSER_KARIN_SSF.md) and the canonical material
-contract in [`TECHNICAL_CONTRACTS.md`](TECHNICAL_CONTRACTS.md#41-material-indexing-is-one-contract).
-Generating evidence is preserved in the project
-[`r10 route-attribution rejection`](../../SOURCE_REFERENCES.md#local-only),
-[`r11 Figure closure`](../../SOURCE_REFERENCES.md#local-only),
-[`r11 scoped acceptance`](../../SOURCE_REFERENCES.md#local-only),
-and [SOP snapshot](../../SOURCE_REFERENCES.md#local-only).
-
-Preserve these rejected sufficiency claims:
-
-- `rejected`: disabling Chain, JointConstraints, or swapping Chain bytes alone
-  fixes a proven material-index crash;
-- `rejected`: restoring the first missing material proves the caller's complete
-  lookup matrix is satisfied;
-- `rejected`: adding every queried name to MDF is structurally complete when a
-  later consumer uses the returned index against Mesh-side state;
-- `rejected`: disappearance of the crash promotes the candidate even when the
-  body renders with a blocking fallback material;
-- `rejected`: a body-wide checkerboard necessarily means the custom TEX files
-  are absent when an independent head route using them renders correctly;
-- `rejected`: a passing early encounter confirms every later consumer for the
-  same character;
-- `rejected`: mutation/variant naming identifies the active crash route without
-  time-correlated path hits;
-- `rejected`: a compatibility-material set derived for one updater is a
-  universal per-character set.
-
-## Invisible Character, Tiny Placeholder, Or Native Fallback
-
-Separate deployment from resource binding before touching geometry:
-
-1. Confirm the exact candidate archive and inspect the Mod Manager's actual
-   deployed-file records. An enabled entry with zero copied files is a
-   deployment incident, not evidence that the packaged Mesh or PFB failed.
-2. Hash the intended target paths in the live tree when runtime inspection is
-   authorized. Record missing, same, and conflicting files.
-3. Resolve the current consumer. Some special slots intentionally use tiny
-   suppressors; a small cube/triangle can mean the wrong scoped consumer was
-   replaced or the primary body dependency never bound.
-4. Parse the current PFB resource table and every relevant RSZ component field.
-   A custom path in the table is insufficient if `via.render.Mesh`,
-   `via.render.ComputeSkinning`, `via.motion.Chain`, or a related instance still
-   names the native or placeholder path.
-5. Patch both required binding layers from the locked current input, assert
-   expected occurrence counts, parse to EOF, and require table/component path
-   equality plus complete package closure.
-6. Rebuild every consumer route twice and compare an isolated repeat tree.
-
-Do not infer a scale defect from invisibility until path hits prove that the
-custom Mesh was requested. Do not infer a binary/PFB rejection from a native
-character screenshot until candidate files are proven deployed. The Nyako/Ada
-case contains three separate negative examples: R2 table/component divergence
-left body, face, and hair invisible while independent prop geometry remained
-visible; R1's earlier tiny cube occurred under a route/FBXSKEL mismatch and is
-not specific evidence of PFB-layer divergence; a later native-Ada screenshot
-came from a zero-file Fluffy installation. See
-[`ADA_KARIN_NYAKO.md`](cases/ADA_KARIN_NYAKO.md).
-
-## Whole-Character Explosion And Long Triangles
-
-First verify the exact installed candidate, runtime route, Mesh/FBXSKEL pair,
-and resource versions. Then audit bind-space semantics before tuning weights or
-physics:
-
-1. Re-import the final Mesh and FBXSKEL and compare names, serialized order,
-   parents, local/world rest matrices, auxiliary tables, segment scaling, and
-   export mode.
-2. Prove each packed positive palette index is below `remapCount` and resolves
-   through the serialized remap list to the intended Mesh bone.
-3. For every positive influence on every vertex, measure the absolute distance
-   from the vertex to its bind pivot. Do not stop at the dominant influence.
-4. Compare bone local/world translations, neutral target-space bounds, critical
-   feature-to-anchor distances, and absolute Mesh/FBXSKEL rest residuals.
-5. Pose representative bones and cap absolute vertex displacement and posed
-   bounds. Internal edge ratios cannot detect a rigid patch orbiting a remote
-   pivot.
-6. Report expected versus actual comparisons and missing-name sets. Empty
-   intersections fail; they never imply zero error.
-7. Classify weighted bones as shared-FBXSKEL or proven Mesh-local physical
-   branches. If several slots share one FBXSKEL, require the declared shared set
-   of post-export rest matrices to close across those slots.
-8. Run a known-incompatible negative control and require the validator to reject
-   it.
-
-The Merchant R2 case disproved three shortcuts: adding the reference FBXSKEL
-alone, checking normalized weights/valid indices/inverse pairs alone, and using
-edge ratios alone. Its generated geometry and pivots were each internally
-finite but occupied incompatible absolute spaces. See
-[`MERCHANT_R2_MESH_BIND_SPACE_FORENSICS.md`](../../SOURCE_REFERENCES.md#local-only)
-and the
-[`Merchant case`](cases/MERCHANT_KARIN_CLOTH04.md).
-
-## Atlas Loads But Uses Wrong Islands
-
-When the correct Atlas image is visibly present but facial, hair, skin, and
-clothing features appear on unrelated regions, separate texture identity from
-UV-stream identity:
-
-1. Identify the UV set intended by each locked source material.
-2. Record every authoring UV layer name, positional index, and active/render
-   marker.
-3. Prove how the pinned exporter maps layer positions into serialized runtime
-   UV streams.
-4. Re-import the final Mesh and compare the stream sampled by the runtime
-   material against source UVs per loop/corner.
-5. Build a candidate that changes only UV stream assignment/order and assert
-   topology, materials, coordinates, normals, weights, bones, and matrices are
-   unchanged.
-6. Require the fixed runtime stream to equal the previously serialized intended
-   stream exactly when topology permits that comparison.
-
-Do not accept a Mesh round-trip that only compares the generated file to a
-re-export of itself. That can be perfectly stable around the wrong mapping. In
-the Wasakura/Luis rejection, Blender's active `UV_Atlas` marker did not override
-the exporter's positional rule; layer zero became runtime UV1. See
-[`LUIS_KARIN_WASAKURA.md`](cases/LUIS_KARIN_WASAKURA.md).
-
-## Twisted Limbs And Perpendicular Sleeves
-
-First separate the core animation limb from attached deform/physics branches.
-Severe bilateral reverse bending usually points to the upper-arm/forearm/hand
-rest contract, while a sleeve rotated across an otherwise correct arm points to
-an attachment-segment frame.
-
-1. Compare source and target upper-arm, forearm, and hand heads/tails, roll, and
-   full rest matrices. Verify that the selected donor really owns the target
-   animation contract.
-2. Re-import the final Mesh and prove core bone names, parents, directions, and
-   FBXSKEL closure before changing weights.
-3. Inventory every positive sleeve influence and physical root. A single
-   connected sleeve can contain both upper-arm and forearm semantic regions.
-4. Build one rest-frame transform per declared limb segment. Require each
-   physical rest record and static weight transfer in that segment to serialize
-   the same matrix and parent to the matching donor anchor.
-5. Preserve normalized cross-segment weights at the elbow instead of making the
-   entire connected component rigid.
-6. Measure the cuff plane against the target forearm and test a representative
-   bent-elbow pose for gaps, inversion, and discontinuity.
-7. Only after the static/rest result is correct should Chain topology or solver
-   parameters enter the diagnosis.
-
-The Ashley case established focused cuff-frame checks. The Nyako/Ada case adds
-the negative example where upper-arm and forearm semantics were mixed across a
-connected sleeve, producing an approximately perpendicular result. Exact source
-roots, transfer counts, matrices, and angular thresholds are `case-derived`.
-
-## Runtime Translation, Small Pivots, And Rigid Shells
-
-When a proportion defect appears only in motion, compare target-native animation
-translations with both the original and modified target rest intervals. Moving a
-target core skeleton to shorter source landmarks can make the static body look
-right while native translation curves re-extend it at runtime. Freeze Chain and
-materials during this test. Decide explicitly whether target animation rest or
-source anatomical rest is authoritative instead of alternating between the two.
-
-For a short joint that fails only in a specific action:
-
-1. isolate the exact action and candidate;
-2. enumerate every positively weighted vertex and mapped joint;
-3. compare source geometry pivots with final animation pivots per joint;
-4. preserve the target rest skeleton when it is the animation authority;
-5. if selected, prefit only the bounded joint-weighted geometry through a
-   deterministic rest transform;
-6. retest neutral continuity and the exposing action.
-
-For a hard shoe, cuff, plate, or strap, first decide whether it is authored as a
-rigid shell. Do not force its source segments through unrelated target pivots
-merely to retain nominal articulation. A coherent rigid bind with an explicit
-loss-of-motion limitation is safer than a many-to-one articulated collapse.
-Shape-state baking, rigid-shell binding, body fit, and world contact remain four
-separate gates.
-
-The Leon/Karin Umbrella sequence is the matched negative/accepted case for all
-three patterns. See
-[`LEON_KARIN_UMBRELLA.md`](cases/LEON_KARIN_UMBRELLA.md).
-
-## Static Geometry Versus Rendering
-
-For an overlap report, calculate and render:
-
-1. source relationship;
-2. authoring relationship;
-3. exported Mesh relationship;
-4. transparent material order.
-
-Interpretation:
-
-- Source correct, authoring wrong: retarget, shape-state, or attachment-anchor
-  problem.
-- Authoring correct, exported wrong: serialization/export problem.
-- Source/authoring/export correct, runtime wrong: animation, route, visibility,
-  or render/runtime problem.
-- Geometry intersects in authoring: draw-order changes cannot be the full fix.
-
-The Luis water gun failed because the gun and raincoat were independently
-mapped through different torso frames. The visor failed because a saved shape
-key was discarded. Both initially resembled rendering problems.
-
-## Shape-Key Loss
-
-Diagnostic pattern:
-
-- source screenshot differs from built static geometry;
-- exported Mesh exactly matches authoring, so export is not the cause;
-- authoring exactly matches source Basis;
-- source file saves a non-zero shape-key value.
-
-Correct response:
-
-1. Enumerate every retained object and verify every saved value in every supplied
-   source representation; do not scope the audit only to the currently reported
-   footwear, face, or hair object.
-2. Bake only the intended key/value before deletion.
-3. Compare the baked geometry directly with the evaluated source state.
-4. Report affected vertex count and max error.
-5. Keep rigid translation as a rejected alternative when it changes unrelated
-   regions or leaves a large residual.
-
-Keep the immediately preceding empty-bake or Basis-only candidate as a negative
-control. The Leon/Karin Umbrella project repaired footwear keys first but later
-found two independently nonzero hair keys, demonstrating that object-local audit
-success is not source-wide coverage.
-
-## High Heels And Ground Contact
-
-Use two independent acceptance gates:
-
-1. **Foot-to-shoe fit:** evaluate the intended saved high-heel state and compare
-   skin to the source outer sole. Preserve the authored gap; it need not be zero.
-2. **Shoe-to-world contact:** compare the outer sole to the target runtime floor
-   in relevant animation/IK states. An offline preview without that world plane
-   cannot pass this gate.
-
-The contact plane must come from independent target/native/runtime evidence. A
-preview floor defined as `candidate_min_z - epsilon` will follow the defect and
-is suitable only for presentation, never for a contact or clearance gate.
-The minimum vertex of a native target Mesh is also only geometry evidence; it
-does not automatically equal the runtime scene plane. Chrome Merchant R1
-matched the native minimum but still received task-local penetration feedback.
-
-For a flat shoe, do not use a scalar `Foot -> Toe` bone angle as the sole
-orientation target. Bone direction and contact-plane normal encode different
-things. Do not accept one minimum-Z point either: a toe can touch the floor
-while the heel remains visibly raised.
-
-Instead:
-
-1. fit the source shoe's intended low-contact surface and record coverage and
-   plane-fit residual;
-2. project source foot-forward into that plane to complete the source frame;
-3. build the target frame from an independently justified floor normal and the
-   donor's horizontal foot-forward direction;
-4. apply one transform per side to the complete static/physical foot package;
-5. recalibrate ground placement after the rotation;
-6. reopen the exported authoring/binary result and measure sole tilt,
-   front-to-back height delta, plane RMS/thickness, and each side's floor
-   residual.
-
-Nyako/Ada R8 is the rejected example: a scalar bone-angle target tilted an
-originally flat sole and still passed a lowest-point gate. R9 replaced it with
-a sole-plane frame and received scoped user acceptance. The numeric angles,
-offsets, face counts, and thresholds from that case are not reusable constants.
-
-Then choose a correction according to the failed gate:
-
-- Bake the intended high-heel foot shape first.
-- Audit the shoe sole and skin independently.
-- Avoid weight-proportional translation when it folds triangles.
-- Avoid affine shoe compression when preserving shoe art is required.
-- Consider a rigid shoe/accessory translation plus a smooth body-only lower-leg
-  displacement that reaches zero at the knee.
-- When the complete authored assembly is locally correct and evidence instead
-  indicates one common world-placement error, consider a rigid translation of
-  every participating Mesh and its rest skeleton. Do not move vertices without
-  their pivots.
-- Keep animation/rest bones fixed when the goal is geometry-only compensation,
-  then test pose deformation and IK in user runtime validation.
-
-Acceptance needs triangle-flip, near-zero-area, edge-ratio, area-ratio,
-normal-dot, shoe-rigidity, knee/upper-body invariance, and matched-floor checks.
-The Merchant R4 candidate passed foot-to-shoe fit but was runtime-rejected for
-outer-sole floor clipping. Therefore saved-shape baking is not sufficient proof
-of world contact.
-
-## Chain Fault Tree
-
-For stiff, unstable, or upturned dynamics:
-
-1. Does the runtime route request the intended Chain?
-2. Does the final Mesh contain every node/terminal/collider and parent?
-3. Is there a weighted attachment anchor that should remain fixed outside the
-   simulated path, and does the source spring actually begin at its child?
-4. Is the visible deform root actually simulated, or has it become terminal?
-5. Is the endpoint a weighted deform segment or a zero-weight terminal for this
-   specific branch?
-6. Did source optimization remove `_end`/dummy bones?
-7. Are groups overlapping or driving a bone more than once?
-8. Does the final path preserve enough ordered unique positive targets for the
-   source's visible deform intervals?
-9. Does each rebuilt frame axis align with the final successor/rest direction?
-10. Do source collider centers map through the final rig transform, remain
-   scale-plausible, and reconstruct from serialized local offsets back to the
-   intended world positions?
-11. Does the static source rest pose already point the correct way after all
-    saved shape state is evaluated?
-12. Only then compare solver type, angle limits, spring/damping, gravity, wind,
-   and collision.
-
-For hair that flies continuously upward or ears that fold into the head after a
-rest-rig rebuild, compare inherited frame quaternions to the final successor
-directions before touching parameters. For an upward kink confined to the first
-segment, inspect fixed-anchor versus dynamic-root role. For stepped curvature,
-inspect many-to-one bone collapse. These are distinct failure layers even when
-all three are described as bad physics.
-
-For a tail that moves only after locomotion, fails to return to a natural rest,
-or tangles after a few lateral steps, explicitly verify the complete path ends
-in a real zero-weight terminal helper, no node is driven by overlapping groups,
-and the selected solver profile includes a stable rest-return/damping contract.
-Do not tune against an incomplete path.
-
-For a one-sided chest or other mirrored twitch, audit both source branches and
-all route groups before changing only the visible side. A symmetric static
-policy can be a coherent safety candidate when that motion is nonessential, but
-it must retain the required Mesh bones, remove every affected Chain driver on
-both sides, preserve unrelated groups, declare the lost motion, and receive
-runtime evidence. The Nyako/Ada project used this policy for its chest branches;
-the group numbers and settings are `case-derived`.
-
-If a proper terminal cannot be added safely, removing the invalid group and
-retaining the correct static source rest pose is a defensible fallback. It loses
-secondary motion but avoids simulating the wrong node. Record that limitation.
-
-For a rigid accessory that is correct in source, authoring, and exported rest
-pose but moves incorrectly only at runtime:
-
-1. Prove the static root parent and local hierarchy are correct.
-2. Record the visual symptom separately from source-branch identity. Camera
-   orientation and deformation can make `left`/`right` or cross-body migration
-   ambiguous.
-3. Enumerate every final Chain path containing any branch node. Do not search
-   only for paths that start at the original root; overlap segmentation may
-   have trimmed it.
-4. Build a complete matched candidate that removes only those groups while
-   retaining geometry, weights, bones, and FBXSKEL.
-5. Assert exact changed paths and exact unchanged hashes against the accepted
-   baseline.
-6. Re-import, semantic-diff, build twice, package twice, and request a focused
-   exact-package runtime retest.
-
-The DR03 Merchant R3 backpack had correct offline placement and a correct
-generated root parent, but seven body/Figure groups drove the branch upward at
-runtime. R4 removed only the two body-route Chain resources' backpack groups,
-kept 21 other runtime resources byte-identical, and received user acceptance.
-This supports the method, not its project-specific anchor or group numbers. See
-[`MERCHANT_KARIN_DR03.md`](cases/MERCHANT_KARIN_DR03.md).
-
-The Wasakura/Luis skirt sequence adds a mirrored-branch warning. Suppressing one
-side normalized that side but exposed the same failure class on the opposite
-still-dynamic side. The accepted next candidate suppressed both side panels
-while retaining center/back physics. A unilateral fallback can therefore be a
-diagnostic result rather than the final product decision. See
-[`LUIS_KARIN_WASAKURA.md`](cases/LUIS_KARIN_WASAKURA.md).
-
-## Release Orchestrator Stops After A Successful Tool
-
-When an outer PowerShell release script invokes a child `.ps1` wrapper, a bare
-`exit $LASTEXITCODE` in the child can terminate the outer script before staging,
-contract generation, packaging, or verification. The tool may have succeeded,
-so logs misleadingly end on a successful Blender message.
-
-For wrappers intended for both direct and nested use:
-
-1. run the native executable;
-2. capture/check its exit code immediately;
-3. throw on non-zero;
-4. return normally on success;
-5. let the outer orchestrator own phase sequencing and its final exit status.
-
-Parse/compile the wrapper and outer script before the heavy phase. Keep an
-operation-appropriate process guard in the canonical release entry point, and
-validate the final machine report so console completion cannot substitute for
-downstream evidence. A workspace-only build and a deployment transaction do not
-have the same process preconditions; see `VALIDATION_AND_RELEASE.md`.
-
-## Transparency Fault Tree
-
-1. Close every final triangle from source object/material through texture page
-   and runtime render class; reject role-level page guesses.
-2. Inspect all source representations for richer alpha or UV semantics.
-3. If restoring a local UV island from a sibling container, require a unique
-   one-to-one match for all target triangle corners, write per loop, and prove
-   non-target UVs unchanged.
-4. Parse final Mesh material index and MDF material array.
-5. Decode ALBD/NRMR/ATOC and inspect the actual controlling opacity channel.
-6. Determine cutout versus continuous-blend intent per surface.
-7. Split the continuous region into an exclusive submesh/material if needed.
-8. Set the correct transparent master material and disable alpha test where
-   appropriate.
-9. Neutralize unrelated effects inherited from a transparent donor layout.
-10. Apply a documented opacity transformation only to the intended surface.
-11. Verify material/submesh draw order for overlapping transparent pieces.
-12. Recheck source/authoring/final geometry clearance independently.
-
-Do not apply one opacity floor to every material sharing an atlas. The Luis
-raincoat and visor needed separate surfaces and separate case-specific floors.
-
-## Constant-White Surface Fault Tree
-
-1. Bind the observation to a candidate when possible and determine whether the
-   whiteness is invariant under lighting or camera changes.
-2. Reproduce the view with neutral front/rear/side source renders; isolate
-   objects or apply temporary tints until the visible triangles are known.
-3. Parse the source glTF/VRM primitive `material` field. Count valid, missing,
-   and out-of-range bindings instead of trusting imported material-slot names.
-4. Trace base-color factor/texture and emissive factor/texture in the source.
-5. Inspect actual shader-node links. A saved strength/value on a disconnected
-   socket is not an active effect.
-6. Parse the final Mesh material table/submesh indices and MDF master,
-   parameters, and TEX paths; decode the bound TEX channels.
-7. If source intent is absent, create a documented surface-scoped fallback and
-   assert every unrelated material mapping remains unchanged.
-8. Re-import, decode, build twice, and require runtime validation under relevant
-   lighting.
-
-Do not add emission merely because the result is white. The
-[`Chrome Merchant case`](cases/MERCHANT_KARIN_CHROME.md) found one unbound
-primitive, zero source emissive materials, and an inactive unlinked Blend
-emission socket. A dedicated non-emissive PBR override fixed the accepted
-scope.
-
-## Consumer And Costume Fault Tree
-
-When one route is wrong:
-
-- verify its PFB dependencies and logs;
-- for late transitions, correlate the dump timestamp with the immediate
-  PFB/Mesh/MDF accessed and loose-hit window before assigning route ownership;
-- compare path/hash aliases with the accepted default artifact;
-- include Mesh, MDF, Chain, and control resources separately;
-- derive gameplay material/property queries per consumer and close every
-  existing/requested MDF alias rather than copying the default route's set;
-- preserve special placeholders instead of replacing them with body geometry;
-- do not add current-missing aliases without a requesting consumer;
-- test each route/costume after a cold start.
-
-Default-route visual success says nothing about alternate consumers that were
-never requested during that test.
-
-## Runtime Tree Drift
-
-Use a four-way comparison:
+每个候选都是完整的目录树，只声明一处差异。这比反复重建整包得到的信息多。
+
+**正确读加载器计数。** 在当时观察到的 LooseFileLoader 行为里，`Files encountered` 对每个非空资源请求都加一，
+而且发生在缓存处理之前。数字一直涨，说明资源在被反复构建 / 请求，不是磁盘上的文件数。这是 `case-derived`，
+绑定在当时的加载器版本上；加载器更新后要重新看源码或日志确认。
+
+**单独都不够的改动。** Ashley 的实机候选证明，下面每一项单独做都没能解决加载卡住：
+
+- 补上推断出来的 JCNS 兼容骨；
+- 修正可见性组 / 子网格压缩；
+- 关掉一个 GPU Cloth 的布尔开关；
+- 删掉重复的散装 streaming TEX。
+
+其中几项本身仍是正确的结构修正，被否定的只是「单独做就够」。
+
+## 实例化崩溃、棋盘格与后期路线复发
+
+把一次可复现的原生崩溃，和去掉崩溃后的画面，当成先后两道关口，而不是一个通过 / 不通过。
+
+1. 重启游戏或动 Mod Manager 之前，先锁定确切的候选包、安装树的身份（能拿到时）、崩溃 dump、accessed / loose 日志
+   和时间戳。早于本次会话的旧 dump 不能当新症状的证据。
+2. 确认请求的是哪条身体 / 头 / 变体路线。头部单独正常，只证明那条路线和部分共享贴图命名空间能加载，
+   不证明身体的 Mesh / MDF 合同。
+3. 把故障绑定到当前的可执行文件：记下 RIP、无效的有效地址、索引寄存器、查找用的名字 / 属性哈希、
+   紧邻调用方的返回地址。哈希从可执行文件里的字符串、当前 schema 和解析过的原生 / 参考资源里反解，不要凭记忆。
+4. 候选仍停在同一条指令上，但推进到了下一个调用位置或下一个材质哈希：这是正面证据，说明前一处查找修复生效了。
+   候选仍是 `runtime-rejected`，这也不证明整个查找集合已经闭合。
+5. 调用方的控制流证明查找集合是固定的之后，把完整的名字 / 属性集合列出来，对比当前原生资源、成功的参考 mod、
+   目标 PFB / RSZ 参数、候选 MDF、候选 Mesh。集合已经证明之后，一次补齐整个集合的候选比继续一次补一个名字信息量大。
+6. 不要停在「不崩了」。追踪返回的索引被缓存在哪里、之后怎么用。如果材质索引后来被拿去访问 Mesh 侧或渲染器侧的数组，
+   就要在整个 Mesh / MDF 绑定图上验证索引一致。
+7. 被查询的兼容材质没有可见的源几何时，用读取方证明过、能挺过序列化的最小隐藏支撑子网格。要求：三角形不退化、
+   顶点布局和权重合法、可见子网格的语义不变、骨架 / remap / 包围盒不变。
+8. 崩溃消失后的画面修正，要基于那个确切的不崩溃父版本来做：断言只改了声明的那一个资源、其余逐字节一致，
+   然后在同一个检查点同时复测稳定性和渲染。
+9. 同一角色只在后面某次切换时失败，就重新归属读取方。看崩溃前一刻的 PFB / Mesh / MDF 命中，不要按章节、boss 形态、
+   Figure / 画廊或变体的命名来认定。先前通过的路线只是对照，不证明后面的场景用的也是它。
+10. 从当前原生记录和调用方 / 组件证据，为新观察到的读取方推导完整的材质 / 属性查询集合。不能只因为有一个名字重合，
+    就沿用前一条路线的固定集合。
+11. 补齐该读取方所有已有 / 被请求的 MDF 别名，以及配套的 Mesh 侧槽位，然后在同一个后期切换点复测。
+    崩溃是否消失、第一次渲染的状态、特殊部件是否可见、之后能否进入下一场景，分开记录。
+
+常见的症状推进只能这样窄地理解：
 
 ```text
-master candidate contract
-candidate files on disk
-transaction state source
-actual game tree
+缺材质查找 → 无效的哨兵索引 → 原生崩溃
+只在 MDF 侧补齐查找 → 角色能实例化 → 后面暴露 Mesh / 材质数组不匹配
+Mesh / MDF 支撑都补齐 → 候选可以进入同一个稳定性 + 渲染复测
+后期切换 → 重新归属读取方 → 推导该路线自己的查询 / 别名闭包
 ```
 
-Classify target paths as `missing`, `same`, or `conflicting`. A candidate subset
-can be exact while the complete tree fails because another Mod added unrelated
-files. That is non-candidate base drift, not proof that the candidate is corrupt.
+这个顺序是 `case-derived`，不是通用的 RE Engine 状态机。[Krauser 案例](cases/KRAUSER_KARIN_SSF.md)在当前 build 的
+一个身体更新器上证实了它，之后又发现第 11 章主线（Campaign）通过并不覆盖第 14 章的 Figure / event 读取方。
+材质索引的通用合同见 [技术合同](TECHNICAL_CONTRACTS.md) §4.1。
 
-Never delete unexpected files merely to make a count match. Preserve external
-changes and refresh the baseline when the tree becomes stable.
+下面这些说法都是 `rejected`：
+
+- 只关 Chain、关 JointConstraints 或换 Chain 字节，就能修好已证明的材质索引崩溃；
+- 补回第一个缺的材质，就证明调用方的整个查找集合满足了；
+- 后面的读取方拿返回的索引访问 Mesh 侧状态时，把所有被查询的名字加进 MDF 就算结构完整；
+- 崩溃消失就能晋级，哪怕身体用的是阻塞性的回退材质；
+- 身体整片棋盘格一定说明自定义 TEX 缺失（用同一批 TEX 的独立头部路线明明渲染正常）；
+- 前面的战斗通过，就证实了同一角色后面所有的读取方；
+- 没有时间对齐的路径命中，单凭变异 / 变体命名就能认定崩溃时的路线；
+- 为一个更新器推导出的兼容材质集合，是每个角色通用的集合。
+
+### 某条路线或服装不对
+
+- 查它的 PFB 依赖和日志；后期切换先按上面第 9 步对齐 dump 时间戳和命中窗口，再归属路线。
+- 路径 / 哈希别名与已验收的默认产物对比。
+- Mesh、MDF、Chain、控制资源分开算。
+- 每个读取方各自推导实战用的材质 / 属性查询，补齐它所有已有 / 被请求的 MDF 别名，不要照搬默认路线的集合。
+- 特殊占位件保留，不要用身体几何替换。
+- 没有读取方请求的、当前缺失的别名不要加。
+- 每条路线 / 每套服装都在冷启动后测。
+
+默认路线画面正常，对测试中从未被请求的替代读取方什么也说明不了。
+
+## 角色不可见、小占位物或显示原生角色
+
+先把部署和资源绑定分开，再碰几何：
+
+1. 确认确切的候选包，查看 Mod Manager 实际部署的文件记录。条目已启用但复制了零个文件，是部署事故，
+   不是包里 Mesh 或 PFB 失败的证据。
+2. 获准做运行时检查时，对游戏目录里的目标路径算哈希，记下缺失、相同、冲突三类。
+3. 弄清当前的读取方。有些特殊槽位本来就用很小的抑制件；出现一个小方块 / 小三角，可能是替换错了特定槽位的读取方，
+   也可能是主身体依赖根本没绑定。
+4. 解析当前 PFB 的资源表和每个相关的 RSZ 组件字段。资源表里有自定义路径还不够：`via.render.Mesh`、
+   `via.render.ComputeSkinning`、`via.motion.Chain` 或相关实例里如果仍写着原生或占位路径，就不会生效。
+5. 从锁定的当前输入同时修补这两层绑定，断言预期的出现次数，解析到 EOF，要求资源表与组件路径一致、整包闭合。
+6. 每条读取路线都构建两次，并和隔离环境下重复构建的目录树比对。
+
+路径命中证明自定义 Mesh 确实被请求之前，不要从「看不见」推断缩放有问题；候选文件证明已部署之前，
+不要从一张原生角色截图推断二进制或 PFB 被拒。[Nyako / Ada 案例](cases/ADA_KARIN_NYAKO.md)有三个不同的反例：
+R2 资源表和组件字段不一致，身体、脸、头发不可见，独立的道具几何却可见；更早的 R1 小方块出现在路线 / FBXSKEL
+不匹配的情况下，不能当作 PFB 两层不一致的专门证据；后来一张原生 Ada 截图来自一次零文件的 Fluffy 安装。
+
+## 整个角色炸成长三角
+
+先确认确切安装的候选、运行时路线、Mesh / FBXSKEL 配对和资源版本，然后在调权重或物理之前审 bind 空间语义：
+
+1. 重新导入最终的 Mesh 和 FBXSKEL，比较骨名、序列化顺序、父子、local / world rest 矩阵、辅助表、segment scaling
+   和导出模式。
+2. 证明每个打包的正权重调色板索引都小于 `remapCount`，并通过序列化的 remap 表解析到预期的 Mesh 骨。
+3. 对每个顶点的每个正权重影响，量顶点到它 bind 轴心的绝对距离。不要只看主导影响。
+4. 比较骨的 local / world 平移、目标空间的中性包围盒、关键特征到锚点的距离，以及 Mesh 与 FBXSKEL rest 的绝对残差。
+5. 给代表性的骨摆姿态，限制顶点的绝对位移和摆姿后的包围盒。内部边长比检测不出一整块刚性面片绕着远处的轴心转。
+6. 报告预期对实际的比较和缺失名字集合。交集为空就是失败，不能当成误差为零。
+7. 把有权重的骨分为共享 FBXSKEL 的骨和已证明的 Mesh 本地物理分支。几个槽位共用一个 FBXSKEL 时，
+   要求声明的共享骨集合在这些槽位上导出后的 rest 矩阵一致。
+8. 用一个已知不兼容的反例跑一遍，要求校验器拒绝它。
+
+[Merchant Cloth04 案例](cases/MERCHANT_KARIN_CLOTH04.md)的 R2 推翻了三条捷径：只加参考 FBXSKEL；只检查权重归一化、
+索引合法、逆矩阵配对；只看边长比。它生成的几何和轴心各自内部都是有限的，却处在互不兼容的绝对空间里。
+
+## 图集加载了，但用错了岛
+
+图集图片明显已经加载，但脸、头发、皮肤、衣服的图案出现在不相关的区域时，把贴图身份和 UV 流身份分开查：
+
+1. 确定每个锁定的源材质要用哪套 UV。
+2. 记下制作文件里每个 UV 层的名字、位置索引和 active / render 标记。
+3. 证明锁定版本的导出器怎样把层的位置映射到序列化的运行时 UV 流。
+4. 重新导入最终 Mesh，逐 loop / 角比较运行时材质采样的那条流和源 UV。
+5. 构建一个只改 UV 流分配 / 顺序的候选，断言拓扑、材质、坐标、法线、权重、骨、矩阵都不变。
+6. 拓扑允许比较时，要求修正后的运行时流与先前序列化的目标流完全相等。
+
+只拿生成文件和它自己的重导出比对的 Mesh 往返测试不算数：它可以在错误的映射上完全稳定。
+[Wasakura / Luis](cases/LUIS_KARIN_WASAKURA.md) 被拒的那一版里，Blender 的 active `UV_Atlas` 标记没有改变导出器
+按位置取层的规则，第 0 层成了运行时 UV1。
+
+## 四肢扭曲与袖子垂直
+
+先把核心动画肢体和挂在上面的变形 / 物理分支分开。两侧前臂都严重反折，通常是上臂 / 前臂 / 手的 rest 约定有问题；
+手臂本身正常而袖子横过去，通常是附件段的坐标系问题。
+
+1. 比较源与目标的上臂、前臂、手的头尾、roll 和完整 rest 矩阵。核实选的参考角色确实拥有目标动画所用的那套约定。
+2. 改权重之前，重新导入最终 Mesh，证明核心骨的名字、父子、方向和 FBXSKEL 闭包。
+3. 列出袖子的每个正权重影响和物理根。一整条相连的袖子可能同时包含上臂和前臂两个语义区域。
+4. 每个声明的肢体段建一个 rest 坐标系变换。要求该段内每条物理 rest 记录和静态权重转移序列化出同一个矩阵，
+   并以对应的参考锚点为父。
+5. 肘部保留归一化的跨段权重，不要把整个相连部件变成刚体。
+6. 量袖口平面相对目标前臂的朝向，用一个有代表性的屈肘姿势检查缝隙、翻转和断裂。
+7. 静态 / rest 结果正确之后，Chain 拓扑或求解器参数才进入诊断。
+
+Ashley 案例建立了袖口坐标系的专项检查；Nyako / Ada 案例补了一个反例：一条相连的袖子里上臂和前臂的语义混在一起，
+结果大致与前臂垂直。具体的源根骨、转移数量、矩阵和角度阈值都是 `case-derived`。
+
+## 动作中的平移、小关节轴心与刚性壳
+
+**比例问题只在运动时出现。** 把目标原生动画的平移，和目标原始的、修改后的 rest 骨段都比一下。把目标核心骨架挪到
+源模型更短的地标上，静态身体看起来对了，原生平移曲线却在运行时又把它拉长。做这项测试时冻结 Chain 和材质。
+明确选定以目标动画的 rest 还是以源的解剖 rest 为准，不要在两者之间来回切换。
+
+**只在某个动作里出问题的短关节：**
+
+1. 锁定确切的动作和候选；
+2. 列出每个有正权重的顶点和它映射到的关节；
+3. 逐关节比较源几何的轴心和最终动画的轴心；
+4. 目标 rest 骨架是动画依据时，保留它；
+5. 如果决定修，只对受限的、按该关节加权的几何，用确定性的 rest 变换做预拟合；
+6. 复测中性姿态的连续性和暴露问题的那个动作。
+
+**硬质的鞋、袖口、护板或带子。** 先判断它在源里是不是按刚性壳制作的。不要为了名义上的关节运动，
+把它的源分段硬塞进不相关的目标轴心。一个一致的刚性绑定（明确写出失去的运动）比多对一的关节合并更安全。
+形态状态烘焙、刚性壳绑定、身体贴合、世界接触是四道互相独立的闸门。
+
+[Leon / Karin Umbrella](cases/LEON_KARIN_UMBRELLA.md) 的版本序列对这三种情况都有配对的反例和被接受的结果。
+
+## 静态几何还是渲染
+
+遇到重叠的报告，分别计算并渲染：源里的关系、制作文件里的关系、导出 Mesh 里的关系、透明材质的顺序。判读：
+
+- 源对、制作文件错：重定向、形态状态或附件锚点的问题。
+- 制作文件对、导出错：序列化 / 导出的问题。
+- 源、制作文件、导出都对，运行时错：动画、路线、可见性或渲染 / 运行时的问题。
+- 制作文件里几何就相交：改绘制顺序不可能完全修好。
+
+[Luis（Riptide）](cases/LUIS_KARIN_RIPTIDE.md) 的水枪失败，是因为枪和雨衣分别通过不同的躯干坐标系映射；
+遮阳帽檐失败，是因为一个保存的形态键被丢掉了。两者一开始都像渲染问题。
+
+## 形态键丢失
+
+诊断特征：源截图和构建出的静态几何不一样；导出的 Mesh 和制作文件完全一致（所以不是导出的问题）；
+制作文件和源的 Basis 完全一致；源文件里保存着一个非零的形态键值。
+
+处理：
+
+1. 列出每个保留的对象，核对每份源表示里每个保存的值。不要只审当前被报告的鞋、脸或头发对象。
+2. 删除前只烘焙想要的那个键 / 值。
+3. 把烘焙后的几何直接和源的求值状态比。
+4. 报告受影响的顶点数和最大误差。
+5. 刚体平移会改到不相关的区域或留下大残差时，把它记为被否定的替代方案。
+
+保留紧挨着的前一个空烘焙或只有 Basis 的候选作反例。Leon / Karin Umbrella 先修了鞋的形态键，后来又发现两个独立的
+非零头发键：单个对象的审计通过，不等于整个源都覆盖到了。
+
+## 高跟鞋与地面接触
+
+两道独立的验收闸门：
+
+1. **脚和鞋的贴合**：求值想要的高跟保存状态，把皮肤和源的外鞋底比。保留源本来的间隙，不一定要为零。
+2. **鞋和世界的接触**：在相关的动画 / IK 状态下，把外鞋底和目标运行时的地面比。没有这个世界平面的离线预览，
+   过不了这道闸门。
+
+接触平面必须来自独立的目标 / 原生 / 运行时证据。定义成 `candidate_min_z - epsilon` 的预览地面会跟着缺陷走，
+只能用来展示，不能做接触或间隙闸门。原生目标 Mesh 的最低顶点也只是几何证据，不自动等于运行时的场景平面：
+[Chrome Merchant](cases/MERCHANT_KARIN_CHROME.md) R1 与原生最低点一致，在这次任务的反馈里仍被报穿地。
+
+**平底鞋**不要用一个 `Foot -> Toe` 骨角度当唯一的朝向目标：骨方向和接触平面法线表达的是不同的东西。
+也不要只看一个最低 Z 点：脚尖可以着地而脚跟明显悬空。改为：
+
+1. 拟合源鞋本来的低接触面，记录覆盖率和平面拟合残差；
+2. 把源的脚前向投影到该平面，补全源坐标系；
+3. 用有独立依据的地面法线和参考角色的水平脚前向建目标坐标系；
+4. 每侧对完整的静态 / 物理脚部包施加一个变换；
+5. 旋转后重新标定地面位置；
+6. 重新打开导出的制作文件 / 二进制，量鞋底倾斜、前后高度差、平面 RMS / 厚度、每侧到地面的残差。
+
+Nyako / Ada R8 是反例：强制骨角度让原本平的鞋底倾斜了，却仍然通过了最低点闸门。R9 改用鞋底平面坐标系，
+经用户实机验收（范围只到平底站姿）。该案的角度、偏移、面数和阈值都不是可复用的常量。
+
+再按失败的那道闸门选修正：
+
+- 先烘焙想要的高跟脚形；
+- 鞋底和皮肤分别审；
+- 按权重比例平移会折叠三角形时不要用；
+- 要保留鞋的造型时，不要对鞋做仿射压缩；
+- 可以考虑鞋 / 配件刚体平移，加一个只作用于身体、到膝盖平滑衰减为零的小腿位移；
+- 整个装配在局部都正确、证据指向一个共同的世界放置误差时，可以考虑对每个参与的 Mesh 和它的 rest 骨架做同一个刚体平移。
+  不要只挪顶点不挪轴心；
+- 目标是只补偿几何时，动画 / rest 骨保持不动，然后在用户实机验收里测姿态形变和 IK。
+
+验收要检查：三角形翻转、近零面积、边长比、面积比、法线点积、鞋的刚性、膝盖与上半身不变、对齐后的地面。
+[Merchant Cloth04](cases/MERCHANT_KARIN_CLOTH04.md) R4 通过了脚和鞋的贴合，却因外鞋底穿地被实机拒绝。
+所以烘焙了保存的形态，不足以证明世界接触。
+
+## Chain 故障树
+
+僵硬、不稳定或上翘时，按顺序问：
+
+1. 运行时路线请求的是不是预期的 Chain？
+2. 最终 Mesh 是否包含每个节点 / 末端 / 碰撞体以及它们的父骨？
+3. 有没有一个应该在模拟路径之外保持固定的带权重挂接锚点？源 spring 是不是真的从它的子骨开始？
+4. 可见的变形根真的在被模拟，还是已经变成了末端？
+5. 这条分支的终点是带权重的变形段，还是零权重的末端？
+6. 源优化时是否删掉了 `_end` / dummy 骨？
+7. 组之间有没有重叠，有没有骨被驱动不止一次？
+8. 最终路径是否保留了足够多有序、不重复的正权重目标，能覆盖源里可见的变形骨段？
+9. 每个重建的坐标轴是否对齐最终的子节点 / rest 方向？
+10. 源碰撞体中心经过最终骨架变换后尺度是否合理，能否从序列化的局部偏移重建回预期的世界位置？
+11. 求值完所有保存的形态状态后，静态源 rest 姿态本身朝向是否正确？
+12. 以上都对，才比较求解器类型、角度限制、弹簧 / 阻尼、重力、风和碰撞。
+
+下面三种情况常被统称为「物理不好」，其实在不同的层：
+
+- 重建 rest 骨架后头发一直往上飞、耳朵折进头里：动参数之前，先比继承的坐标系四元数和最终的子节点方向。
+- 只有第一段上折：查固定锚点和动态根的角色分配。
+- 弯曲一节一节的：查多对一的骨合并。
+
+**尾巴**只随移动摆动、回不到自然静止、横移几步就缠绕：明确核实完整路径以真正的零权重末端辅助骨结束、
+没有节点被重叠的组驱动、所选的求解器设置有稳定的回位 / 阻尼。不要对着不完整的路径调参。
+
+**单侧胸部或其他镜像部位抽动**：先审两侧的源分支和所有路线的组，再决定要不要只改看得见的那一侧。
+这部分运动不重要时，对称的静态策略可以是一个一致的安全候选，但它必须保留需要的 Mesh 骨、去掉两侧所有受影响的
+Chain 驱动、保留不相关的组、写明失去的运动，并拿到实机证据。Nyako / Ada 项目对胸部分支用了这个策略；
+组号和设置是 `case-derived`。
+
+**没法安全地加一个合适的末端**时，删掉无效的组、保留正确的静态源 rest 姿态，是站得住的退路：失去二级运动，
+但不会去模拟错误的节点。把这条限制记下来。
+
+### 刚性配件只在运行时动错
+
+源、制作文件、导出的 rest 姿态都正确，只在运行时动得不对（合同见 [技术合同](TECHNICAL_CONTRACTS.md) §5.7）：
+
+1. 证明静态的根父骨和局部层级正确。
+2. 把视觉症状和源分支身份分开记录。相机朝向和形变会让「左 / 右」或跨身体的移动看不清。
+3. 列出最终包含该分支任一节点的每条 Chain 路径。不要只找从原根开始的路径：重叠分段可能已经把根裁掉了。
+4. 构建一个完整的对照候选，只删这些组，保留几何、权重、骨和 FBXSKEL。
+5. 对照已验收的基线，断言改动的路径恰好是这些、其余哈希完全不变。
+6. 重新导入、做语义差分、构建两次、打包两次，再请用户针对这个确切的包做专项实机复测。
+
+[DR03 Merchant](cases/MERCHANT_KARIN_DR03.md) R3 的背包离线位置正确，生成的根父骨也正确，但运行时有七个身体 /
+Figure 组把这个分支往上带。R4 只删了两个身体路线 Chain 资源里的背包组，其余 21 个运行时资源逐字节不变，
+经用户实机验收。这支持的是方法，不是它的锚点或组号。
+
+[Wasakura / Luis](cases/LUIS_KARIN_WASAKURA.md) 的裙子序列补了一个镜像分支的警告：抑制一侧后，那一侧正常了，
+同一类故障却出现在另一侧仍是动态的分支上。被接受的下一个候选抑制了两侧侧片，保留中间 / 后片的物理。
+所以单侧退路可能只是一个诊断结果，不是最终的产品决定。
+
+## 透明故障树
+
+1. 把每个最终三角形从源对象 / 材质一路闭合到贴图页和运行时渲染类；不接受按角色部位猜页面。
+2. 检查所有源表示里有没有更完整的 alpha 或 UV 语义。
+3. 从同源的另一个容器恢复局部 UV 岛时，要求目标三角形的每个角都有唯一的一一对应，逐 loop 写入，
+   并证明非目标 UV 不变。
+4. 解析最终 Mesh 的材质索引和 MDF 材质数组。
+5. 解码 ALBD / NRMR / ATOC，看真正控制不透明度的是哪个通道。
+6. 逐表面判断是镂空还是连续混合。
+7. 需要时把连续透明的区域拆成独占的子网格 / 材质。
+8. 设好正确的透明母材质，在合适的地方关掉 alpha test。
+9. 中和从透明参考布局里继承来的无关效果。
+10. 只对目标表面施加写明的不透明度变换。
+11. 核对重叠透明件的材质 / 子网格绘制顺序。
+12. 独立复查源 / 制作文件 / 最终几何的间隙。
+
+不要给共用一张图集的所有材质设同一个不透明度下限。Luis（Riptide）的雨衣和遮阳帽檐需要各自的表面和各自的下限（本案值）。
+
+## 恒白表面故障树
+
+1. 尽量把观察绑定到某个候选，判断这种白在光照或相机变化下是否不变。
+2. 用中性的前 / 后 / 侧源渲染复现视角；隔离对象或临时染色，直到确定看到的是哪些三角形。
+3. 解析源 glTF / VRM primitive 的 `material` 字段。统计合法、缺失和越界的绑定，不要信导入后的材质槽名。
+4. 在源里追踪基础色的系数 / 贴图和自发光的系数 / 贴图。
+5. 检查实际的 shader 节点连线。没连上的插口上保存的强度 / 值不是生效的效果。
+6. 解析最终 Mesh 的材质表 / 子网格索引，以及 MDF 的母材质、参数、TEX 路径；解码绑定 TEX 的各通道。
+7. 源里没有意图时，建一个写明的、只作用于该表面的回退，并断言其他材质映射都不变。
+8. 重新导入、解码、构建两次，并要求在相关光照下做实机验证。
+
+不要因为结果是白的就加自发光。[Chrome Merchant 案例](cases/MERCHANT_KARIN_CHROME.md)找到了一个未绑定的 primitive、
+源里零个自发光材质、一个没连上的 Blend 自发光插口。一个专用的非自发光 PBR 覆盖修好了验收范围内的问题。
+
+## 发布脚本在工具成功后停住
+
+外层 PowerShell 发布脚本调用子 `.ps1` 包装脚本时，子脚本里一个裸的 `exit $LASTEXITCODE` 会在暂存、合同生成、打包、
+校验之前就结束外层脚本。工具本身可能成功了，所以日志会误导性地停在一条 Blender 成功的消息上。
+
+既要能直接调用、又要能嵌套调用的包装脚本：
+
+1. 运行原生可执行文件；
+2. 立即捕获并检查退出码；
+3. 非零就 throw；
+4. 成功就正常 return；
+5. 阶段顺序和最终退出码由外层编排脚本负责。
+
+重阶段之前先解析 / 编译包装脚本和外层脚本。在正式的发布入口里保留与操作相符的进程守卫，并校验最终的机器报告：
+控制台显示完成，不能代替下游的证据。只在工作区构建和做部署事务，进程前提不一样，见 [验证与发布](VALIDATION_AND_RELEASE.md)。
+
+## 运行时目录漂移
+
+四方比较：
+
+```text
+候选主合同
+磁盘上的候选文件
+事务状态源
+实际的游戏目录树
+```
+
+把目标路径分成 `missing`、`same`、`conflicting` 三类。候选子集可以完全正确，而完整目录树仍然失败，
+因为另一个 mod 加了不相关的文件。那是候选以外的底层漂移，不证明候选损坏。
+
+不要为了让数量对上就删多出来的文件。保留外部改动，等目录树稳定后刷新基线。

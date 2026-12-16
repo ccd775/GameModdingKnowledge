@@ -1,244 +1,180 @@
-# Case Study: Karin Y Replaces Ashley
+# 案例：Karin Y × Ashley（2026-08-04）
 
-> Status: historical/current-project snapshot
-> Project: `RE4/KarinYReplaceAshley`
-> Snapshot date: 2026-08-04
-> Game build: Steam `22377325`
-> Evidence: mixed runtime-confirmed, runtime-load-pass, offline-accepted, and rejected by candidate
-> Reuse class: case-derived; no route, count, hash, or parameter is universal
+游戏 build：Steam `22377325`。项目目录 `RE4/KarinYReplaceAshley`，当前状态以项目里的 `AGENTS.md`、`SOP.md`
+和候选记录为准，本文只整理教训。源模型：Karin Y。
+参考 mod：Satono（一个能运行的 Ashley 替换 mod），它最大的价值是当已知可用的运行时对照、当路径和结构参考，
+不是当前 build 的干净依据。
 
-## Scope And Current State
+替换内容：身体、静态脸和头、材质、替换服装路由、二级运动。这个项目后来成了本工作区做运行时隔离实验的主要场地。
+下文所有路线、数量、哈希和参数都是 `case-derived`，换 build 要重新提取。
 
-This project replaced Ashley with Karin Y, including body, static face/head,
-materials, alternate-costume routing, and secondary motion. It became the main
-runtime-isolation laboratory for the workspace.
+快照时的状态：
 
-At this snapshot:
+- 33 号候选：默认服装的累积外观经用户实机确认（`runtime-confirmed`）。
+- 34：加了替换服装 `cha101` 的路由，替换服装没有做完整的实机回归。
+- 35、36：分别隔离尾巴根和脖子长度两项修正。
+- 37：合并这两项几何修正，`offline-accepted` 并已安装，没有完整的实机确认。
+- 37 的 62 个目标文件后来始终一致，但无关的 Luis 等文件改了整个游戏目录，所以「整个游戏目录符合旧基线」这一项正确地判为不通过。
+- 右长袖只能有限下垂、有部分穿模，用户接受为已知限制，调参就此停止。
 
-- Candidate 33's default-costume cumulative appearance had user confirmation.
-- Candidate 34 added alternate `cha101` routing but did not receive a complete
-  alternate-costume regression.
-- Candidates 35 and 36 isolated tail-root and neck-length corrections.
-- Candidate 37 combined those geometry corrections and was
-  `offline-accepted + installed`, not fully `runtime-confirmed`.
-- Candidate 37's 62 target files later remained exact while unrelated Luis and
-  other files changed the full game tree, so whole-tree acceptance correctly
-  became false.
-- The user accepted limited right-sleeve droop and some penetration as a known
-  limitation; parameter tuning was stopped.
+## 1. 候选轨迹
 
-The authoritative live state is the project
-[`AGENTS.md`](../../../SOURCE_REFERENCES.md#local-only), full
-[`SOP.md`](../../../SOURCE_REFERENCES.md#local-only), and
-[`runtime-isolation-candidates.json`](../../../SOURCE_REFERENCES.md#local-only).
-This page is a lesson summary.
+下表是信息量最大的那些候选。除了标明「累积」的，每个只改一个变量。
 
-## Ashley Consumer Snapshot
+| 候选 | 改动 | 结果 |
+| --- | --- | --- |
+| 04 | 未修改的 Satono 对照 | 进入游戏 |
+| 10 | 加 JCNS 兼容骨 | 单独不足以解决所测症状 |
+| 11 | 可见性分组压缩（见 §3） | 结构上正确，但仍卡加载 |
+| 12 | 关掉一个 GPU Cloth 开关 | 单独不足以解决所测症状 |
+| 13 | Karin 头部渲染 | 进入游戏 |
+| 14 | Karin 身体渲染 | 进入游戏 |
+| 15 | 头部 + 身体渲染 | 进入游戏 |
+| 16 | Karin 头部 Chain | 加载；头发、耳朵、饰品会动 |
+| 17 | 身体 Chain | 加载；袖子行为仍然不对 |
+| 18 | 加袖子重力 | 单独不足 |
+| 22 | 解锁内部角度限制 | 单独不足，静态形状没有变；同时推翻了 18 号时做的离线因果假设 |
+| 24 | 与前臂一致的袖子朝向 | 加载，朝向正确 |
+| 25–28 | 拓扑、根、重力、弹簧的改动 | 都不能完整解决下垂（见 §5） |
+| 29 | 修正后的头、眼、脸颊、饰品 | 用户实机检查通过 |
+| 30 / 31 / 32 | 发夹、腰带（obi）、丝袜，各自隔离 | 被接受 |
+| 33 | 默认服装累积外观 | 被接受；但替换服装路线上仍是原来的 Ashley |
+| 34 | 加替换服装路由 | 实机回归不完整 |
+| 35 / 36 | 尾巴根、脖子长度，各自隔离 | 只做了离线 |
+| 37 | 尾巴根 + 脖子长度累积 | `offline-accepted`，已安装；没有完整实机确认 |
 
-These roles apply to this Ashley build only:
+「单独不足」只说明那一个隔离改动没有完整解决所测的症状，不说明这些字段无关紧要。
 
-| Consumer | Observed project role |
+## 2. Ashley 的资源与读取它的槽位
+
+只适用于这个 build：
+
+| 资源 / 槽位 | 本项目中的作用 |
 | --- | --- |
-| `cha100/00` | Default body plus four MDF variants |
-| `cha100_00.chain` | Default body, sleeve, skirt, tail, and accessory physics |
-| `cha100/10`, `11` | Native face/eye/teeth/faceblend consumers |
-| `cha100/20` | Hair consumer; this static-face project also placed visible head/face/accessories here |
-| `cha100_20.chain` | Hair, ears, and head-accessory physics |
-| `cha100/01` | Independent GPU Cloth/JCNS auxiliary consumer, not a normal body alias |
-| `cha100/02`, `21`, `50`, `92`, `93` | Suppression/special consumers; full-body copies are unsafe |
-| `cha101/00` | Alternate-costume body/MDF consumer |
-| `cha101_00.chain`, `cha101_20.chain` | Alternate-state physics aliases |
-| `cha101/01`, `50` | Reference-placeholder semantics preserved |
+| `cha100/00` | 默认身体，外加四个 MDF 变体 |
+| `cha100_00.chain` | 默认身体、袖子、裙子、尾巴、饰品的物理 |
+| `cha100/10`、`11` | 原生的脸、眼睛、牙齿、faceblend 槽位 |
+| `cha100/20` | 头发槽位；本项目是静态脸，可见的头、脸、饰品也放在这里 |
+| `cha100_20.chain` | 头发、耳朵、头部饰品的物理 |
+| `cha100/01` | 独立的 GPU Cloth / JCNS 辅助槽位，不是普通的身体别名 |
+| `cha100/02`、`21`、`50`、`92`、`93` | 抑制用或特殊槽位，放整套身体副本不安全 |
+| `cha101/00` | 替换服装的身体 / MDF 槽位 |
+| `cha101_00.chain`、`cha101_20.chain` | 替换状态下的物理别名 |
+| `cha101/01`、`50` | 保留参考 mod 的占位语义 |
 
-Candidate 33 looked correct in the default route while an alternate still showed
-the donor. This is direct evidence that a visible default replacement does not
-prove consumer closure.
+33 号候选默认路线外观正确，替换服装却仍是原来的 Ashley。这直接说明：默认替换看着对，不代表所有读取资源的槽位都闭合了。
 
-Sources:
+### 原生、参考与对照
 
-- [`CURRENT_ASHLEY_PFB_RESOURCE_MAP.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-isolation-candidates.json`](../../../SOURCE_REFERENCES.md#local-only)
+- 服装 PFB 的 Mesh 组件用的是内嵌骨架数据，`SharedSkeleton=false`。
+- 一个通用的身体 PFB 另外读取一个空骨架（dummy skeleton）。
+- 只因为参考 mod 里带着一个一模一样的文件，就加一个没人用的骨架别名，算不上有效修复。
+- `cha100_01*` PFB 牵涉 GPUC、GPUClothCharacterPart 和 JCNS 组件，一个启用开关代表不了整张依赖图。
+- 37 号候选保留了 4 个默认槽位的 Satono 旧 PFB 二进制，已知 `Stamp.TestObb` 有一处过期差异。
+  它们在测过的场景里兼容，但这是兼容性欠账，新项目的 PFB 方案不能从它们起步。
 
-## Native, Reference, And Control Lessons
+新项目要从当前 build 提取 PFB，只按当前 schema 改支持的字段。
 
-The Satono reference was most valuable as a known-working runtime control and a
-path/structure donor. It was not a clean current-build authority.
+## 3. 网格与绑定
 
-Important distinctions:
+### 分区与可见性
 
-- Costume PFB Mesh components used embedded skeleton data with
-  `SharedSkeleton=false`.
-- A generic body PFB separately consumed a dummy skeleton.
-- Adding an unused skeleton alias did not become a valid fix merely because a
-  donor carried an identical file.
-- `cha100_01*` PFBs involved GPUC, GPUClothCharacterPart, and JCNS components;
-  one enabled flag did not represent the whole dependency graph.
-- Candidate 37 retained four default-slot Satono legacy PFB binaries with a
-  known stale `Stamp.TestObb` difference. They had scoped compatibility evidence
-  in tested scenes, but remain compatibility debt and must never seed a new
-  project's PFB plan.
+最初的构建把 Karin 源对象的枚举直接映射成了一堆运行时可见性分组，这是错的。修正后按目标语义分区，
+用始终可见的 `Group_0`，再按材质做受控的压缩。11 号候选做了这次修正后仍然卡加载：修正本身结构正确，但不足以解决加载问题。
 
-New projects must extract current PFBs and patch supported fields from the
-current schema.
+### 静态脸
 
-## Mesh And Rig Lessons
+本项目没有做 Ashley 的面部动画。有用的地方保留兼容的眼睛骨名，但可见的眼睛绑到 `Head`，避开错误的枢轴。
+两侧脸颊和嘴里叼的饰品用同一个 Head 空间变换。这样修好了眼睛内聚、脸颊重叠显脏、饰品嵌进头里三个问题，
+但不声称支持表情。
 
-### Partition and visibility
+### 局部刚性包
 
-The original build incorrectly mapped Karin source object enumeration into many
-runtime visibility groups. The corrected build used target semantics and an
-always-visible `Group_0` policy, with controlled material-based compaction.
+后期两项几何修正形成了一个可复用的做法：
 
-Candidate 11 still hung after this correction. Therefore the correction was
-structurally valid but not sufficient to solve loading.
+- 尾巴根：独立的尾巴几何和 `KYB_041..047` 这组 rest 骨，按测得的源 / 目标锚点差值一起移动。
+- 脖子长度：完整的可见头部包和它专用的 `KYH_*` 物理骨一起移动，11 根核心动画骨保持不动。
 
-### Static face strategy
+本案的数值（尾巴 `+0.089797616 m`、头部 `-0.038076426 m`）只是项目常量。可复用的是：先测出一个局部变换，
+相关的几何和 rest 骨一起整体移动，冻结无关的部分，并同步每个读取它们的槽位别名。
 
-The project did not implement Ashley facial animation. It retained compatible
-eye names where useful but bound the visible eyes to `Head` to avoid bad pivots.
-Both cheeks and the mouth-held accessory used the same Head-space transform.
-This corrected converging eyes, dirty-looking cheek overlap, and an accessory
-embedded in the head without claiming expression support.
+### 离线几何闸门
 
-### Local rigid packages
+最终的 Mesh 流程把检查分成几类：
 
-Two late geometry corrections established a reusable method:
+- 拓扑、材质、正权重、骨名、父子关系精确一致；
+- UV、坐标、权重的量化误差按数值检查；
+- 核心动画骨的矩阵容差比物理骨更严；
+- 不对称手肘和下蹲膝盖的变形测试；
+- 针对局部包的专门渲染和审计。
 
-- Tail root: move the independent tail geometry and `KYB_041..047` rest-bone
-  package together by a measured source/target anchor delta.
-- Neck length: move the complete visible head package and its dedicated
-  `KYH_*` physical bones together while preserving the 11 core animation bones.
+本案的骨数（身体 256 根 / 其中 150 根有权重，头部 110 / 52）只属于这一条候选来源链。
 
-The values (`+0.089797616 m` tail and `-0.038076426 m` head in this case) are
-project constants only. The reusable lesson is to derive a measured local
-transform, move all related geometry/rest bones coherently, freeze unrelated
-contracts, and synchronize every consumer alias.
+## 4. 材质与贴图
 
-### Offline geometry gates
+本项目确立了这些规则：
 
-The final Mesh workflow separated:
+- 最终 Mesh 的材质名顺序、MDF 数组顺序、子网格材质索引是同一份约定；
+- Blender 源文件里 Principled 节点的参数可能误导，要对照贴图和参考材质核对；
+- 在这种打包方式下，ALBD 的 alpha 不是不透明度；
+- 连续透明需要单独的材质 / 子网格，只改 alpha 值不够；
+- 身体的所有 MDF 变体要一起更新；
+- 金属看起来太暗时，可以只改非金属 / 底色贴图那一项，不必改所有金属属性；
+- 自定义 TEX 都是完整文件：走普通 MDF 路径、带完整 mip、用确定性的 CPU BC7 编码、解码成 RGBA 后比对，不放重复的散装 streaming 文件。
 
-- exact topology/material/positive-weight/bone-name/parent checks;
-- numeric UV/coordinate/weight quantization checks;
-- tighter core-animation matrix tolerances from physical-bone tolerances;
-- asymmetric-elbow and crouched-knee deformation tests;
-- focused local-package renders and audits.
+丝袜候选先单独测过，再并进累积候选，所以出问题时能回滚、能归因。
 
-Case snapshot counts such as body `256/150` total/weighted bones and head
-`110/52` belong only to this candidate lineage.
+## 5. Chain 与右长袖
 
-## Material And Texture Lessons
+右长袖带来了这个项目最重要的物理教训。
 
-The project established these durable contracts:
+### 先把 rest 朝向做对
 
-- final Mesh material-name order, MDF array order, and submesh material index
-  are one contract;
-- source Blender Principled parameters can be misleading and require texture/
-  donor audit;
-- ALBD alpha was not opacity in this packing;
-- continuous transparency needed a separate material/submesh rather than only a
-  different alpha value;
-- all body MDF variants had to be updated together;
-- an overly dark metal could be corrected by isolating the dielectric/base-map
-  field instead of changing every metal property;
-- complete custom TEX used ordinary MDF paths, full mips, deterministic CPU BC7,
-  decoded RGBA comparisons, and zero duplicate loose streaming files.
+试过 `world-vertical`（竖直向下）：某些视角下看着大致向下，但袖子平面相对前臂转了约 84°。
+正确的是 `forearm-coherent`：用一个 `LowerArm.R -> R_Forearm` 坐标系变换整个袖子几何，并把束带的权重合并掉。
+专门的闸门检查袖口和袖根的法线相对前臂的方向，而不是看一张好看的渲染图。
 
-The stocking candidate was independently tested before it entered the
-cumulative candidate. This made rollback and attribution possible.
+### 拓扑和参数分开
 
-## Chain And Sleeve Investigation
+- 解锁内部角度限制，静态形状没有改善。
+- 拆开重叠的组，恢复了分段运动，但没有完全下垂。
+- 加一个高权重的动态根，不够。
+- 照搬参考的重力值，不够。
+- 激进的重力加更低的弹簧，仍然只有轻微下垂。
+- 碰撞和下垂始终是两个独立的问题。
 
-The right long sleeve produced the most important physics lessons.
+最后的决定是保住正确的 rest 朝向，接受有限的下垂和穿模，不再无休止地叠加调参候选。
 
-### Rest orientation came first
+## 6. 部署事务
 
-A `world-vertical` attempt looked broadly downward in some views but rotated the
-sleeve plane about 84 degrees relative to the forearm. The correct
-`forearm-coherent` transform applied one `LowerArm.R -> R_Forearm` frame to the
-complete sleeve geometry and collapsed strap weights.
+本项目碰到过两种不能混为一谈的状态：
 
-Focused gates checked sleeve-cuff and sleeve-root normals relative to the
-forearm rather than relying on a beauty render.
+1. Fluffy 完整移除了之前的 62 文件覆盖层，只剩锁定的空基线。旧的事务状态被归档，37 号候选作为新事务重新安装。
+2. 后来无关的 mod 在 37 号之外加了文件。37 号自身仍然 62 / 62 完全一致，但整个游戏目录已不满足旧基线。
 
-### Topology and parameters were separate
+只比对「事务记录 vs 当前目录」的简单校验，证明不了候选磁盘文件和母版是否一致。正确的审计要同时比对母版、候选磁盘、
+事务源和当前游戏目录四方。过程中没有删除任何意外文件。
 
-- Unlocking internal angle limits did not correct the static shape.
-- Splitting overlapping groups restored segmented motion but not full droop.
-- Adding a dynamic high-weight root was not sufficient.
-- Matching donor gravity was not sufficient.
-- Aggressive gravity plus lower spring still produced only slight droop.
-- Collision and droop remained independent problems.
+## 7. 项目里已过期的文档
 
-The final decision was to preserve a correct rest orientation and accept limited
-droop/penetration rather than endlessly stack tuning candidates.
+- `Packaging/README.md` 写的是早期的 8 个 PFB 的当前 build 方案，不是 37 号候选的运行时目录。
+- `MATERIAL_TEXTURE_PLAN.md` 保留着早期成对放 streaming 文件的方案，已被「只走普通路径」取代。
+- `CANDIDATE18_SLEEVE_CURL_DIAGNOSTIC.md` 里的离线因果假设，被 22 号候选的实机结果推翻。
 
-## Runtime Candidate Ladder
+所以当前的机器报告和最新的 SOP 里程碑，优先于设计方案文档。
 
-The high-signal sequence was:
+## 8. 转折点
 
-| Candidate | Single-variable result |
-| --- | --- |
-| 04 | Unmodified Satono control entered gameplay |
-| 13 | Karin head render entered gameplay |
-| 14 | Karin body render entered gameplay |
-| 15 | Head plus body render entered gameplay |
-| 16 | Karin head Chain loaded; hair/ears/accessories moved |
-| 17 | Body Chain loaded; sleeve behavior remained wrong |
-| 24 | Forearm-coherent sleeve orientation loaded correctly |
-| 29 | Corrected head/eyes/cheeks/accessory passed user runtime review |
-| 30/31/32 | Hairpin, obi, and stocking isolated changes were accepted |
-| 33 | Default-costume cumulative appearance was accepted |
-| 34 | Added alternate routing; incomplete runtime regression |
-| 35/36 | Tail and neck isolated offline candidates |
-| 37 | Tail+neck cumulative, offline-accepted and installed; not fully runtime-confirmed |
+- 33 号默认服装看着全对，切到替换服装才发现还是原来的 Ashley：默认路线对不代表槽位闭合。34 号随后补了替换服装路由。
+- 11 号修好了分组仍卡加载，之后用 13–17 号逐项加入头部渲染、身体渲染和两个 Chain，一步步确认哪部分能进游戏。
+- 袖子：`world-vertical` 乍看是对的，量法线才发现转了约 84°；改用 `forearm-coherent` 后朝向正确，
+  但之后 18、22、25–28 号在重力、角度限制、拓扑和弹簧上的改动都没能让它完全下垂，于是停在已知限制上。
+- 22 号的实机结果推翻了 18 号时写下的离线因果假设，那份诊断文档因此过期（见 §7）。
 
-Rejected as independently sufficient included:
+## 9. 未解决 / 未检查
 
-- Candidate 10: adding JCNS compatibility bones;
-- Candidate 11: visibility/group compaction;
-- Candidate 12: disabling one GPU Cloth flag;
-- Candidate 18: adding sleeve gravity;
-- Candidate 22: unlocking internal angle limits;
-- Candidates 25-28: topology/root/gravity/spring changes as complete droop fixes.
-
-These results do not say the fields are irrelevant. They say that exact isolated
-change did not fully solve the tested symptom.
-
-## Transactional Deployment Lessons
-
-The project exposed two different states that must not be confused:
-
-1. Fluffy completely removed the prior 62-file overlay, leaving the locked empty
-   base. The old transaction state was archived and Candidate 37 was installed
-   as a fresh transaction.
-2. Later unrelated Mods added files outside Candidate 37. Candidate 37 remained
-   `62/62 exact`, while the complete tree failed its old-base contract.
-
-A simple state-vs-live Verify could not prove candidate disk or master contract
-identity. The correct audit compared master, candidate disk, transaction source,
-and live tree. No unexpected files were deleted.
-
-## Stale Documents To Treat Carefully
-
-- `Packaging/README.md` reflects an earlier eight-PFB current-build plan, not the
-  Candidate 37 runtime tree.
-- `MATERIAL_TEXTURE_PLAN.md` retains an early streaming-pair plan superseded by
-  the final ordinary-path-only policy.
-- `CANDIDATE18_SLEEVE_CURL_DIAGNOSTIC.md` contains an offline causal hypothesis
-  later disproved by Candidate 22 runtime evidence.
-
-This is why current machine reports and latest SOP milestones outrank design
-plans.
-
-## Key Evidence
-
-- [`AGENT_RE4_MOD_PLAYBOOK.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`COMMUNITY_RE4_CHARACTER_CONTRACT_RESEARCH.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`SKELETON_JCNS_RUNTIME_CONTRACT_AUDIT.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`CHA100_01_PFB_CONTRACT_AUDIT.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-isolation-candidates.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`final-mesh-numeric-acceptance.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`tail-neck-source-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`RUNTIME_INSTALL_AUDIT.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`release-candidate-archives.json`](../../../SOURCE_REFERENCES.md#local-only)
+- 替换服装 `cha101` 没有完整的实机回归。
+- 37 号的尾巴根和脖子长度修正没有完整的实机确认。
+- 右长袖下垂有限、有部分穿模，接受为已知限制。
+- 37 号里保留的 4 个 Satono 旧 PFB（`Stamp.TestObb` 差异）是兼容性欠账。
+- 没有 Ashley 的面部动画，脸是静态的。

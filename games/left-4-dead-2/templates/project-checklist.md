@@ -1,175 +1,172 @@
 # L4D2 角色替换项目检查表
 
-将本模板复制到新项目并填写。方括号中的数字必须由项目审计生成，不得沿用案例。
+复制到新项目里逐项填写。表中涉及的数字都由本项目的审计得出，不沿用案例值。每一项的做法见
+[端到端流程](../10-end-to-end-sop.md)。
 
 ## 输入与工具
 
-- [ ] Blend/VRM/FBX/贴图/参考 VPK 已记录路径、大小和 SHA-256
-- [ ] 游戏 build ID 与挂载顺序已记录
-- [ ] Blender、插件、SourceIO、Crowbar、StudioMDL、VTEX、VPK 工具已锁版本与哈希
-- [ ] source-lock required roles 完整；跨项目借用的库/插件/正式 gate 脚本没有漏锁
-- [ ] 原始输入保持只读，派生 Blend 有独立名称
-- [ ] 隔离 compile game root 已创建
+- [ ] Blend / VRM / FBX / 贴图 / 参考 VPK 已记录路径、大小和 SHA-256
+- [ ] 游戏 build ID 和挂载顺序已记录
+- [ ] Blender、插件、SourceIO、Crowbar、StudioMDL、VTEX、VPK 已锁定版本和哈希
+- [ ] source-lock 的必需角色齐全；跨项目借用的库、插件和正式检查脚本也已锁定
+- [ ] 原始输入只读；派生 Blend 单独命名
+- [ ] 已建立隔离的编译游戏根
 
 ## 目标接口
 
-- [ ] output/replacement slot 与世界模型目标路径已验证
-- [ ] 第一人称手臂目标路径已验证
-- [ ] HUD lobby/panel/incap 路径已验证
-- [ ] 原生骨、attachments、hitboxes、bbox/cbox、surfaceprop 已审计
-- [ ] slot interface source 与 SHA-256 已记录
-- [ ] flex/eye/physics/LOD 契约已保存
-- [ ] 若覆盖多个 runtime variant：每个 target 的 QC/collision/PHY 来源独立锁定；共享可见 bind 的 canonical、projected Pelvis/core/full reference 与 root delta equality 已定义
+- [ ] 输出槽位和世界模型的目标路径已验证
+- [ ] 第一人称手臂的目标路径已验证
+- [ ] HUD 的 lobby / panel / incap 路径已验证
+- [ ] 原生骨、attachment、hitbox、bbox / cbox、surfaceprop 已审计
+- [ ] 槽位接口的来源和 SHA-256 已记录
+- [ ] flex / 眼睛 / 物理 / LOD 合同已保存
+- [ ] 覆盖多个运行时变体时：每个目标的 QC / collision / PHY 来源分别锁定；共享可见 bind 的规范参考、
+      投影 Pelvis、核心骨 / 全骨参考和 root 位移的相等检查已定义
 
 ## 源模型
 
-- [ ] scene/unit/object/data matrices 已审计
-- [ ] mesh、material slot、UV 和 texture connection 已审计
-- [ ] 所有 shape key 的实际 delta 已计算
-- [ ] VRM spring/collider/humanoid 已审计
-- [ ] 缺失资源和 packed data 已处理
+- [ ] 场景单位、对象矩阵和数据矩阵已审计
+- [ ] 网格、材质槽、UV 和贴图连接已审计
+- [ ] 所有形态键的实际 delta 已计算
+- [ ] VRM 的 spring / collider / humanoid 已审计
+- [ ] 缺失资源和 packed 数据已处理
 
 ## 骨架与几何
 
-- [ ] 显式 source-to-target bone map 已冻结
-- [ ] bind 策略明确为 target-fit mesh 或 source-fit skeleton；未重复应用两种 rest 变换
-- [ ] source-fit 目标已量化 similarity baseline 后的逐 corner bind displacement 并为零/容差内；target-fit 目标另行记录转换与 edge 门
-- [ ] core bind basis 的 name/index/parent、pivot、world rotation、坐标来源与输入 hash 已分别锁定；组合后的 world transform 已审计
-- [ ] raw DCC bone frame 未直接冒充 ValveBiped rotation；中间 helper 的 offset/累计段长比例有锁定来源
-- [ ] 关键 child local-axis/off-axis、带权点到 pivot 半径和 parent-to-child segment 已通过项目门
-- [ ] 核心 weighted-centroid/pivot、seam 半径、全 edge/triangle stretch 与左右 side sign 已比较
-- [ ] 服装/helper 权重按有证据的 source deform ancestor 映射；未按对象名批量强压不相干骨
-- [ ] 肩/肘/腕等高形变区域的减面前后拓扑、局部权重连续性、同侧/对侧泄漏和样本覆盖已审计
-- [ ] 普通骨与 procedural/helper 骨保留理由已记录
-- [ ] 每顶点最多三影响，权重损失已报告
-- [ ] 无零权重顶点、无缺失骨引用
-- [ ] Source 单位已作用于 armature data 和唯一 mesh data
-- [ ] 对象矩阵保持 identity
-- [ ] 必须常驻的 shape key 已烘焙到 Basis 和剩余相对 key
+- [ ] 显式的源骨到目标骨映射已冻结
+- [ ] bind 路线明确为 target-fit 或 source-fit，没有叠加两种 rest 变换
+- [ ] source-fit：在相似变换基线之后逐角点量化了 bind 位移，为零或在容差内；target-fit：另行记录转换和边长检查
+- [ ] 核心骨 bind 基准的名字 / 索引 / 父级、pivot、世界旋转、坐标来源和输入哈希分别锁定，组合后的世界变换已审计
+- [ ] 没有把 DCC 原始骨坐标系直接当作 ValveBiped 旋转；中间辅助骨的偏移 / 累计段长比例有锁定的来源
+- [ ] 关键子骨的局部轴和偏轴、带权点到 pivot 的半径、父到子的骨段已通过项目检查
+- [ ] 核心骨的带权重心与 pivot、接缝半径、全部边和三角形的拉伸、左右符号已比较
+- [ ] 服装 / 辅助骨的权重按有证据的源变形祖先映射，没有按对象名硬塞给不相干的骨
+- [ ] 肩 / 肘 / 腕等高形变区域：减面前后的拓扑、局部权重连续性、同侧 / 对侧泄漏和样本覆盖已审计
+- [ ] 普通骨和 procedural / 辅助骨的保留理由已记录
+- [ ] 每顶点最多三个影响，权重损失已报告
+- [ ] 没有零权重顶点，没有缺失的骨引用
+- [ ] Source 单位作用在 armature 数据和唯一的 mesh 数据上，对象矩阵保持单位阵
+- [ ] 必须常驻的形态键已烘焙进 Basis 和其余相对 key
 - [ ] 脚在鞋内，鞋底基准已测量
 
 ## 动画与表情
 
-- [ ] output slot、character rest skeleton、primary animation family、corrective baseline、sequence contract 已分别记录
-- [ ] 动漫风格 survivor 默认使用 Zoey/TeenAngst；non-survivor 使用当前槽位/同槽位已验证动画合同；任何例外有成熟参考、编译二进制和实机证据
-- [ ] corrective source 路径与 SHA-256 匹配 primary animation family，不是从 output slot 推断
-- [ ] corrective/target proportion 的 frame count 来自锁定 sequence contract；subtract 所引帧存在，静态重复帧逐帧一致，父链与语义正确
-- [ ] common-bone corrective translations 来自动画基准；target translations 来自自定义 rest
-- [ ] corrective 优先来自锁定 compiled native animation rest；未使用 normalize-axis/length-only target translation
-- [ ] corrective/target rotations 相同，编译 delta rotations 符合预期 identity
-- [ ] pelvis ground offset 有测量证据且唯一 owner 为 proportion-target Pelvis local Z
-- [ ] 完整代表动画已执行关节运动学审计：elbow/knee bend delta、末端 reach/链长、关键骨段长度漂移、finite 与样本覆盖
-- [ ] surface edge 门按全对象、主体与局部高风险区域分别统计；不以全局 edge 统计替代关节运动学
-- [ ] 已知坏候选存在时，其输入 hash/schema/预期失败 check ID 已锁；若没有机读负控，缺口已如实记录
-- [ ] sequence 声明行数、unique 数、有意重复项和有序列表均匹配锁定合同
-- [ ] include model 路径、大小写和顺序匹配锁定合同
-- [ ] reference/proportions tail indices、flags 与 hidden/delta/predelta/post 语义匹配锁定合同
-- [ ] `reference`/`CustomModel`/`ragdoll` 等关键本地 pose sequence 的 frame count、position owner、rotation owner 已逐骨审计
-- [ ] Calf/Foot/Toe parent-local 链长未被 corrective 压短；reference 腿链与 authored idle 屈膝分开审计
-- [ ] 真实 include ANI + proportion/FK 的 wrist/head 或等价定向探针与 compatible 正负对照一致
-- [ ] VTA frame 0 与 SMD 匹配
-- [ ] flex controller/rule 闭合
-- [ ] light strict reference diagnostic 与 relative-to-bind motion hard gate 分开记录；覆盖序列/帧/骨完整
+- [ ] 输出槽位、角色 rest 骨架、主动画族、corrective 基准、sequence 合同分别记录
+- [ ] 动漫比例 survivor 默认用 Zoey / TeenAngst；非 survivor 用当前槽位或同槽位已验证的动画合同；
+      任何例外都有成熟参考、编译结果和实机证据
+- [ ] corrective 来源的路径和 SHA-256 与主动画族匹配，不是从输出槽位推断的
+- [ ] corrective 优先取自锁定的已编译原生动画 rest；公共骨的 corrective 平移来自动画基准，target 平移来自
+      角色自定义 rest；没有用按骨轴归一化、只搬长度的 target 平移
+- [ ] corrective 和 target 的旋转相同，编译后的 delta 旋转如预期是单位旋转
+- [ ] corrective / target 的帧数来自锁定的 sequence 合同；`subtract` 引用的帧存在，静态重复帧逐帧一致，父链和语义正确
+- [ ] Pelvis 接地偏移有测量证据，唯一来源是 proportion-target 的 Pelvis local Z
+- [ ] sequence 声明的行数、去重数、有意的重复项和顺序与锁定合同一致
+- [ ] include model 的路径、大小写和顺序与锁定合同一致
+- [ ] reference / proportions 的尾部索引、flags，以及 hidden / delta / predelta / post 的语义与锁定合同一致
+- [ ] `reference` / `CustomModel` / `ragdoll` 等关键本地姿态 sequence 的帧数、位置来源、旋转来源已逐骨审计
+- [ ] Calf / Foot / Toe 的父级局部链长没有被 corrective 压短；reference 腿链和 idle 自带的屈膝分开审计
+- [ ] 完整的代表动画做过关节运动学审计：肘 / 膝弯曲变化、末端伸展 / 链长、关键骨段长度漂移、数值有限、样本覆盖
+- [ ] 表面边长检查按整个对象、主体和局部高风险区域分别统计；全局边长统计不代替关节运动学
+- [ ] 用真实 include 的 ANI 加比例动画 / FK 做的手腕、头部（或同类）朝向探针，结果与已知好、已知坏的对照一致
+- [ ] 有已知坏候选时，它的输入哈希、schema、预期失败的检查 ID 已锁定；没有机器负对照的，如实记下这个缺口
+- [ ] VTA 第 0 帧与 SMD 一致
+- [ ] flex controller / rule 闭合
+- [ ] light：严格参考对比（诊断）和相对 bind 的运动对比（硬性检查）分开记录，序列、帧、骨全覆盖
 
 ## 物理与附件
 
-- [ ] source-fit 后 attachment 的 parent/local matrix 与最终表面距离通过；未强行保持 stock world 点
-- [ ] hitbox 保留 hitgroup，并用 body/face 白名单验证覆盖；头发、袖子、尾巴、饰品未主导拟合
-- [ ] VRM 到 `$jigglebone` 的参数假设和 clamp 已记录
-- [ ] collapsed spring 的静态 anchor、VRM path-0 首动态 direct child 和 parent-to-child segment 已锁定
-- [ ] 先验证 pivot/weights/axis，再调 length/mass/stiffness/damping/angle；未用参数掩盖错误 pivot
-- [ ] procedural CPU skin 的 seam 边、根区位移和退化门通过；已知坏候选按预期 check ID 失败
-- [ ] world/light 共享 procedural payload 的完整规则逐字段一致
-- [ ] 最终辅助骨清单与编译结果一致
-- [ ] physics hull 骨与必要祖先已验证
-- [ ] 未发生 physics 双重 bind 变换
-- [ ] 多 variant 的 physics 维持各自 source-local hull，只 trim/remap，不通过平移/预变换补 root/ground
-- [ ] MDL/PHY checksum、solid、convex 和骨引用通过
-- [ ] HLMV 静止与动画 physics overlay 通过
+- [ ] source-fit 之后，attachment 的父级 / 局部矩阵和到最终表面的距离通过；没有硬保留原版的世界坐标点
+- [ ] hitbox 保留 hitgroup，用身体 / 脸部白名单验证覆盖；头发、袖子、尾巴、饰品没有主导拟合
+- [ ] VRM 到 `$jigglebone` 的参数假设和截断已记录
+- [ ] 折叠 spring 的静态锚点、VRM path-0 的第一个动态直接子骨、父到子的骨段已锁定
+- [ ] 先验证 pivot / 权重 / 骨轴，再调 length / mass / stiffness / damping / angle；没有用参数掩盖错误的 pivot
+- [ ] procedural 的 CPU 蒙皮：接缝边、根部位移和退化检查通过；已知坏候选在预期的检查 ID 上失败
+- [ ] world / light 共享的 procedural 数据，全部规则逐字段一致
+- [ ] 最终的辅助骨清单和编译结果一致
+- [ ] 物理 hull 骨和必要祖先已验证；没有发生物理的双重 bind 变换
+- [ ] 多变体的物理各自保持原生的局部 hull，只裁剪、重映，不靠平移或预变换去补 root / 接地
+- [ ] MDL / PHY 的 checksum、solid、convex 和骨引用通过
+- [ ] HLMV 里静止和动画状态下的物理叠加显示正常
 
 ## 材质
 
-- [ ] SMD material -> VMT 一一对应
-- [ ] VMT/VTF actual 集合严格等于 expected 集合
-- [ ] 所有外露材质 include `survivors_it_shared.vmt`
-- [ ] 本地没有覆盖 `$detail`
-- [ ] normal 黑区中性化、resize 后归一化、green 方向正确
-- [ ] VTF 尺寸、格式、mip、sRGB/normal flags 通过
-- [ ] 普通微光与作者发光分层明确
-- [ ] 必须显示 bile 的表面不使用会覆盖它的额外发光 pass
-- [ ] translucent 组合只使用已证明方案
-- [ ] 最终 VTF alpha histogram 符合用途，实际 SMD UV 覆盖期望透明区
-- [ ] `$alphatest`/`$translucent`/`$additive` 互斥
-- [ ] 未实机证明的连续透明 profile 不含 bump、Phong family、SelfIllum 或本地 `$detail`
-- [ ] `.pwl.vtf` 与陈旧材质未打包
+- [ ] SMD 材质与 VMT 一一对应
+- [ ] VMT / VTF 的实际集合严格等于预期集合；没有打包 `.pwl.vtf` 和过期材质
+- [ ] 所有外露材质 include 了 `survivors_it_shared.vmt`，本地没有覆盖 `$detail`
+- [ ] normal：黑区已中性化，缩放后重新归一化，绿通道方向正确
+- [ ] VTF 的尺寸、格式、mip、sRGB / normal flags 通过
+- [ ] 普通微光和作者发光分层清楚
+- [ ] 必须显示 Boomer 污渍的表面没有用会盖住它的额外发光 pass
+- [ ] `$alphatest` / `$translucent` / `$additive` 互斥；透明组合只用已证明过的方案
+- [ ] 最终 VTF 的 alpha 直方图符合用途，实际 SMD 的 UV 覆盖了预期的透明区域
+- [ ] 没有实机证明的连续透明配置不带 bump、Phong 参数、SelfIllum 或本地 `$detail`
 
 ## QC、编译与 HLMV
 
-- [ ] QC 由项目 source-of-truth 生成
-- [ ] 全部必需目标骨都有 `$definebone`，SMD->QC rotation 换序经原生控制组确认，compiled bind roundtrip 通过
+- [ ] QC 由项目的源头文件生成
+- [ ] 所有必需的目标骨都有 `$definebone`；SMD 到 QC 的旋转换序经原生对照组确认；编译后的 bind 往返核对通过
 - [ ] StudioMDL 来自目标 L4D2 安装，`-game` 指向沙盒
 - [ ] 所有 warning 已分类
-- [ ] MDL/VVD/VTX/PHY checksum 与版本正确
-- [ ] compiled world VVD LOD0 `<= 60,000`，且未触及 `>=65,535` 拒绝线
-- [ ] VTX original ID 在 mesh/model/VVD 范围内，每个 model 顶点零缺失、完整覆盖
-- [ ] 编译后骨、序列、材质、附件、hitbox、flex、include 契约通过
-- [ ] 多 runtime target 的 companion checksum、VTX mapping 与 physics/interface 分别闭合；共享数据的 cross-target parity 已通过
-- [ ] 唯一 preview alias 证明加载的是本项目模型
-- [ ] preview QC 与正式 QC 的规范化差异仅为 `$modelname`；preview/compile-only animation/DX80/SW/QC/SMD/reference 已从 release denylist 验证排除
-- [ ] bind/front/side/idle/walk/run/crouch/injured/flex/physics/LOD 预览通过
-- [ ] 每个 runtime variant 都覆盖同一代表 sequence 的开头/中间/末尾和高风险姿势；Ground 已启用，至少一个诊断帧记录 Ground + Origin Axis + Bones
-- [ ] HLMV 自动化/手工记录已回读唯一窗口、sequence、frame 和控件状态，不只依赖截图文件名
-- [ ] 若 HLMV 与控制组共同失败，已记录 unavailable 原因，并用 compiled decode/CPU skin/非空渲染替代；runtime 未被误写为 pass
+- [ ] MDL / VVD / VTX / PHY 的 checksum 和版本正确
+- [ ] 编译后 world 的 VVD LOD0 `<= 60,000`，没有碰到 `>=65,535` 的拒绝线
+- [ ] VTX 原始 ID 都在 mesh / model / VVD 范围内，每个 model 的顶点零缺失、完整覆盖
+- [ ] 编译后的骨、序列、材质、附件、hitbox、flex、include 合同通过
+- [ ] 多运行时目标的伴随文件 checksum、VTX 映射和物理 / 接口分别闭合；共享数据的跨目标一致性通过
+- [ ] 唯一的预览别名证明加载的是本项目的模型；预览 QC 和正式 QC 规范化后只差 `$modelname`
+- [ ] 发布黑名单已验证能排除预览文件、只用于编译的动画、DX80 / SW、QC / SMD 和参考资源
+- [ ] bind / 正面 / 侧面 / idle / walk / run / crouch / injured / flex / 物理 / LOD 预览通过
+- [ ] 每个运行时变体都覆盖同一个代表 sequence 的开头、中间、结尾和高风险姿势；打开了 Ground，至少一个诊断帧
+      打开 Ground + Origin Axis + Bones
+- [ ] HLMV 的自动化或手工记录回读了唯一窗口、sequence、帧号和控件状态，不只靠截图文件名
+- [ ] HLMV 和对照组一起失败时，已记录不可用的原因，并用编译后解码 / CPU 蒙皮 / 非空渲染替代；实机状态没有被误写成通过
 
 ## 手臂、HUD 与发布
 
-- [ ] `visible_geometry_source`、`geometry_selection_source`、`viewmodel_abi_source`、`slot_interface_source`、`weight_guidance_source`、`material_source` 已分别记录
-- [ ] source arm polygon manifest 锁定源 SHA、选面规则、indices、材质和三角闭包
-- [ ] source/派生对象的 vertex/edge/polygon 顺序与 topology hash 已证明一致；不一致时未使用坐标近邻回退
-- [ ] 删除 shape keys 前已 snapshot/clear/write-back 当前 Basis，或从已验收 world SMD 精确抽取
-- [ ] view-space placement 的 triangle-edge ratio 通过，无局部非均匀 stretch
-- [ ] 权重同坐标一致、左右骨串零泄漏、triangle-corner L1 接近已验收参考；top-3 只在最终写出前执行
-- [ ] arms nodes/rest/definebone/bonemerge/idle/proportion ABI 通过，world-only helper 未混入
-- [ ] 正式 MDL/VVD/VTX 与参考旧哈希不同，且旧 token/材质 namespace/release paths 负面门通过
-- [ ] 唯一 HLMV alias 的正面、斜面、掌心、腕口、肩口、袖套和腕饰预览通过
-- [ ] HUD alpha/尺寸/方向预览通过
-- [ ] 新 loose tree 拒绝覆盖旧候选
-- [ ] 无 missing/extra/case duplicate/absolute path leak
-- [ ] 无同步盘 `*_冲突文件_*` 或 manifest 外副本
-- [ ] VPK 每个 payload 与 loose tree 逐字节一致
-- [ ] candidate VPK 与正式 release VPK 均执行 entry 集合、bytes、CRC、SHA 验证
-- [ ] world/light/arms companion family 原子闭合；复用组件有本轮 hash reuse attestation
-- [ ] 与上一候选只有预期路径变化
-- [ ] 正候选通过、锁定坏候选按预期失败；negative-control 输入 hash/schema/check ID 已记录
-- [ ] manifest 指向唯一当前 VPK 及其 SHA-256
-- [ ] 运行时 VPK 使用唯一短 ASCII stem，并记录字符数与编码后字节数
-- [ ] fake game root 安装/回滚 roundtrip 通过
+- [ ] `visible_geometry_source`、`geometry_selection_source`、`viewmodel_abi_source`、`slot_interface_source`、
+      `weight_guidance_source`、`material_source` 分别记录
+- [ ] 源手臂的 polygon 清单锁定了源 SHA、选面规则、索引、材质和三角形闭包
+- [ ] 源对象和派生对象的顶点 / 边 / polygon 顺序和拓扑哈希证明一致；不一致时没有退回按坐标就近匹配
+- [ ] 删除形态键前已快照、清除、写回当前 Basis，或者从已验收的 world SMD 精确抽取
+- [ ] 视图空间摆放的三角形边长比例通过，没有局部非均匀拉伸
+- [ ] 权重：同坐标一致、左右骨零泄漏、三角角点 L1 接近已验收参考；取前 3 只在最终写出前做
+- [ ] 手臂的节点 / rest / definebone / bonemerge / idle / 比例 ABI 通过，没有混入只属于 world 的辅助骨
+- [ ] 正式 MDL / VVD / VTX 和参考的旧哈希不同；旧 token、旧材质命名空间、发布路径的负面检查通过
+- [ ] 唯一 HLMV 别名下，正面、斜面、掌心、腕口、肩口、袖套和腕饰的预览通过
+- [ ] HUD 的 alpha / 尺寸 / 方向预览通过
+- [ ] 新的散装目录拒绝覆盖旧候选
+- [ ] 没有缺失、多余、大小写重复、绝对路径泄漏；没有同步盘的 `*_冲突文件_*` 或清单外的副本
+- [ ] VPK 每个文件和散装目录逐字节一致；候选 VPK 和正式发布 VPK 都做了条目集合 / 字节 / CRC / SHA 验证
+- [ ] world / light / 手臂的伴随文件族整体闭合；复用的组件有本轮的哈希相等证明
+- [ ] 与上一候选相比只有预期的路径变化
+- [ ] 正候选通过、锁定的坏候选按预期失败；负对照的输入哈希、schema、检查 ID 已记录
+- [ ] 清单指向唯一的当前 VPK 和它的 SHA-256
+- [ ] 运行时 VPK 用唯一的短 ASCII stem，记录了字符数和编码后的字节数
+- [ ] 假游戏根里的安装 / 回滚往返通过
 
 ## 实机
 
-- [ ] `show_addon_load_order` / `show_addon_metadata` 或等价强证据证明候选实际挂载
-- [ ] 世界角色替换与第一人称手臂分别确认，不把“原版角色”误诊为模型数据错误
-- [ ] 长枪、手枪/双枪、近战、医疗/药品、投掷物、携带物第一人称手臂
-- [ ] 射击、换弹、推击、倒地/特殊 viewmodel 动作
-- [ ] 左右腕口、掌心、手指、肩口、袖子/腕饰与武器穿插；不同 FOV/分辨率
-- [ ] 地图载入稳定，无确定性 studiorender/datacache 崩溃
-- [ ] idle/walk/run/crouch/jump/injured/incap
-- [ ] 表情、眼睛、嘴、附件二次运动
-- [ ] 角色总体身高与同类基线合理
-- [ ] reference/rest 腿链无额外压缩
-- [ ] idle/aim 的自然屈膝符合已选动画族，不与 corrective 错误混淆
-- [ ] 鞋底在 bind/idle/walk/run/crouch 中与地面接触
-- [ ] Boomer bile 覆盖所有外露材质
-- [ ] 微光、作者发光、透明在多种光照下表现
+- [ ] 用 `show_addon_load_order` / `show_addon_metadata` 或同样强的证据证明候选确实挂载了
+- [ ] 世界角色替换和第一人称手臂分别确认，没有把「还是原版角色」误判成模型数据错误
+- [ ] 第一人称：长枪、手枪 / 双枪、近战、医疗 / 药品、投掷物、携带物
+- [ ] 射击、换弹、推击、倒地和特殊 viewmodel 动作
+- [ ] 左右腕口、掌心、手指、肩口、袖子 / 腕饰与武器的穿插；不同的 FOV 和分辨率
+- [ ] 地图载入稳定，没有确定性的 studiorender / datacache 崩溃
+- [ ] idle / walk / run / crouch / jump / injured / incap
+- [ ] 表情、眼睛、嘴、附件的二次运动
+- [ ] 角色总身高和同类基线相比合理
+- [ ] reference / rest 腿链没有额外压缩
+- [ ] idle / aim 的自然屈膝符合所选动画族，没有和 corrective 的错误混在一起
+- [ ] 鞋底在 bind / idle / walk / run / crouch 中都接触地面
+- [ ] Boomer 污渍覆盖所有外露材质
+- [ ] 微光、作者发光和透明在多种光照下的表现
 - [ ] ragdoll、受击、血迹、燃烧、LOD
-- [ ] 截图/录像、复现步骤和候选 SHA-256 已归档
-- [ ] 验收范围与明确未声称覆盖的动作/地图/FOV/材质项已记录
+- [ ] 截图 / 录像和复现步骤已归档，并对应到候选的 SHA-256
+- [ ] 已记录这次覆盖的范围，以及明确没覆盖的动作、地图、FOV 和材质项
 
 ## 交付
 
-- [ ] VPK 路径、大小、SHA-256 已提供
-- [ ] 已说明相对上一版的变更
-- [ ] 静态/HLMV/实机状态分别说明
-- [ ] 发布 manifest 保持不可变；发布后反馈写入按 VPK SHA 绑定的 append-only runtime evidence sidecar
-- [ ] 已知限制和待复测项明确
-- [ ] `PROJECT_STATE.md`、排障记录和知识库已更新
+- [ ] 提供了 VPK 的路径、大小和 SHA-256
+- [ ] 说明了相对上一版的改动
+- [ ] 静态、HLMV、实机三层状态分别说明
+- [ ] 已知限制和待复测项写清楚
+- [ ] 实机结果已写进 `PROJECT_STATE.md` 和案例的版本表（发布清单保持打包时的样子）；排障记录和知识库已更新

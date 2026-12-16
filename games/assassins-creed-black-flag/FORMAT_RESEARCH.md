@@ -1,661 +1,260 @@
-# Research and tool provenance
-
-Updated: 2026-08-09
-
-This document records conclusions backed by the current machine-generated
-reports. Historical notes that described the reference Forge as LZO1X, or
-Forge Injector as the final resource compiler, are superseded by the measured
-contracts below.
-
-## Reference and immutable inputs
-
-- Reference publication: Carl Johnson Playable 1.0 by Kamzik123:
-  <https://www.nexusmods.com/assassinscreedblackflagresynced/mods/121>
-- `karin_D7-E4-04.blend`: 164,833,622 bytes, SHA-256
-  `B2C0A711853060C50E0C8CF7BC1935A16794A90FA41060E003CFBF272C920920`.
-- `karin_D7-E4-04.fbx`: 146,710,396 bytes, SHA-256
-  `354D0F7B58BA339876E53AEB6E8F990C71EE62D20D328FB1A5FC20C100D3EC49`.
-- Reference `DataPC_boot_patch_02.forge`: 1,507,328 bytes, SHA-256
-  `F3CFD139FFFA82BD2A0BA04F897690D4515229EE161D8E8B8C7B80E49C479637`.
-
-The source checkpoint and reference extraction operate on copies under
-`work/`; none of the three immutable inputs has been edited in place.
-
-## Pinned game build
-
-The current authority is the Steam installation at
-`<steam-library>\steamapps\common\Assassin's Creed Black Flag Resynced`.
-The current BuildID `24424450` authority was revalidated during the 1.5.3
-transaction on 2026-08-08. The older BuildID `24326718` fingerprints are
-historical and must not be used for current deployment decisions.
-
-| Item | Size | SHA-256 |
-|---|---:|---|
-| Steam AppID / BuildID / TargetBuildID | `3751950` / `24424450` / `24424450` | n/a |
-| `ACBlackFlag.exe` | 478,845,280 | `8D52238155C9491F329C0B78AF2D00EE67AB5E03946EEA83E12B061B64B23140` |
-| `DataPC_boot.forge` | 25,640,534,016 | `144D947BD4B84709B891837C1A49893062AA9B79E2CECAF66C15FD884BC70A00` |
-| `DataPC_boot_patch_01.forge` | 1,915,453,440 | `D2C0A87FD663C154E837350E8B93A00DF847F6659DC19D4E96BACD84041620D7` |
-
-Steam updated the installation during this project. Re-run the current
-fail-closed installer preflight and require these BuildID/static-file hashes,
-the exact expected boot state, and no active `patch_02` before any further
-installation or rollback.
-
-## Toolchain decision
-
-### Final container authority
-
-The final Forge path is the project-local, fail-closed implementation:
-
-- `scripts/extract_forge_v50_bms.py` parses and validates the v50 container,
-  both BMS framing modes, resource envelopes, sizes, checksums, and asset
-  boundaries.
-- `scripts/rebuild_forge_v50_patch.py` preserves outer object IDs, order,
-  resource types, metadata suffixes, and all five untyped sections while
-  replacing explicitly named decoded resources only.
-- Every release candidate must be independently re-extracted and compared to
-  the requested replacement hashes. A successful write is never accepted on
-  its own.
-
-### Third-party tools and boundaries
-
-- Blender 4.2.23 LTS, build `d0cbe84903e8`, executable SHA-256
-  `E2B4D2CCBFB7A33B0BB1ABB1B7A08EBCA3B5A745E73960D5A2DECC0B9579B715`.
-  It is the model preparation, preview, and pose-QA host.
-- AnvilToolkit 1.3.6 archive SHA-256
-  `0A96A0677E8462A987D88482E2CD8AEF0B8053F5D8C34673AE20E18908E9B505`.
-  Its `BlackFlagResynced` Forge deserialize branch is empty, it has no v50
-  serializer, and BFR is absent from Mesh, Skeleton, and TextureMap support
-  lists. A forced Shadows probe misread 268,761,753 directory slots and failed
-  at EOF. It is used only for names, format comparison, glTF preset research,
-  and its trusted bundled codec DLLs; it is not a BFR compiler.
-- Forge Injector v4-labelled archive SHA-256
-  `CB0BECED3F2D83D02D5FA47F494B307D52453549FD8DABF35CBE8BA3AAE4D154`;
-  executable SHA-256
-  `6D7318B2C66967B86B2EE5F4DFFDC6146EE44D2C728EA512E3A1760C7DC75D1F`.
-  It does not convert FBX/GLB/PNG into BFR resources. Its GUI also rejects the
-  reference patch's second default-mode BMS as an invalid zero chunk count.
-  It is retained as an external behavior comparison, not used as the final
-  extractor, resource compiler, or repacker.
-- DirectXTex `texconv` 2026.5.8.1 (Microsoft Authenticode valid), SHA-256
-  `DCFDEC10244E02CF5037FBA089C55FB7E1326B1C8181742D77D15FA5CB5EEF06`.
-- Trusted Oodle libraries are only the AnvilToolkit-bundled v9 and v7 DLLs,
-  SHA-256 `D484C81158B4E6EDB593DE75B1573992E304B008C133C62E7D383EACFD3DA995`
-  and `02FBF4C1E39DC3CCAA616226F0B6237AD7BCE9FDD8FE29D77BC7ECD9C37C738E`.
-  Neither is required by this reference patch. The separately downloaded
-  `tools/codec/oo2core-9` binary is untrusted and must not be loaded.
-
-## Measured Forge v50 contract
-
-The reference patch has nine outer entries: four typed resource bundles and
-five untyped metadata/index entries. Eight reachable BMS blocks contain 15
-decoded assets.
-
-- The stored compression field is `4`, not `8`.
-- Compressed records are raw LZ4 blocks. No LZO1X or Oodle chunk occurs in the
-  reference patch.
-- BMS0 uses TOC mode; BMS1 uses default mode without a TOC chunk-count table.
-- The extractor passes 346/346 checks and writes all 15 assets.
-- Default-mode compressed records are validated as flag, stored size, decoded
-  size, Adler-32 (seed 0), and raw LZ4 payload.
-
-An unchanged decoded-resource rebuild produces
-`reference_identity_reencoded.forge`, still 1,507,328 bytes, SHA-256
-`44A9C1EFDCC35AA9B9853A2D4EFBC07D0A8B806F2F25BB03D74BD3A3D7D9ABAA`.
-Its whole-file hash differs because the typed entries are deterministically
-recompressed, but all decoded resources are byte-identical, every untyped
-entry is copied exactly, and independent re-extraction passes 322/322 checks.
-This is the validated identity baseline for later replacement builds.
-
-## Resource contracts
-
-### Meshes
-
-The reference replaces two Mesh resources sharing material
-`0x000000BAC7CA10D9` and an identical 759-entry MeshBone table.
-
-| Resource | Reference vertices / triangles | Used joints |
-|---|---:|---:|
-| `0x00000081786E922F` | 1,041 / 1,384 | 165 |
-| `0x0000009611D6CEAE` | 627 / 948 | 382 |
-
-Format 1 uses 16/12/24-byte static, dynamic, and influence streams, up to
-eight influences, unsigned 16-bit global joint indices, and unsigned 16-bit
-triangle indices. Parse-to-serialize identity and reference GLB-to-Mesh
-identity both pass. The legacy 42-bone palette assumption is invalid here.
-
-The accepted Karin outputs contain 31,548 vertices / 48,030 triangles and
-27,820 vertices / 40,482 triangles. The manually accepted
-`rigid_hybrid_pivots` authoring GLB has SHA-256
-`3E71316DFD7807961140DDA17A39621561F647CB2045BBBA8A809DDACE89D6A4`.
-PBR front/three-quarter/back and three pose-stress views pass; strict
-parse-to-serialize and the 326-current/433-template MeshBone policy also pass.
-
-BFR uses the opposite triangle front-face convention from the canonical glTF.
-The two reference Meshes have mean accumulated geometric-normal dot products of
-`-0.90724` and `-0.92922`, while the original Karin compilations measured
-`+0.93586` and `+0.91670`. The deterministic derivative
-`work/model_pipeline/candidates/karin_target_bound_reversed_winding.glb`,
-SHA-256
-`ADCF4BAD9A0A48241BFED8010D68123FDED11AE918C86D09A51996D0EA7D6959`,
-reverses only triangle index order. Its compiled Mesh SHA-256 values are
-`6176833723256B7B57558629EF95235C634AEBC0E28B146A711D114A3E9B4373`
-and `5F4A00041D0A74B6F3AAF0D619773A262AE105E1DF4C4AEACDFEFE83F02E7D65`.
-Candidate N's solid-magenta runtime control proved that this winding change,
-not Material binding, removes the black-surface failure.
-
-### Current-build Skeleton authority
-
-The authoritative Skeleton is patch_01 resource `0x000002242390EC10`,
-SHA-256
-`804993637C9D57F0F385B20011934D80B6742F2A3016838CCD7EF47539BFF9E6`.
-All four Duncan/Walpole top BuildTables resolve through selection table
-`0x0000020134EADF32` to this resource. It matches 326/326 current target CRCs
-inside the 759-entry reference MeshBone table; position RMS is
-`3.75267399e-05`, and the next full-overlap candidate is 90.55 times worse.
-
-The Skeleton resource must remain unchanged. Final Meshes preserve all 759
-slots and all metadata, copy current Skeleton inverse-bind matrices into the
-326 CRC-matched slots, and preserve the remaining 433 template matrices
-byte-for-byte. The authority validator currently passes every one of those
-checks.
-
-### Source preparation, atlas, and textures
-
-The prepared source has ten meshes, 47,052 Blender vertices, 88,512 triangles,
-and a 243-bone source armature. Four selected appearance shape keys are baked,
-269,199 zero-weight assignments are removed, and weights are normalized. The
-prepared source render is pixel-identical to the original in three views.
-
-The authoring master is one 4096x4096, 4x4 atlas with 1,024-pixel tiles,
-24-pixel gutters, and 11 used material tiles. Candidate R downsamples the
-diffuse and normal runtime payloads to 2048x2048 with complete 12-mip chains. A
-source-atlas control retains all 88,512 triangles and changes only UV0/UV1. It
-proves the required origin conversion:
-
-`v_offset_gltf = 1 - bottom_offset - scale`
-
-The earlier bottom-origin offset sampled wrong rows, including the unused white
-tile. The canonical GLB uses the corrected top-origin transform and its final
-PBR renders passed manual acceptance. The packaged normal is DirectX `-Y` and
-has exactly one green-channel inversion; Blender QA inverts once back to
-OpenGL `+Y` before its Normal Map node. The signed DDS encoder performs no
-additional green inversion.
-
-Candidate R's three-resource surface bundle passes independent descriptor
-parsing, D3D12 footprint reconstruction, zero-padding checks, all 29 mip
-comparisons, exact DDS round trips, and signed-channel semantic decoding:
-
-| Role / resource | Format | Size | SHA-256 |
-|---|---|---:|---|
-| Diffuse `0x000000BAC7CA10DA` | DXGI 78, BC3 sRGB, 2048, 12 mips | 5,596,424 | `88442541C9EB76C6D91CDF1D59EE1DDD1C8D21F11FEF890E2D7663D41ADD8AA5` |
-| Flat normal `0x000000BAC7CA10DB` | DXGI 84, `BC5_SNORM`, 2048, 12 mips | 5,596,424 | `C1FD3691AECC64C4F9BE468DC68AC88BF7D8C0C5C3DFE9CFE4D47A0BBF7B4115` |
-| Reference specular `0x000000BAC7CA10DC` | DXGI 84, `BC5_SNORM`, 16, 5 mips | 3,336 | `798661D09E4EE1A8F624EAD9560D9B08CF9ECB37AB27AB8A6236410CE1305098` |
-
-Diffuse PNG values are already sRGB. The rejected conversion omitted
-`texconv -srgbi` and double-applied the transfer function; the accepted build
-uses `-f BC3_UNORM_SRGB -srgbi -srgbo -dx10`. Normal/specular use BFR
-pixel-format index 10, gamma 0, and the signed DXGI 84 `BC5_SNORM` contract;
-the unsigned DXGI 83 interpretation is rejected.
-`build_bfr_signed_bc5_dds.py` converts normal X/Y to signed floats, uses an
-`R32G32_FLOAT` intermediate, and emits explicit DX10 BC5 signed DDS.
-
-Each 2048 replacement consumes 21,860 256-byte pages. The 4096 full-mip probe
-consumes 87,396 pages and remains runtime-unverified, so 4096 is retained only
-as an authoring master. Candidate P used the full authored normal and remained
-strongly mottled; Candidate Q reduced tangent-space XY strength to 0.25 and
-remained visibly mottled even with the reference specular. Candidate R sets
-normal strength to 0.0. This neutralizes a source-normal/BFR-tangent-basis
-incompatibility while retaining geometric lighting from the Mesh vertex
-normals.
-
-### Material and alpha
-
-`Karin_Alpha` contains authored soft coverage; at threshold 128 only about
-2.19% of its rasterized base-mip texels pass. Current-game Material evidence
-identifies byte `0x75` as `flags[28] = AlphaTestEnabled`, while byte `0x76`
-remains `TwoSided`. Eighteen same-game Materials use the Copy / display-mode 1
-/ alpha-test combination.
-
-The alpha-test Material A/B/C variants passed parse-to-serialize and narrow
-byte-whitelist checks, but they were not accepted by the runtime candidate
-sequence. Candidate R preserves reference Material `0x000000BAC7CA10D9`,
-SHA-256
-`D3D093F430E0BE2140B8835F45C0FBC55756A4E32F41E2F6305DD3D44D35F9D2`,
-byte-for-byte. Its reference specular and all three Material TextureMap IDs are
-also unchanged. Authored alpha-test behavior, soft alpha failure, depth,
-shadows, and sorting remain a possible future experiment, not part of the
-private 1.0 release.
-
-## Runtime evidence and current boundary
-
-The identity-reencoded Forge launched on BuildID `24326718` and reached a
-playable ship save without a container-level crash. That validates the identity
-repack path, not the Karin resources.
-
-The runtime diagnosis proceeded through controlled candidates. Candidate J
-proved that both Meshes resolve directly through the reference Material to the
-three TextureMaps. Candidate N combined reversed winding with solid magenta and
-rendered broadly solid, proving the winding correction. Candidate O combined
-reversed winding with a 512 correct-sRGB diffuse control and rendered in Animus,
-gameplay, and motion. Candidate P restored 2048 authored surface maps but showed
-strong mottling. Candidate Q retained reference specular and reduced authored
-normal strength to 0.25, yet remained visibly mottled. Candidate R retained the
-reference specular/Material and used a flat 0.0-strength normal; its surface is
-clean.
-
-Candidate R Forge is 3,833,856 bytes, SHA-256
-`52355DAC381F1882B3349BDC1E4A40962083265AFE6B79377DE2BD80B7964113`.
-It changes four decoded resources: two reversed-winding Meshes, the 2048
-correct-sRGB diffuse, and the 2048 flat `BC5_SNORM` normal. Rebuild is `PASS`,
-and independent extraction passed 725/725 checks across 8 BMS blocks and 15
-assets. The v2 strict payload validator passed 3659/3659 and bound the package
-and rebuild report to exactly 4 changed resources, 2 explicitly preserved
-targets, and 11 byte-identical decoded resources. It also rehashed 58 source
-inputs and proved they remained unchanged.
-
-`candidate_r_animus_ready_02.png` and `candidate_r_gameplay_initial.png` prove
-clean Animus and night-gameplay surfaces. `candidate_r_gameplay_after_walk.png`,
-`candidate_r_sync_motion_01.png`, and `candidate_r_jump_motion.png` cover back,
-walk, synchronization, and jump motion without visible instability.
-`candidate_r_camera_arrow_test.png` adds brighter camera rotation, and
-`candidate_r_restart_gameplay_loaded.png` proves restart/reload to gameplay.
-The release manifest records 8 `OBSERVED_PASS` checks from these captures.
-
-The user then manually closed the session and explicitly stopped further
-Candidate R testing. Nine scopes remain `NOT_TESTED`: close front/face,
-sustained run/idle, parkour/climb, combat, swimming, ship/rain/wetness,
-cutscenes/close facial animation, distance/LOD, and the broad lighting/shadow/
-wet-surface matrix. These are not pass claims. They are accepted residual risks
-for the authorized private release and remain required for any public or
-comprehensive runtime validation.
-
-## Private release and final machine validation
-
-`scripts/build_private_release.py` generated
-`dist/Karin_Playable_1.0/` with exactly five files and the deterministic archive
-`dist/Karin_Playable_1.0.zip`. Read-only `--verify` reports `VERIFY PASS`. The
-archive SHA-256 is
-`6F6B72BC6B0DBB0D05CC9B6CA47CC61C9E30CD37A6F32C698D350E013FB3A36C`;
-the contained Forge SHA-256 is
-`52355DAC381F1882B3349BDC1E4A40962083265AFE6B79377DE2BD80B7964113`.
-The release manifest status is `STRUCTURAL_PASS_RUNTIME_PARTIAL`, with 8
-`OBSERVED_PASS` and 9 `NOT_TESTED`. Its validation inputs pin strict payload
-3659/3659, extraction 725/725, BuildID `24326718`, and game inventory 18/18.
-
-The final machine manifest schema is `karin-bfr-final-model-pipeline/v2`. It
-reports status `PASS_CANDIDATE_R_MACHINE_VALIDATION` and packaging status
-`PRIVATE_RELEASE_READY_WITH_DOCUMENTED_RUNTIME_SCOPE`. At that historical
-checkpoint it also verified that the then-installed
-`<steam-library>\steamapps\common\Assassin's Creed Black Flag Resynced\DataPC_boot_patch_02.forge`
-is 3,833,856 bytes and has Candidate R SHA-256
-`52355DAC381F1882B3349BDC1E4A40962083265AFE6B79377DE2BD80B7964113`.
-This is a private personal-use release with explicit runtime limits, not a full
-gameplay-certification claim.
-
-## Candidate V material-quality research
-
-Candidate V uses the historical Candidate U SockDiffuse (`68D09380...F09465`) as
-its immutable baseline. Earlier Candidate U-labeled exploratory directories are
-retained as provenance; all newly generated spec/gloss and WaterFlow Forges are
-rebased on SockDiffuse so they do not revert its localized diffuse correction.
-
-The native Duncan audit parsed three Materials with 101 DynamicProperties each,
-five TextureSets/slot groups, native streaming TextureMaps, and the relevant
-MaterialTemplate dependency. All 18 pinned source resources round-trip
-byte-identically. The shader-facing selectors are AlbedoMap, NormalMap,
-ZoneMap, and GrungeMap. Structural slot 4 is therefore not an emitted-light
-binding. Reconstructed slot-4 images are categorical RGB masks.
-
-Original Duncan high LOD provides the multi-material authority: three local
-index partitions with cumulative vertex/index starts and parallel primitive,
-instancing, Material, and UV-density arrays. The compact writer/parser now
-implements that contract. Final self-tests prove two distinct Material IDs,
-byte-identical strict round-trip, invalid-local-index rejection, and 32
-primitives totaling 33,312 vertices while each primitive remains below the
-signed-Int16 limit. Legacy single-primitive identity remains exact. This proves
-the Mesh serialization path, not Forge allocation of new Material resources.
-
-Six spec-map and four `Layer0_SpecGloss` probes were built from SockDiffuse.
-Each changes exactly one declared resource, re-extracts at 725/725, and passes
-strict payload validation. R/G semantics and scalar response remain runtime
-questions; semantic RG and GR atlases are mutually exclusive.
-
-The normal investigation mapped 59,368 source/target vertices and showed BFR
-frame pack/reparse mean dot near 0.99999 with zero tangent handedness mismatch.
-The material failure appears after UV quantization: 1/2048 UV storage moves
-coordinates by at most 0.000244140625 but changes Mikk tangents substantially
-on small islands. Hair and ClothB stored-vs-quantized-Mikk p05 dot falls to
-about -0.488 and 0.637. The Candidate V mesh therefore quantizes UV first,
-recomputes MikkTSpace, and splits discontinuities. Its compiled Meshes have
-31,910 and 27,886 vertices and pass strict Mesh/MeshBone validation.
-
-The authored normal was reprojected between the transported and final TBNs.
-The bake covers 620,082 triangle samples and 566,034 unique texels; overlap
-agreement mean is 0.9999956824 and no sample has negative Z before the positive
-hemisphere policy. +Y and -Y BC5_SNORM variants, five constant-axis resources,
-and eight SockDiffuse-based Forge probes pass full-mip TextureMap and strict
-Forge validation. Runtime must still select the green sign.
-
-Renderer strings prove emissive/GBuffer and global wetness capability. The
-bounded local scan covers 202 extracted asset occurrences, five fully parsed
-Materials, and one native MaterialTemplate. It finds no feature-named parsed
-DynamicProperty or TextureSelector. The template contains two raw
-`LightingEmissive` CRC occurrences; without a template/operator parser these
-remain leads. Two isolated `NG_WaterFlow_Intensity` probes exist only for the
-compact Material and do not prove global wetness behavior.
-
-The aggregate machine gate is
-`work/candidate_v_lab/candidate_v_material_lab_handoff.json`, status
-`PASS_OFFLINE_LAB_READY_RUNTIME_UNTESTED`. No integrated Candidate V Forge was
-built or installed.
-
-## Resynced native mouth/teeth suppression and Candidate AJ
-
-The legacy Black Flag file list identifies
-`CHR_Shared_MouthTeethEye_SELECTOR` BuildTable `0x0000000104E53943`, which
-resolves to old `CHR_Shared_EyeTeeth` LODSelector `0x000000003EE9A3C0` and
-`CHR_Shared_Teeth_Clean` Material `0x00000006C66E6789`. Those IDs do not occur
-in the Resynced boot archive and are naming/relationship evidence only.
-
-Scanning every non-empty `VisualPropertyNodeSolver` in the reference mod's
-injected BuildTables and extracting all referenced Resynced LODSelectors found
-the remapped mouth/teeth selector `0x00000244130CE35A`. Its five LOD Meshes are:
-
-- external `0x00000244130CE35B` and `0x0000024D485A75E8`;
-- embedded `0x0000024D485A75F6`, `0x0000024D485A7604`, and
-  `0x0000024D485A7612`.
-
-Strict geometry parsing places every vertex in the mouth volume, with one
-weighted bone and multiple upper/lower tooth-shaped connected components.
-Multiview previews contain no spheres or eye-height geometry. The shared
-Material is `0x0000020D6679DD8D`; its TextureSet is
-`0x0000020E8A7D3ABD`. A separately extracted bilateral eye candidate remains
-outside this chain. The old combined name therefore must not be used to infer
-that the Resynced selector contains eyes.
-
-BuildTable `0x00000330557EC362` contains 32 columns and exactly one occurrence
-of the selector. It is the `TargetGraphicObject` UInt64 of the final
-`VisualPropertyNodeSolver`, at file offset `0x1FFB`. AnvilToolkit source proves
-the field is a raw ClassID: mode precedes it, byte `0x1FFA` is reserved, and a
-Mask class follows it. Zero is a serializable empty ClassID and is not a
-wildcard. Candidate AJ preserves `0x1FFA=00` and changes only the following
-eight-byte target window to zero.
-
-The source BuildTable is 9,047 bytes, SHA-256
-`BF4313A35AF1473D1A60278C7C2FE21C08FD138603D657F348D485B4A74E04F8`;
-the patched BuildTable is the same size with SHA-256
-`2797F19426104AB061DB024ABABFE402AACA4D3DF08E7301C8A53894A3C8DA03`.
-Candidate AJ is Candidate AI plus this one decoded-resource delta. Its Forge is
-4,096,000 bytes, SHA-256
-`7F7D3D2EAB98F00F60B784074598A5A88249443B781F34FFC3BB78302EAE2E10`.
-Independent extraction passes 725/725; the AJ delta/readback validator passes
-62/62. It was historically installed and distributed as Karin Playable 1.5.
-Later runtime evidence showed that the null target did not hide the teeth, and
-BuildID `24424450` made the old Forge incompatible; Candidate AK supersedes it.
-
-Primary evidence for this stage:
-
-- `work/research/v15_native_mouth_catalog/blackflag_mouth_catalog.json`;
-- `work/research/v15_selector_material_match/resynced_eye_teeth_selector_report.md`;
-- `work/research/v15_native_mesh_preview/native_mouth_suppression_evidence.md`;
-- `work/research/v15_teeth_locator/native_mouth_locator.md`;
-- `work/research/v15_teeth_locator/teeth_null_patch_contract.json`;
-- `work/reports/candidate_aj_v15/teeth_suppression_patch.json`;
-- `work/reports/candidate_aj_v15/candidate_aj_v15_validation.json`;
-- `work/reports/candidate_aj_v15/candidate_aj_v15_runtime_release_manifest.json`;
-- `work/runtime_backups/2026-07-26_pre_candidate_aj_v15_4CABB898/INSTALLATION_RECORD.json`;
-- `dist/Karin_Playable_1.5/release_manifest.json`.
-
-## Primary evidence
-
-- `work/reports/reference_forge_v50_bms_extraction.json`
-- `work/reports/forge_v50_patch_identity_rebuild.json`
-- `work/reports/forge_v50_patch_identity_reextract.json`
-- `work/reports/game_install_inventory.json`
-- `work/reports/bfr_target_skeleton_match.json`
-- `work/model_pipeline/candidates/compiled_reversed_winding/meshbone_authority_validation.json`
-- `work/reports/source_atlas_control_contract.json`
-- `work/reports/diagnostics/candidate_k_binding_followup.md`
-- `work/reports/diagnostics/candidate_k_mesh_uv_followup.md`
-- `work/reports/diagnostics/diffuse_contract_followup.md`
-- `work/model_pipeline/candidates/karin_target_bound_reversed_winding_contract.json`
-- `work/model_pipeline/compiled_textures_atlas2048_flatnormal_refspec/bfr_texture_writer_contract.json`
-- `work/model_pipeline/compiled_textures_atlas2048_flatnormal_refspec/bfr_compiled_texture_verification.json`
-- `work/model_pipeline/compiled_material/bfr_alpha_test_material_candidates.json`
-- `work/reports/final_model_pipeline_manifest.json`
-- `work/reports/final_model_pipeline_manifest.md`
-- `work/reports/karin_candidate_q_forge_rebuild.json`
-- `work/reports/karin_candidate_r_forge_rebuild.json`
-- `work/reports/karin_candidate_r_extraction.json`
-- `work/reports/candidate_r_final_forge_payload_validation.json`
-- `work/reports/candidate_r_final_forge_payload_validation.md`
-- `work/reports/runtime/candidate_r_animus_ready_02.png`
-- `work/reports/runtime/candidate_r_gameplay_initial.png`
-- `work/reports/runtime/candidate_r_gameplay_after_walk.png`
-- `work/reports/runtime/candidate_r_sync_motion_01.png`
-- `work/reports/runtime/candidate_r_jump_motion.png`
-- `work/reports/runtime/candidate_r_camera_arrow_test.png`
-- `work/reports/runtime/candidate_r_restart_gameplay_loaded.png`
-- `work/reports/runtime/runtime_navigation_handoff.md`
-- `scripts/build_private_release.py`
-- `dist/Karin_Playable_1.0/release_manifest.json`
-- `dist/Karin_Playable_1.0/RUNTIME_SCOPE.md`
-- `dist/Karin_Playable_1.0/INSTALL_AND_ROLLBACK.md`
-- `dist/Karin_Playable_1.0/SHA256SUMS.txt`
-- `dist/Karin_Playable_1.0.zip`
-- `work/candidate_u_native_materials/native_duncan_material_contract.json`
-- `work/candidate_u_native_material_contract/native_texture_set_contract.json`
-- `work/candidate_u_native_emissive/native_emissive_reconstruction.json`
-- `work/mesh_multimaterial_selftest/final_verification/multimaterial_selftest.json`
-- `work/candidate_v_material_response/candidate_v_material_response_probes.json`
-- `work/candidate_u_normals/SUMMARY.md`
-- `work/candidate_u_normals/forge_matrix/forge_probe_matrix.json`
-- `work/candidate_v_surface_features/candidate_v_waterflow_probes.json`
-- `work/candidate_v_surface_features/local_template_discovery.json`
-- `work/candidate_u_surface_features/surface_feature_capability_scan/surface_feature_capability_scan.json`
-- `work/candidate_v_lab/candidate_v_material_lab_handoff.json`
-- `docs/CANDIDATE_V_MATERIAL_LAB.md`
-
-## Build 24424450 and Candidate AK findings
-
-The August update changed the executable and patch_01 but not boot:
-
-- BuildID `24424450`, depot manifest `4397710407098141927`;
-- `ACBlackFlag.exe` is 478,845,280 bytes, SHA-256
-  `8D52238155C9491F329C0B78AF2D00EE67AB5E03946EEA83E12B061B64B23140`;
-- `DataPC_boot_patch_01.forge` is 1,915,453,440 bytes, SHA-256
-  `D2C0A87FD663C154E837350E8B93A00DF847F6659DC19D4E96BACD84041620D7`;
-- `DataPC_boot.forge` remains byte-identical at
-  `144D947BD4B84709B891837C1A49893062AA9B79E2CECAF66C15FD884BC70A00`.
-
-The old AJ Forge (`7F7D3D2E...E2E10`) repeatedly exited with code 3 on the
-new build; with it disabled, the game launched normally. More importantly,
-runtime observation proved that zeroing the BuildTable target did not hide the
-native teeth. Candidate AK therefore restores Candidate AI's original
-BuildTable (`BF4313A3...E04F8`) and does not rely on an empty selector target.
-
-The verified native mouth chain has one selector and five pure-teeth Mesh LODs.
-Forge top-level TOC injection is append-and-repoint by selected resource ID, so
-embedded-child collision alone is not a sufficient override guarantee.
-Candidate AK mirrors the native topology as three explicit top-level entries:
-the selector chain with three embedded Meshes and the two external Mesh chains.
-The selector class payload is exact. Only each Mesh's clustered index-buffer
-window changes, and all 1,212 triangles become `(a,a,a)`. The eye selector and
-shared mouth Material are not modified.
-
-The pistol-capacity chest exposure is a skinning-clearance problem rather than
-a texture issue. The upper chest garment is approximately 83.39% Spine2 and
-16.00% Neck while the hidden skin core was approximately 98.89% Spine2 and
-0.94% Neck; local static clearance can be as low as 0.303 mm. Candidate AK
-aligns only the covered front Body weights and applies a topology-safe inward
-relief. The final accepted maximum is 1.797855563 mm, with 462 changed position
-vertices, 176 changed weight vertices, no flipped triangles, and ClothA exact.
-
-Final structural evidence:
-
-- `work/reports/candidate_ak_v151/candidate_ak_v151_release_validation.json`:
-  321 PASS, one EXPECTED_DEGENERATE, zero FAIL, 322 total;
-- `work/reports/candidate_ak_v151/candidate_ak_final_extraction.json`:
-  878/878, 12 entries, 21 assets;
-- final Forge: `185FDD4A0957A7DC2A19B59577CA688B09D81FFD42A161A40D284A9B48BF9160`;
-- deterministic 1.5.1 ZIP:
-  `11EB2C204C20A758F6868B72E25DE863498061B7922246DA9C7D5365CFA35332`.
-
-No automated runtime test is evidence for Candidate AK. Runtime acceptance is
-reserved for the user's manual test of teeth LODs, eyes, pistol-upgrade chest
-poses, and inherited geometry.
-
-## Candidate AL current-boot container findings
-
-The user's later manual test showed that Candidate AK's structurally valid
-standalone `patch_02` also crashes on BuildID `24424450`. This disproves the
-narrow hypothesis that AJ's null BuildTable alone caused the new-build crash.
-The remaining shared factor is the old reference-derived standalone container
-path, so Candidate AL uses the current boot's existing TOC rows instead.
-
-Selected extraction of the current boot proves that the four outfit rows and
-three native mouth rows use BMS version 3, field 8, 262144-byte chunks, and TOC
-mode for both BMS streams. Compressor calibration is exact: oo2core v9,
-compressor 9 (Mermaid), level 7 reproduces all seven original stored payload
-chunks byte-for-byte. Kraken/Normal produces valid cross-decodable data but
-does not reproduce current native bytes and is not accepted for AL.
-
-Candidate AL stage 1 retains the four Candidate AK decoded bundle indexes,
-variable opaque suffixes, asset ordering, and payloads byte-for-byte. Only BMS
-storage changes. Its repack report passes 1338/1338; output hashes are:
-
-- `0x24EB3F06DB8`: `CF47D8CE8E0CF655B5195C0B75AB55827213ABA9F074C819F199961B7EC67871`;
-- `0x24EB3F01215`: `73ECB260A1950A838311512962F699A6721341073A9581008FD4D329BD88A5D9`;
-- `0x24EB3F011DF`: `8F458F283CE39B8E58378CBD0F23728475C4E6E5B7D1698240454C741F587413`;
-- `0x24EB3F011FB`: `1F181D11C48C070F352EC68658AAE7B5F00F8742B53B61F3829D8EEBA32A43FC`.
-
-The transaction appends 1,874,517 bytes after the original archive and changes
-only offset/size in the four existing TOC rows. Installed boot size/hash are
-25,642,408,533 and
-`479FCB29C92163A8B830E4294F317FB57B46D76D8766B85FC2C4E11397E80580`.
-The full original backup remains exact at `144D947B...70A00`. Stage 1 excludes
-all native teeth overrides so user-side startup can isolate the container path.
-No automated game launch or test was performed.
-
-## Candidate AM chest-v3 and combined redirect findings
-
-The earlier bounded chest relief excluded already penetrating `gap <= 0`
-vertices and gave the underband only sub-millimetre effective retreat. The
-opaque cups cover deep Body surfaces by roughly 10-20 mm, so forcing the full
-breast surface inward is not a viable deformation fix. Candidate AM instead
-degenerates the 1,357 Body triangles whose centroids project at least 6 mm
-inside either cup or the underband. A deterministic bipartite keeper assignment
-retains all 553 vertices referenced only by those triangles, preserving the
-complete 31,548-vertex compiler domain while all selected triangles remain
-degenerate.
-
-The still-active boundary is handled separately: 129 position vertices receive
-at most 6 mm retreat, 138 Body weight vertices are matched to their covering
-garment, and 255 non-seam underband vertices are stabilized. The 55
-cup-underband seam vertices preserve position, joint, and weight bytes exactly.
-Five Spine2 pitch poses pass the recorded shallow-crossing gates. The final
-compiled hashes are Body `F291A428...9EEA4` and ClothA
-`77E90EFE...AF2B2`, both with zero dropped vertices.
-
-The current-boot chest-v3 outfit entry is 1,872,845 bytes / SHA-256
-`98EC6FE8707DD39496658D9A5F21E52BAC80388CC4D8F1150F6819BFD2F68D09`.
-The three mouth entries are 4,967, 7,914, and 4,495 bytes with hashes
-`685C26F0...83A0347`, `D6299E36...27F3A10`, and
-`BDF466FA...3782D40`. They mirror the native selector topology and preserve the
-selector class payload while all five teeth-only Mesh LODs contain 1,212
-degenerate triangles. The shared mouth Material and eye selector are untouched.
-
-Candidate AM appends these four entries to exact Candidate AL Stage 1 and
-repoints the primary outfit row plus the three existing mouth rows. Python and
-independent PowerShell streaming implementations both compute the same virtual
-archive: 25,644,298,754 bytes / SHA-256
-`1DAC6CB15731EDF877E762430B7257A36117602446B1E23E522BFB79CDEC9C28`.
-Installed readback reproduces that value. The immutable original full boot
-backup remains `144D947B...70A00`; Candidate AL Stage 1 remains the exact
-four-row rollback at `479FCB29...E80580`. No automated game test was performed.
-
-## Candidate AN live oral chains, nipple components, and shadow policy
-
-The user-side 1.5.3 screenshots disproved two remaining assumptions. First,
-the previously redirected `0x244130CE35A` chain is teeth geometry but is not
-the active Edward facial variant seen in the reported close-up. Current-boot
-incoming-reference and Mesh audits identify four parallel oral selectors:
-
-- `0x00000245C69AAABE`;
-- `0x00000245C69AAA1A`;
-- `0x00000245C69AAADA`;
-- `0x00000245C69AAB11`.
-
-Each selector owns one embedded low LOD and references external high and
-middle LOD Meshes. Per chain, these contain 640, 298, and 152 triangles;
-Candidate AN therefore covers 12 Meshes and 4,360 triangles. Every Mesh uses
-the shared oral Material `0x0000020D6679DD8D` and oral bounds. The neighboring
-head/face selector `0x245C69AAA0C` is explicitly excluded. The final entries
-retain each native bundle index, selector, material references, envelope,
-bounds, counts, and Oodle Mermaid/level-7 profile; only clustered index-buffer
-windows change to `(a,a,a)`.
-
-Second, the visible nipples are not residual cup-boundary triangles. They are
-two independent Body connected components, each 311 vertices / 589 triangles,
-outside the chest-v3 mask. Chest-v4 degenerates exactly those 1,178 triangles
-and uses a deterministic 622-triangle keeper assignment so the complete
-31,548-vertex compiler domain remains referenced. No positions, weights, UVs,
-normals, tangents, colors, or non-nipple indices change at this stage.
-
-The earlier Material flag-14 experiment was visually inert, but its historical
-assignment to `IsAtlasMaterial` was incorrect. Build 24424450 native descriptor
-access values prove `flag[14]` is `IsExcludedFromScreenSpaceShadows` and
-`flag[15]` is `IsAtlasMaterial`. Candidate X left the Material opaque-caster and
-Mesh caster paths enabled; Candidate AN changed only the compact Mesh
-shadow-caster field. Both Body and ClothA serialize `shadow_caster=false`; the
-outfit entry decodes to Body
-`47805CD7AF3010329707B985DB9DA87371E66CABACCF34B05A60D01B8A628891`
-and ClothA
-`77E90EFEE673B4544B269BACFC26EB5D9F903AC678266F4E156A620E9ADAF2B2`.
-This should remove conventional shadow-map self-shadow between hair, face,
-skin, and clothing, but can also reduce the character's ground shadow.
-
-Independent offline validation reports 404/404 custom checks and 1,028/1,028
-Oodle decode checks. The 13-entry transaction appends 1,980,025 bytes to exact
-Candidate AM 1.5.3 and produces 25,646,278,779 bytes / SHA-256
-`1369AE0E5B86880F33E5AB560A606801985501DF838F3681B61805E0B3F3DCE1`.
-The installed readback matches. No automated game launch or test was
-performed; all visual conclusions remain pending the user's manual runtime
-test.
-
-## Candidate AO full dynamic head and combined shadow findings
-
-The user-side 1.5.4 result proves that the four oral selectors above are still
-not the sole rendered source. Duncan's embedded visual BuildTable
-`0x330557EC362` references both those oral chains and the complete Edward
-dynamic-head selector `0x245C69AAA0C`. Its four embedded Mesh LODs cover the
-full native head, carry facial bones, and remain active during speech. This is
-the only observed chain consistent with animated Edward teeth surviving every
-teeth-only redirect.
-
-Candidate AO preserves the full-head selector byte-for-byte and degenerates
-only the clustered index windows of its four Meshes: 30,989, 13,041, 6,158,
-and 2,895 triangles, 53,083 total. A full scan of Build 24424450 patch_01 finds
-no top-level or embedded target-ID collision. The stored replacement is
-1,952,061 bytes / `A0C26B47...AEF655D` and passes 713/713 plus 120/120
-independent redecode checks.
-
-The current executable's Material descriptor routine at raw `0x036F7720`
-pairs field CRCs with member-bit access immediates. Anchoring member bit 14 to
-compact flag 0 yields `ShadowCasterOpaque` at flag 12 / `0x65`,
-`IsExcludedFromScreenSpaceShadows` at flag 14 / `0x67`, and
-`IsAtlasMaterial` at flag 15 / `0x68`. AnvilToolkit 1.3.6 cannot contradict
-this map because its Material supported-game list excludes Black Flag
-Resynced. AO changes exactly `0x65: 01 -> 00` and `0x67: 00 -> 01`, retaining
-AN's Body/Cloth Mesh caster disable. The combined outfit entry is 1,871,812
-bytes / `C2E4E47F...A6A8C02B` and passes 1,374/1,374.
-
-Independent validation passes 116/116. The two-entry transaction appends
-3,823,873 bytes to exact AN 1.5.4, modifies only two TOC offset/size fields,
-and installs 25,650,102,652 bytes / SHA-256
-`916594BA6AB3F65BE5EFBFDF85A994509AFF4357F9663A01A0C344BE20906035`.
-Installation and full installed readback pass. No automated game launch or
-visual test was performed; teeth removal, self-shadow reduction, and possible
-loss of the conventional character ground shadow require the user's manual
-runtime judgment.
+# 格式研究
+
+适用范围：Steam《Assassin's Creed IV Black Flag Resynced》（App `3751950`），BuildID `24326718`、
+`24424450`、`24833802`（见 §1）。资源 ID、偏移、TOC 行号都是这几个 build 下的 `build-sensitive`
+快照；Karin 相关的顶点数、三角形数是 `case-derived`。工具的取舍见 [工具链](TOOLCHAIN.md)，
+这些格式怎么用见 [角色替换](CHARACTER_REPLACEMENT.md)。
+
+## 1. 游戏 build
+
+| BuildID | 记录时间 | 变化 |
+| --- | --- | --- |
+| `24326718` | 2026-07-23 | 开工时的版本。参考 mod 的独立 `DataPC_boot_patch_02.forge` 可以用 |
+| `24424450` | 2026-08 更新（depot manifest `4397710407098141927`） | `ACBlackFlag.exe`（478,845,280 字节）和 `DataPC_boot_patch_01.forge`（1,915,453,440 字节）变了；`DataPC_boot.forge`（25,640,534,016 字节）逐字节不变。旧的独立 `patch_02` 启动即退出（§2.3） |
+| `24833802` | 2026-09 更新 | EXE 和 patch_01（2,058,878,976 字节）再次更新；boot 没被 Steam 改动（当时仍是 AX 安装后的状态） |
+
+`24424450` 下 boot 没变，所以 Karin 目标资源和原生口腔资源的 ID 仍然有效；当时的 patch_01 也没有覆盖
+这些顶层 ID。这只说明 ID 有效，不说明旧包能加载。
+
+## 2. Forge v50 容器
+
+### 2.1 参考 patch_02（BuildID 24326718）
+
+- 外层 9 个条目：4 个带类型的资源 bundle，5 个不带类型的元数据 / 索引条目（boot 补丁链的元数据）。
+  8 个可达的 BMS 块，共解出 15 个资源。
+- 存储压缩字段是 `4`，不是 `8`。压缩记录是 raw LZ4 块。参考 patch 里没有 LZO1X，也没有 Oodle。
+  早期笔记里「参考 Forge 是 LZO1X」的说法作废（`rejected`）。
+- BMS0 是 TOC 模式；BMS1 是 default 模式，没有 TOC 的块数表。Forge Injector 的 GUI 因此把第二个
+  BMS 当成「块数为零」拒绝。
+- default 模式的压缩记录依次是：flag、存储大小、解码大小、Adler-32（种子 0）、raw LZ4 数据。
+- 不要拿旧版 Forge 的经验推断 v50 的编解码含义。某一层只有在声明的输出大小和结构解析都通过时，才算解开。
+- 原样重建：解码后再按同样的 field-4 布局确定性地重新压缩。整文件哈希会变，但所有解码资源逐字节一致，
+  5 个不带类型的条目原样复制。这个结果是之后所有替换构建的基线。装进 BuildID `24326718` 能进到
+  可玩的船上存档，没有容器级崩溃（`runtime-load-pass`，只证明重打包路径，不涉及 Karin 资源）。
+- 补丁链元数据：新建更高编号的 patch 时，要把完整的 `PrefetchingFileInfos` 图带进对应的
+  `PrefetchInfoOverrides` 父集，并更新 `DeletedFilesManifest`。像参考 mod 那样直接占用
+  `DataPC_boot_patch_02.forge` 时，保留它已验证的元数据和资源，只改映射到的模型、材质、贴图条目。
+
+### 2.2 当前 boot 的条目（BuildID 24424450）
+
+- 4 个 Duncan 服装顶层行是 `0x24EB3F06DB8`（主条目，Karin 的两个 Mesh 和视觉 BuildTable 都在里面）、`0x24EB3F01215`、
+  `0x24EB3F011DF`、`0x24EB3F011FB`。
+- 这 4 个服装行和 3 个原生口腔行：BMS version 3，field 8，块大小 262,144 字节，两个 BMS 流都是 TOC 模式。
+- 原生编码参数是 oo2core v9、compressor 9（Mermaid）、level 7。它能把选中的 7 个原条目的存储数据
+  逐字节复现。Kraken / Normal 也能产出两个 Oodle DLL 都能解开的数据，但复现不了原字节，不采用。
+- bundle 索引的每条记录带一段可变的 104 字节不透明后缀。重新封装时它、资源顺序和资源数据都原样保留，
+  只换 BMS 容器。
+
+### 2.3 TOC 行、覆盖优先级、追加改指向
+
+- TOC 行 24 字节。顶层注入的做法是「按选中的资源 ID 追加，再改指向」：新条目追加到文件尾，
+  只改这一行的 offset / size，ID 和资源类型不变。Forge Injector 的完整条目策略也是这样：替换条目放在 TOC 之后，
+  只改选中的行。
+- 嵌入子资源与某个 ID 撞车，不足以保证覆盖生效。要覆盖的资源要作为顶层条目出现（AK 因此按原生拓扑写了
+  三个顶层条目，见 §7）。
+- patch_01 可以有同 ID、优先级更高的行，这时只改 boot 不生效：
+  - `0x24BBCF837FF` 在 patch_01 的 TOC 第 1216 行有另一份；
+  - 面部附件 `0x219100E82CE`、`0x219100E82CF`、`0x21D0DA0E887` 在 boot 和 patch_01 各有一份不同的副本，
+    生效的是 patch_01 的 TOC 第 1361、1362、1363 行。
+- 对 `24424450` 的 patch_01 全量扫描过：全头选择器 `0x245C69AAA0C` 的目标 ID 在 patch_01 里没有顶层或嵌入的撞车。
+- 玩家面部根 BuildTable `0x227F7B5EC6C` 在 boot 的 TOC 第 9,163 行。
+- BuildID `24424450` 下，从旧参考 patch 派生的独立 `patch_02` 不能用：AJ 反复以退出码 3 退出（禁用后游戏
+  正常启动）；结构校验全过的 AK 也启动即崩（两者都是 `runtime-rejected`）。剩下的共同因素是旧参考派生的
+  独立容器，所以从 AL 起改为向 boot（必要时连同 patch_01）的已有行追加改指向，做法见
+  [角色替换](CHARACTER_REPLACEMENT.md) §8.2。
+
+### 2.4 资源类型 ID
+
+| 类型 | ID |
+| --- | --- |
+| LODSelector | `0x51DC6B80` |
+| Mesh | `0x415D9568` |
+| `VisualPropertyNodeSolver` | `0x1D6F0AE7` |
+
+## 3. Compact Mesh
+
+参考 mod 替换两个 Mesh，共用 Material `0x000000BAC7CA10D9` 和同一张 759 项的 MeshBone 表。
+后期脚本把 Mesh0 叫 Body、Mesh1 叫 ClothA，但两者都装着多个源分段（例如 Mesh0 里有 ClothB，Mesh1 里有眼睛）。
+
+| 资源 | 参考 顶点 / 三角形 | 参考用到的骨 | Karin 1.0 顶点 / 三角形 |
+| --- | ---: | ---: | ---: |
+| Mesh0 `0x00000081786E922F` | 1,041 / 1,384 | 165 | 31,548 / 48,030 |
+| Mesh1 `0x0000009611D6CEAE` | 627 / 948 | 382 | 27,820 / 40,482 |
+
+- format 1：静态 / 动态 / 影响三条流分别 16 / 12 / 24 字节；最多 8 个影响；关节索引是无符号 16 位，
+  直接索引 759 项 MeshBone 表；三角形索引是无符号 16 位。
+- 没有逐 primitive 的骨调色板。旧的「42 骨调色板」假设在这里不成立（`rejected`），参考的两个 primitive
+  本来就各用了 165 和 382 根全局骨。
+- 8 个字节权重之和要正好等于 255。
+- 解析再序列化逐字节一致；参考 GLB 重新编译成 Mesh 也逐字节一致。
+- **正面约定与 glTF 相反**。参考两个 Mesh 的平均累积几何法线点积是 −0.90724 / −0.92922，最初编译的 Karin
+  是 +0.93586 / +0.91670（`invariant`，本作所有 compact Mesh 适用）。
+- UV 以 1/2048 精度存储，坐标最多移动 0.000244140625，但小 UV 岛上的 MikkTSpace 切线会明显变化：
+  Hair 和 ClothB 的「存储切线 vs 量化后重算的 Mikk 切线」p05 点积降到约 −0.488 和 0.637。BFR 的 TBN
+  打包再解析本身没问题：59,368 个源 / 目标顶点平均点积约 0.99999，手性零不一致。
+- 位置量化：编译器默认范围是 2.0 m（factor 2.0）。每个 Mesh 有 32 字节的局部包围盒记录。
+- `MeshInstancingData.shadow_caster`：每个 primitive 一个字节。Karin 的 UV 密度用 8.0。
+- 多 primitive：原生 Duncan 的高 LOD 有三个局部索引分区，带累积的顶点 / 索引起点，以及平行的
+  primitive、instancing、Material、UV 密度数组。compact 写出器能写这种结构，离线自测也通过，但游戏实机
+  不按离线假设把 `min_index` 当基顶点用（Candidate Y，`runtime-rejected`）。本作只用单 primitive，
+  见 [角色替换](CHARACTER_REPLACEMENT.md) §6.3。
+
+## 4. MeshBone 与 Skeleton
+
+- 当前 build 的权威 Skeleton 是 patch_01 资源 `0x000002242390EC10`。四个 Duncan / Walpole 顶层 BuildTable
+  都经选择表 `0x0000020134EADF32` 解析到它。在参考的 759 项 MeshBone 表里，它匹配全部 326 个当前目标 CRC，
+  位置 RMS 为 `3.75267399e-05`；第二好的全重叠候选差 90.55 倍。
+- Skeleton 资源本身不改。Karin 的 Mesh 保留全部 759 个槽和元数据：326 个 CRC 匹配的槽写入当前 Skeleton 的
+  inverse bind 矩阵，其余 433 个槽逐字节保留参考 Mesh 的模板矩阵。
+- Mesh 里嵌的 MeshBone 表平铺出来不是 Skeleton 层级，父子关系要从本体游戏取。
+- 眼睛：Mesh1 有 822 个眼睛顶点（每只 411），权重在 Head（槽 162）和 `FB_EyeRoot_L`（槽 210）或
+  `FB_EyeRoot_R`（槽 212）上。通用身体 Skeleton 里没有这两个眼根 CRC，它们来自运行时选中的面部 Skeleton
+  （见 §8.3）。
+
+## 5. TextureMap
+
+参考 Material 直接引用三张 TextureMap：diffuse `0x000000BAC7CA10DA`、法线 `0x000000BAC7CA10DB`、
+specular `0x000000BAC7CA10DC`。
+
+| 角色 | 格式 | Karin 的取值 |
+| --- | --- | --- |
+| diffuse | DXGI 78，`BC3_UNORM_SRGB` | 2048，12 级 mip，DX10 alpha mode 0 |
+| 法线 | BFR 像素格式索引 10，gamma 0，DXGI 84 `BC5_SNORM` | 2048，12 级 mip，平坦（强度 0） |
+| specular | 同上 | 沿用参考的 16×16、5 级 mip |
+
+- 法线和 specular 是有符号的 DXGI 84。按无符号 DXGI 83 理解是错的（`rejected`）。
+- 法线通道约定：打包进游戏的是 DirectX −Y。
+- 每张 2048 的替换占 21,860 个 256 字节页；4096 全 mip 的探针占 87,396 页，没有在游戏里验证过。
+- 编译后的 D3D12 足迹：行填充和放置填充都必须是零。
+- 原生（platform 3）资源的像素格式表与 compact 资源不同：原生 Duncan 法线的索引 10 是 `BC7_UNORM`，
+  compact 参考资源的索引 10 是 `BC5_SNORM`。不要把 compact 的表套到原生资源上。
+
+## 6. Material
+
+### 6.1 Compact 参考 Material
+
+- `0x000000BAC7CA10D9`，589 字节，直接引用 §5 的三张 TextureMap，没有顶层 TextureSet。Candidate J 在游戏里
+  证明两个 Mesh 就是经这个 Material 找到三张贴图的。
+- 字节 `0x75` 是 `flags[28] = AlphaTestEnabled`，`0x76` 是 `TwoSided`（来自当前游戏的 Material 对照）。
+  同一游戏里有 18 个 Material 用 Copy / display-mode 1 / alpha-test 的组合。
+- 阴影相关字段由 BuildID `24424450` 的 EXE 确定：原始偏移 `0x036F7720` 处的 Material 描述符例程把字段 CRC
+  和成员位访问立即数配对；把成员位 14 锚定到 compact flag 0，得到：
+
+  ```text
+  flag[12] / 0x65 = ShadowCasterOpaque
+  flag[14] / 0x67 = IsExcludedFromScreenSpaceShadows
+  flag[15] / 0x68 = IsAtlasMaterial
+  ```
+
+  这是按 CRC 与访问立即数配对得出的，不是按注册顺序猜的。AnvilToolkit 1.3.6 的 Material 序列化器支持列表里
+  没有 Black Flag Resynced（`Game.BlackFlagResynced` 缺席），它的旧分支不能用来推字段名。Candidate X 复盘时
+  一度把 flag 14 认作 `IsAtlasMaterial`，已被这张表推翻（`rejected`）。参考 Material 的取值是
+  `0x65 = 01`、`0x67 = 00`。
+- 可调参数：`Layer0_SpecGloss`（参考值 1.0）；`NG_WaterFlow_Intensity` 存在于 compact Material，但审计过的
+  Duncan 原生 Material 里都没有，名字不能证明它控制雨湿、粗糙度变暗或全局水效果。当前 Material 里没有
+  能单独调 Karin AO 强度的安全属性。
+
+### 6.2 原生 Duncan 材质
+
+- 3 个 Material，各 101 个 DynamicProperty；5 个 TextureSet / 槽组；原生的流式 TextureMap；
+  一个 MaterialTemplate 依赖。审计过的 18 个资源都能逐字节往返。
+- 面向着色器的选择器是 AlbedoMap、NormalMap、ZoneMap、GrungeMap。TextureSet 有 14 个槽；结构上的槽 4 由
+  `ZoneMap` 选中，内容是分类 RGB 区域掩码，**不是自发光**。重建产物文件名里的 `emissive` 前缀只是历史命名。
+- 渲染器字符串说明引擎有自发光 / GBuffer 和全局湿润能力。在已提取资源里做的有界扫描（202 次资源出现、
+  5 个完整解析的 Material、1 个原生 MaterialTemplate）没有找到以这些特性命名的 DynamicProperty 或
+  TextureSelector。模板里有两处原始的 `LightingEmissive` CRC，没有模板 / 运算符解析器之前只算线索
+  （`hypothesis`）。
+
+### 6.3 共享 Material
+
+| Material | 谁在用 | 注意 |
+| --- | --- | --- |
+| `0x0000020D6679DD8D`（TextureSet `0x0000020E8A7D3ABD`） | 牙齿选择器 `0x244130CE35A` 和 4 条口腔选择器链 | 共享，不改 |
+| `0x22752155CA7` | 活跃口腔选择器的 9 个 Mesh，另有两个非玩家 Mesh | 关掉它会影响玩家闭包之外的模型 |
+| `0x1F613012A06` | 原生动态头部家族（§8.4） | 共享 |
+| `0x21910093390`、`0x22DB3D2B109` | 面部附件 `0x219100E82CE` | 名字不能证明是牙齿 |
+
+## 7. 原生 clustered Mesh（LODSelector 的 LOD）
+
+- 一个 LODSelector 自带若干嵌入的 LOD Mesh（与选择器同一条目），另外引用外部的 LOD Mesh 条目。
+- 每个 LOD Mesh 只有一个 clustered UInt16 三角形索引缓冲；另外五个非 clustered 的 MeshData 缓冲是空的；
+  precompute 缓冲是蒙皮数据，不是第二条三角形流。所以不存在「另一条索引路径」。
+- 有的 Mesh 有两个 primitive，对应两个 clustered 索引窗口（例如面部附件的 5 个 LOD 共 10 个 primitive）。
+- 退化做法：只在索引窗口内把每个三角形 `(a,b,c)` 改成 `(a,a,a)`。选择器的类数据、Material 引用、envelope、
+  包围盒、计数、顶点数据、蒙皮、blend shape 都不动。
+
+## 8. BuildTable 与可见性
+
+### 8.1 Karin 服装里的可见性规则（`0x00000330557EC362`）
+
+这是 Karin 服装条目 `0x24EB3F06DB8` 里嵌的视觉 BuildTable，9,047 字节，32 列。它同时引用了 §8.4 里的
+牙齿 / 口腔链和 Edward 完整动态头选择器 `0x245C69AAA0C`。
+
+- `VisualPropertyNodeSolver`（`0x1D6F0AE7`）在这些 compact 资源里每个 50 字节。表里有 31 条实例可见性规则。
+- 规则的第二个 PropertyPath 节点指向 `Active`，哈希 `0x4CB2F934`（用本地 Anvil 哈希字典核对过）。
+- 第 20004 列指向原生口腔选择器 `0x256689B49E2`，它那一行的 Bool 在资源字节 8,990 处，值为 `true`：
+  参考 mod 显式启用了 Edward 原生口腔。同一个字节在存储的服装条目里位于第 11,792 字节。
+  另一个被启用的选择器 `0x1F4353D91FE` 是一对原生眼球（218 顶点、380 三角形、两根骨）。
+- 口腔选择器 `0x256689B49E2` 从更新后的 patch_01 提取：其 LOD `0x256689B9806` 有 827 顶点、707 三角形、
+  75 根面部骨，包围盒是紧凑的口腔范围。
+- 最后一个 solver 的布局（AJ 时期测得，偏移相对资源起点）：
+
+  | 偏移 | 内容 |
+  | --- | --- |
+  | `0x1FF2` | solver 哈希 |
+  | `0x1FF6..0x1FF9` | mode |
+  | `0x1FFA` | 保留字节，必须是 `00` |
+  | `0x1FFB..0x2002` | `TargetGraphicObject`，UInt64，小端；原值 `5A E3 0C 13 44 02 00 00`（`0x244130CE35A`） |
+  | 其后 | Mask 类 |
+
+  AnvilToolkit 源码证明这个字段是原始 ClassID。零是可序列化的空 ClassID，不是通配符；实机里把它置零也
+  藏不住牙齿（AJ，`runtime-rejected`）。AJ 的构建只在源哈希、目标偏移唯一、包装、列数、solver 哈希、mode、保留字节和其后的
+  Mask 类全部吻合时才执行；结果是同尺寸的资源，只有这 8 字节不同。
+
+### 8.2 行与引用的结构（用 BfrBuildTableHarness 解析）
+
+- 玩家面部根 `0x227F7B5EC6C`，1,434 字节，可以完整解析到文件尾。它有 8 个行组件，制作顺序是
+  `1,3,5,4,2,8,9,11`；按数字排序不是可靠的行不变量。
+- 行键 1 里有唯一一个指向原生头部主表 `0x227F7B610C3` 的 BuildTable 引用，在字节 1,348。BuildTable 引用是
+  9 字节：1 字节标记 + 8 字节 ID；AV 把「标记 1 + ID」改成「标记 3 + 零 ID」，字节长度、根 ID、行元数据和其余七个同级引用都不变。
+  当时的分支边界检查证明被压掉的子树包含 `0x259BBD9F22D`、`0x23ACC3BE642`、`0x245C69AAA0C`，且不含四个 Karin / Duncan
+  服装 BuildTable 和 Karin 的两个 Mesh；但它没有考虑眼睛骨架（§8.3）。
+- `GraphicObject / Handle`：1 字节零标记 + 8 字节 ClassID。清空时只清 ID，保留标记和序列化长度。
+- dynamic-head 子树有 149 张 BuildTable，其中 103 张能解析到文件尾；另外 46 张是复杂的路由 / 属性表（行键 key4），
+  解析不了，里面也没有 GraphicObject 元数据。
+- 眼睛骨架根 `0x228EA92F0B2` 自身没有直接的 GraphicObject 或 Skeleton 值。它的 91 张子叶子表各两行，
+  182 行每行有一个原生 `GraphicObject / Handle` 和一个独立的 `Skeleton / Handle`，另有
+  SkeletonStateModifier、其他 Handle、PropertyPath 和默认选择尾部。182 个 Skeleton 各不相同，都同时含
+  `FB_EyeRoot_L` 和 `FB_EyeRoot_R` 的 CRC。
+
+### 8.3 玩家面部的引用链
+
+```text
+眼睛骨架：  0x227F7B5EC6C -> 0x227F7B610C3 -> 0x227F7B963FC
+              -> 0x228EA92F0B2 -> 运行时选中的面部 Skeleton
+动态头几何：0x227F7B610C3 -> 0x246B97967AB -> 0x22A5CF92912
+面部附件：  0x227F7B5EC6C -> 0x22ED455CD30 -> 0x22A5CFBC1C5
+              -> 0x1FAFE239799 -> 0x1FE860BC624 -> 0x219100E82CE
+```
+
+- 眼睛骨架子树里有 182 个同时含两个眼根 CRC 的候选 Skeleton；dynamic-head 子树有 192 个 Skeleton，
+  没有一个含这对 CRC。所以头部主表 `0x227F7B610C3` 管的不只是口腔几何，还管眼睛骨架。
+- 面部附件链的最后一行是解析出的 `GraphicObject / Handle`，不是按相邻 ID 推的。
+- 从根出发、展开所有自定义选项的完整闭包有 2,663 张 BuildTable、49,149 条带上下文的边、1,459 个几何条目。
+  这是离线的「可能性图」，不是运行时实际选中的行状态。
+
+### 8.4 原生口腔 / 头部资源一览
+
+| 资源 | 内容 | 动过它的版本 | 结果 |
+| --- | --- | --- | --- |
+| 旧版 `CHR_Shared_MouthTeethEye_SELECTOR` `0x0000000104E53943` → `CHR_Shared_EyeTeeth` `0x000000003EE9A3C0`，Material `CHR_Shared_Teeth_Clean` `0x00000006C66E6789` | 原版黑旗文件列表里的名字 | — | 这些 ID 在 Resynced 的 boot 里不存在，只能当命名线索；不能据此认为 Resynced 的选择器里有眼睛 |
+| `0x00000244130CE35A` | 牙齿选择器（扫参考 mod 注入的 BuildTable 里所有非空 solver 目标找到）。嵌入 LOD `0x0000024D485A75F6`、`0x0000024D485A7604`、`0x0000024D485A7612`，外部 LOD `0x00000244130CE35B`、`0x0000024D485A75E8`；所有顶点都在口腔范围内，单骨权重，多个上下齿形状的连通块，多视角预览里没有球体或眼睛高度的几何；另提取到的一个双侧眼睛候选不在这条链上；Material `0x20D6679DD8D` | AJ 置空目标；AK、AM 退化 5 个 LOD（1,212 三角形） | 是牙齿，但不是游戏里看到的那个 Edward 面部变体 |
+| `0x00000245C69AAABE`、`0x00000245C69AAA1A`、`0x00000245C69AAADA`、`0x00000245C69AAB11` | 4 条并行口腔选择器，各有 1 个嵌入低 LOD 和外部高 / 中 LOD，每条 640 / 298 / 152 三角形，共 12 个 Mesh、4,360 三角形；都用口腔 Material 和口腔包围盒。相邻的头 / 脸选择器 `0x245C69AAA0C` 当时被刻意排除 | AN 退化 | 仍不是唯一的渲染来源 |
+| `0x245C69AAA0C` | Edward 完整动态头选择器（575 字节），4 个嵌入的全头 LOD（30,989 / 13,041 / 6,158 / 2,895，共 53,083 三角形），带面部骨，说话时动 | AO 退化 | 牙齿仍在 |
+| `0x259BBD9F22D`（5 个 LOD）、`0x23ACC3BE642`（4 个 LOD） | 玩家根闭包里的活跃口腔选择器，共 9 个 Mesh、4,060 三角形；`0x24BBCF837FF` 在 patch_01 有高优先级同 ID 行 | AP 退化 | 口腔在脸上的阴影消失，但一个尖形面部附件还在 |
+| `0x219100E82CE` | 面部附件：5 个 LOD、10 个 primitive、2,763 三角形；开放、平面、尖形；外部高 LOD `0x219100E82CF`、中 LOD `0x21D0DA0E887` | AU 退化 | 可见的口腔没变。零售版的语义名未知 |
+| `0x256BC0F5ABD` | 细长的竖直壳体 | 未动 | 外形与游戏里的物体不符，也不在玩家闭包里 |
+| `0x227F7B610C3` | 原生头部主表 | AV 置空引用 | 牙齿、牙龈消失，但两只眼睛跑到胸前 |
+| dynamic-head 子树的 97 个叶子 Handle | — | AW 清空 | 眼睛回位，牙齿回来 |
+| `0x228EA92F0B2` 下的 182 个 GraphicObject | 解析到 93 个 LODSelector，全是同一个原生动态头家族：Mesh `0x21600C18186`、`0x21600C1818D`、`0x21600C18194`，Material `0x1F613012A06`；中 LOD 1,968 顶点、3,676 三角形、30 骨，全头包围盒 | AX 清空 | NPC 头部消失，Karin 口腔仍在：这些是 NPC 共用表 |
+| `0x256689B49E2` | 被服装可见性规则显式启用的原生口腔（§8.1） | AY 把 `Active` Bool 置 0 | 修复，用户确认（`runtime-confirmed`） |

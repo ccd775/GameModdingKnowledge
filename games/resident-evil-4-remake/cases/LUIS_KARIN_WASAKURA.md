@@ -1,415 +1,233 @@
-# Case Study: Karin Wasakura Replaces Luis
+# 案例：Karin Wasakura 替换 Luis（2026-08-06）
 
-> Status: r5 accepted by the user for the delivered task scope
-> Project: `RE4/Karin_wasakura_replace_luis`
-> Snapshot date: 2026-08-06
-> Game build: Steam `22377325`
-> Evidence level: offline gates accepted; exact r5 package is
-> `runtime-confirmed` for the stated user-acceptance scope
-> Reuse class: mixed invariant, case-derived, rejected, and build-sensitive;
-> every route, count, transform, bone ID, Chain group, and hash below is a case
-> value unless explicitly classified otherwise
+项目目录 `RE4/Karin_wasakura_replace_luis`，游戏 Steam build `22377325`。替换范围是主线和佣兵模式里所有读取 Luis 资源的槽位。
+源模型是用户提供的优化版 Karin Wasakura Blend/FBX；同源 VRM 提供保存的形态键状态、弹簧骨、碰撞体、材质和许可信息。
+参考 mod 是一个私有的 Merchant 替换 mod，只借用它的图集、材质和打包方式；Luis 的路径、骨架、Chain 和 PFB 一律以当前 build
+的资源和独立提取的「资源—读取组件」对照表为准。最终 r5 经用户实机验收（2026-08-06）。
 
-## Scope And Accepted Result
+下面这些都是本案数值，只对这个源模型、目标和 build 有效：主线 / 佣兵的路由路径和资源后缀，身体 240 骨 / 头 71 骨 / 脸 17 骨的
+骨架合同和全部 `KRB_*` / `KRH_*` ID，缩放 `1.463541989263906`，鞋底偏移 `0.03591229021549225 m`，碰撞体阈值、Chain 组、
+路由头、末端长度、被关掉的裙片成员，三个 PFB 字段、FBXSKEL 别名、材质参数和 TEX 打包方式。换模型、目标、build 或工具版本，
+都要重新提取、重新测量。
 
-This project replaced Luis in campaign and Mercenaries consumers with the
-supplied optimized Karin Wasakura Blend/FBX. A sibling VRM supplied saved-state,
-spring, collider, material, and license semantics. A private Merchant Mod was
-useful for atlas/material/package examples, but it was not Luis route, skeleton,
-Chain, or PFB authority. Current build resources and the independently extracted
-consumer matrix supplied those contracts.
+源模型、贴图、参考 mod 和生成的游戏文件都不随本库发布。项目的输入锁定记录了源文件哈希和本次授权任务用到的 VRM 元数据；
+技术验收和实机验收都不扩大再分发权利。
 
-The accepted package is:
+## 版本轨迹
 
-```text
-Output/Karin_Wasakura_Replace_Luis_RE4R_build22377325.zip
-Size 96,328,944 bytes
-SHA-256 078C83A7592D9422B013C781DD8565D1723C8D819F18E6D3845504D87770488A
-47 runtime resources / 54 total files
-```
-
-The exact tested bytes are also preserved under `Work/accepted-candidates`.
-The user first reported that the r5 skirt appearance was normal, then explicitly
-stated that task acceptance passed. The final acceptance is bound by task
-context to the unique r5 archive above. It confirms the user-observed Atlas,
-fringe/ribbon, body-proportion, shoe-floor, and skirt-silhouette scopes. It does
-not invent an itemized campaign/Mercenaries, costume, chapter, cutscene,
-animation, lighting, conflict, cold-start, or long-session matrix.
-
-Authoritative state and evidence:
-
-- [`SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-20260806-r5-task-accepted.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`final-package-verification.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Candidate And Runtime Timeline
-
-| Candidate | Exact runtime result | Durable conclusion |
+| 版本 | 改动 | 实机结果 |
 | --- | --- | --- |
-| Initial UV1 package `886DAFFC...C7D4` | Atlas images loaded, but face, hair, skin, and clothing sampled unrelated regions | A self-consistent Mesh round-trip did not prove that runtime UV1 carried the source material's intended UV set |
-| r2 `3B5E711E...D079` | Textures were corrected; fringe and green ribbons stayed lifted, one skirt side collapsed, torso looked stretched, and soles entered the floor | The UV repair was valid, but packaging/offline closure did not prove physics, proportions, or runtime ground contact |
-| r3 `CDEE0D11...3D1D` | Fringe, ribbons, proportions, and shoe-floor appearance were corrected; one skirt side remained abnormally compressed/displaced | Terminal, collider, proportion, and lower-leg fixes were positive runtime observations; the remaining failure was branch-local |
-| r4 `E9DF731F...977` | The suppressed side became normal while the still-dynamic opposite side bulged outward | The screenshot's earlier directional interpretation was unreliable, but the controlled Chain-only delta still isolated the active solver as causal |
-| r5 `078C83A7...88A` | Both skirt sides had a normal silhouette; user then accepted the task | Bilateral side-panel static hierarchy was accepted; center/back skirt physics remained active |
+| 初版 | UV 层顺序为 `[UV_Source, UV_Atlas]` | 图集加载了，但脸、头发、皮肤、衣服都采样到不相干的区域 |
+| r2 | `UV_Atlas` 提到第 0 层 | 贴图对了；前发和绿丝带一直翘着，一侧裙子塌陷，躯干显得拉长，鞋底陷进地面 |
+| r3 | 以 Hip 为锚的全局相似变换保持源比例；鞋刚性抬高、小腿渐变；VRM 碰撞体按最终坐标重算；前发和丝带加末端辅助骨 | 前发、丝带、比例、鞋底触地都修好；一侧裙子仍异常压扁、错位 |
+| r4 | 只改 3 个身体 Chain：关掉源 `skirt_R_*` 路径 | 被关掉的那一侧正常了，仍在动态解算的另一侧向外鼓 |
+| r5 | 只改 3 个身体 Chain：两侧裙片都关掉 Chain，72 根侧裙骨保留为静态层级；中片、后片保持动态 | 两侧裙子外形正常，用户随后验收整个任务（`runtime-confirmed`） |
 
-Every rejected archive was preserved as a negative control. A newer candidate
-did not erase narrower accepted subcontracts from its parent: for example, the
-r2 runtime rejection did not invalidate the source-to-runtime UV repair.
+每一版的结论只写到它证明的范围：
 
-## Source, Build, And Bone-Budget Contract
+- 初版：Mesh 自己导出再导入一致，不能证明运行时 UV1 就是源材质要用的那套 UV。
+- r2：UV 修复有效。打包和离线闭合证明不了物理、比例和实机触地。
+- r3：末端骨、碰撞体、比例和小腿修正在实机上都是正面观察；剩下的故障局限在一个分支。
+- r4：之前按截图判断的左右方向不可靠。但这一版只改了 Chain，仍然证明了坏外形来自运行中的解算。
+- r5：两侧裙片改静态层级被接受；中片、后片仍有物理。
 
-The optimized Blend snapshot contained 16 Mesh objects, 63,213 vertices,
-112,861 triangles, 277 bones, and 264 weighted bones. Five nonzero saved shape
-states were evaluated and baked exactly once. The sibling VRM supplied 33 spring
-groups, 67 spring roots, 13 collider groups, and 32 colliders. These counts and
-saved values are case-derived, not Karin or Luis constants.
+每个被拒的包都保留下来作反例。新版本不抹掉上一版已被单独证明的子结论：r2 被实机拒绝，不推翻它的 UV 修复。
 
-The source representations had separate authority:
+r5 的验收覆盖用户看到的图集、前发和丝带、身体比例、鞋底与地面、裙子外形。验收紧接在唯一的 r5 包交付之后，按上下文对应到这个包。
 
-- Blend geometry and weights were the authored visual source;
-- VRM spring/collider metadata supplied physical semantics;
-- current Luis resources supplied consumer, route, version, header, control,
-  and target animation contracts;
-- the private Merchant reference supplied only the material/package roles that
-  were independently applicable.
+## 1. 源文件与骨数预算
 
-The body Mesh reached 240 bones by retaining 77 current-Luis base bones and 163
-Wasakura physical bones. Adding 32 unweighted compatibility helpers from an
-earlier Luis case would have exceeded the 256-bone project limit. The project
-therefore omitted those helpers, patched exactly three current-build PFB
-`JointConstraints` Boolean fields, and left native JCNS/JMAP out of the package.
-The reusable lesson is to solve bone budget and control strategy together before
-authoring; the counts and PFB fields are build-sensitive.
+优化版 Blend 快照：16 个 Mesh 物体，63,213 个顶点，112,861 个三角形，277 根骨，其中 264 根有权重。5 个非零的保存形态键状态
+按求值结果烘焙，只烘焙一次。同源 VRM：33 个弹簧组、67 个弹簧根、13 个碰撞体组、32 个碰撞体。这些都是本案数值，
+不是 Karin 或 Luis 的常量。
 
-## Runtime UV Routing, Not Blender Active State
+几个来源各管一块：
 
-`invariant` contract demonstrated by a runtime rejection and accepted repair:
+- Blend 的几何和权重是视觉来源；
+- VRM 的弹簧和碰撞体元数据提供物理语义；
+- 当前 build 的 Luis 资源提供读取组件、路由、版本、文件头、控制和目标动作合同；
+- 私有 Merchant 参考只提供能独立套用的材质和打包角色。
 
-A UV layer's name or Blender active/render flag does not prove which serialized
-runtime UV stream the exporter will write. The contract must close all four
-links:
+身体 Mesh 用了 240 根骨：当前 Luis 的 77 根基础骨，加 163 根 Wasakura 物理骨。早先一个 Luis 案例加过 32 根无权重的兼容辅助骨，
+这次再加就超过项目的 256 骨上限。所以这次不加这些辅助骨，改为修补当前 build PFB 里恰好三个 `JointConstraints` 布尔字段，
+包里不放原生 JCNS / JMAP。教训：骨数预算和控制策略要在制作前一起定。具体骨数和 PFB 字段是 `build-sensitive`。
+
+## 2. 运行时 UV 看层的顺序，不看 Blender 的激活标记
+
+`invariant`，由一次实机拒绝和被接受的修复证明（另见[技术合同](../TECHNICAL_CONTRACTS.md) §3.8）。
+
+UV 层的名字和 Blender 的 active / render 标记，都证明不了导出器会把哪一层写成运行时的哪个 UV 流。四环都要对上：
 
 ```text
-source material intent
--> authoring UV layer and positional index
--> serialized Mesh UV stream
--> runtime material/MMTR sample
+源材质要用的 UV
+-> 制作时的 UV 层及其位置序号
+-> 写进 Mesh 的 UV 流
+-> 运行时材质 / MMTR 的采样
 ```
 
-All four Wasakura source materials used `UV_Atlas`. The rejected authoring
-objects ordered layers as `[UV_Source, UV_Atlas]`. For the pinned RE Mesh
-exporter, `uv_layers[0]` became runtime UV1 and `uv_layers[1]` became runtime
-UV2, irrespective of the Blender active/render markers. The game therefore
-sampled Atlas textures with `UV_Source`.
-
-The first validator re-exported and re-imported the already-wrong Mesh. It
-proved byte/semantic stability around the wrong mapping and could not prove
-source intent. The repair promoted `UV_Atlas` to layer zero, retained
-`UV_Source` as runtime UV2, and required:
-
-- fixed runtime UV1 to equal rejected runtime UV2 exactly;
-- exact source UV coverage on every source Mesh;
-- unchanged topology, material slots, coordinates, weights, hierarchy, and
-  rest matrices across all 17 exported submeshes;
-- refreshed downstream Mesh-dependent reports and a deterministic package.
-
-When a complete Atlas loads but islands appear globally scrambled, inspect UV
-stream provenance before repainting textures, changing MDF parameters, or
-blaming TEX encoding.
-
-Evidence:
-
-- [`runtime-feedback-20260806-uv1.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-uv-channel-fix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-r3-uv-preservation.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Authoring Parenting And Evaluated Source State
-
-`invariant` validation lesson:
-
-An authoring object can retain a stale Armature parent transform or
-`matrix_parent_inverse` after collection cleanup. In early builds this created
-a 100x/axis authoring-space defect even though the serialized Mesh happened to
-match a later output. Matching runtime bytes did not retroactively make the
-authoring container a trustworthy source of truth.
-
-The builder cleared unintended object parenting and parent inverse before
-attaching the one intended Armature modifier. Independent binding audits then
-required identity-scale object/world placement and expected bounds in two clean
-roots. This is separate from the saved-shape audit: evaluated nonzero shape keys
-must be baked from a whitelist before deletion, exactly once.
+Wasakura 的四个源材质都用 `UV_Atlas`。被拒的版本里，物体的层顺序是 `[UV_Source, UV_Atlas]`。所用版本的 RE Mesh 导出器总是把
+`uv_layers[0]` 写成运行时 UV1、`uv_layers[1]` 写成 UV2，不管 active / render 标记怎么设。于是游戏拿 `UV_Source` 去采样图集。
 
-Do not use a final binary hash alone to bless a broken authoring scene. Validate
-both the delivery binary and the normalized scene semantics that will be used
-for the next edit.
-
-## Preserving Source Proportions
+第一个校验器把已经错了的 Mesh 重新导出、再导入，只证明了错误映射本身是稳定的，证明不了源材质的意图。修复把 `UV_Atlas`
+提到第 0 层，`UV_Source` 留作运行时 UV2，并要求：
 
-`case-derived` repair supporting a reusable transform rule:
-
-The rejected rig used per-bone donor-directional placement. It stretched the
-source `Spine`-to-`Chest` interval across a longer Luis donor interval, making
-the upper torso look elongated. R3 instead used one Hip-anchored global
-similarity transform for visible vertices and source physical rest bones while
-preserving native Luis core-animation rest matrices exactly.
-
-The exact scale `1.463541989263906` and landmarks belong only to this source,
-target, and build. The reusable rule is to choose the proportion mode before
-retargeting and apply one coherent source frame. Per-anchor donor conformance
-and source-proportion preservation are different products; mixing them
-silently can stretch anatomy even when each individual mapped point looks
-plausible.
-
-Evidence:
-
-- [`runtime-feedback-20260806-r2-physics-proportion-ground.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-r3-geometry-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Shoe Art, Lower-Leg Transition, And Floor
-
-The source-proportion candidate placed the shoe minimum at
-`-0.03591229021549225 m`. R3 rigidly raised the shoe art by the opposite amount
-and applied a knee-fixed taper to the lower-leg body, socks, and ankle ribbon.
-The corresponding ankle-ribbon physical rest bones received the same bounded
-correction. The final offline shoe minimum was exactly `0.0 m`, with no triangle
-flips or new near-zero triangles, and the user later observed that the soles no
-longer appeared below the floor.
-
-The exact offset and ankle/knee heights are case-derived. Reusable rules:
-
-- preserve rigid shoe/accessory art rather than compressing it to fit;
-- fade body-only compensation to zero at a stable anatomical boundary;
-- move dedicated physical rest bones coherently with corrected geometry;
-- keep foot-to-shoe fit and shoe-to-world contact as separate gates;
-- treat an offline plane as runtime-ground evidence only when it comes from an
-  independent target/native measurement.
-
-## VRM Collider Units And Coordinate Reconstruction
-
-`invariant` transform/validation method, with case-derived measurements:
-
-VRM collider centers must travel through the same final source-to-target
-coordinate contract as the physical rest rig. Do not compute Chain-local
-collider offsets through a stale source armature inverse containing an
-authoring scale.
-
-The rejected conversion included the source `0.01` scale in an armature inverse
-and produced a maximum local collider offset of about `33.27 m`; the skirt
-effectively had no useful body collision. R3 instead mapped the source collider
-center into final world target space, subtracted the final target bone position,
-converted the difference with only the target-bone rotation required by the
-serialized convention, and validated the inverse reconstruction.
+- 修复后的运行时 UV1 与被拒版本的运行时 UV2 完全相等；
+- 每个源 Mesh 的 UV 覆盖与源完全一致；
+- 导出的 17 个子网格的拓扑、材质槽、坐标、权重、层级和静止矩阵都不变；
+- 依赖 Mesh 的下游报告全部刷新，包确定性重建。
 
-The corrected maximum local offset was about `0.316 m`, and maximum reconstructed
-world-center error was about `3.34e-8 m`. Those thresholds are case values. A
-new project should establish scale-relative bounds, reconstruct every final
-collider back into world space, and retain the previous unit-defective result
-as a negative control.
-
-Collision correctness still does not prove droop, spring response, or runtime
-stability. Keep topology, frames, parameters, and collision as separate
-variables.
-
-Evidence:
-
-- [`runtime-r3-physics-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chain-build-report-r3.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Visible Roots Need Real Terminal Helpers
-
-The rejected head groups inserted a visible bone's parent before the visible
-branch. That made the intended visible root the final/terminal node instead of
-the simulated segment. Stronger gravity would not fix the topology.
-
-R3 used three Wasakura-specific, collinear, zero-weight helpers for the front
-fringe and green ribbons. The final paths were visible deform root -> terminal
-helper, with no parent proxy prepended. Re-import proved zero positive weight
-assignments on the helpers. The user then observed that the fringe and ribbons
-no longer stayed lifted.
-
-This independently corroborates the terminal-helper method from the Riptide
-Luis case. It does not make either project's helper indices reusable. Always
-derive the visible root, parent, tail direction, appended bone identity, and
-route closure from the current final Mesh.
+完整图集加载了、UV 岛却整体错乱时，先查 UV 流的来源，再考虑重画贴图、改 MDF 参数或怀疑 TEX 编码。
 
-## Diagnosing Mirrored Skirt Failures
-
-### Separate observation from source-branch identity
-
-`invariant` evidence rule:
-
-A screenshot can reliably show an abnormal silhouette without reliably proving
-which named source branch crossed the body. Camera mirroring, character facing,
-bone naming conventions, overlapping cloth, and the deformation itself can all
-make visual left/right labels ambiguous.
-
-R3 offline evidence already showed mirrored left/right skirt bone-head rest
-positions below one micrometre and reconstructed mirrored hip/upper-leg
-colliders. The runtime screenshot suggested that one side had been pushed
-across the body, but this was an observation, not proof of source-bone migration.
-
-R4 changed only the three body Chain resources and suppressed the source
-`skirt_R_*` paths while keeping Mesh, weights, rest bones, materials, TEX, PFB,
-FBXSKEL, and head Chains unchanged. The suppressed visual side became normal;
-the still-dynamic opposite side then remained inflated. This corrected the
-directional story while strengthening the causal result: the active side-skirt
-Chain solve, not static Mesh placement, drove the bad silhouette.
-
-### Bilateral static side-panel fallback
-
-R5 suppressed both mirrored side-panel branch sets across every body route. It
-retained all 72 side-skirt bones as deforming, weighted children in the FBX
-hierarchy, so they followed the animated hip without an RE Chain override.
-Center and back skirt groups remained dynamic.
-
-The complete r4-to-r5 candidate diff contained exactly three changed body Chain
-resources, 44 byte-identical runtime resources, and no path additions/removals.
-All side-branch nodes had zero Chain survivors; retained center/back groups and
-collisions remained semantically unchanged apart from deterministic setting-ID
-renumbering. The package built twice identically and received user acceptance.
-
-Reusable decisions:
-
-- one-sided suppression can be a diagnostic candidate rather than a final fix;
-- if both mirrored active branches show the same class of instability, a
-  bilateral coherent fallback can be the next single semantic variable;
-- retain geometry, weights, physical bones, parents, and static rest placement;
-- remove every Chain group touching the rejected membership set in every route;
-- assert both exact changed paths and the complete unchanged resource set;
-- keep stable independent branches dynamic when the product allows it;
-- disclose the exact lost motion and require runtime acceptance.
-
-The accepted limitation here is explicit: left and right side panels have no
-independent secondary sway, while center and back skirt panels retain physics.
-
-Evidence:
-
-- [`runtime-feedback-20260806-r3-right-skirt.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-20260806-r4-left-skirt-bulge.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-r5-bilateral-skirt-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-r5-candidate-diff.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-20260806-r5-skirt-accepted.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Offline Packaging Versus Runtime Process Guards
-
-`invariant` authorization/safety rule refined by this project:
-
-Guard the operation that can mutate or depend on live runtime state, not the
-mere existence of a process.
-
-This task was explicitly limited to a workspace-local deployable package. The
-packager neither installed files nor read a mutable deployed candidate as a
-build input. Under the user's clarification, active RE4/Fluffy processes were
-recorded but did not block deterministic authoring, staging, ZIP creation, or
-verification. The build never controlled those processes or wrote the game
-directory.
-
-By contrast, candidate switching, Fluffy-managed enable/disable, external loose
-deployment, live-tree verification, or any game-directory write still requires
-the deployment-owner and process rules in `VALIDATION_AND_RELEASE.md`.
-
-Likewise, a Steam appmanifest can change non-build state after runtime use. For
-this release, the stable identity gate was build ID plus locked executable and
-official resource inputs, not byte equality of mutable manifest text. A project
-must declare which manifest fields are identity authority and which are dynamic;
-it must not silently waive a changed build ID, executable, PAK, or archive
-priority.
-
-## Immutable Accepted Archives
-
-The r5 ZIP was not rebuilt to embed the later runtime status. Its accepted copy
-was archived byte-for-byte, and user feedback was written to external JSON and
-the project SOP. This preserves the evidence-to-artifact binding.
-
-Repacking documentation after a runtime test creates a different archive hash
-with no runtime evidence. Package-internal wording can remain historically
-offline-only; the project record selects the newer external acceptance state.
-
-## Rejected Shortcuts
-
-Preserve these claims narrowly:
-
-- `rejected`: Blender active/render UV state proves the runtime UV stream;
-- `rejected`: re-importing a wrong Mesh and comparing it to itself proves source
-  material intent;
-- `rejected`: globally scrambled Atlas placement should first be fixed by
-  repainting textures or changing all MDF parameters;
-- `rejected`: per-bone donor-directional placement preserves a source-proportion
-  product merely because mapped anchors individually look plausible;
-- `rejected`: a collider-local transform containing stale source armature scale
-  is acceptable if the Chain file parses;
-- `rejected`: adding the visible bone's parent before a missing terminal is an
-  equivalent substitute for a real zero-weight terminal helper;
-- `rejected`: a visual left/right screenshot label proves the identity and
-  cross-body path of a named source-bone branch;
-- `rejected`: one mirrored side becoming normal proves the opposite active side
-  is already stable;
-- `rejected`: making a branch static requires deleting its bones or collapsing
-  all of its weights;
-- `rejected`: offline structural Chain acceptance proves runtime skirt motion;
-- `rejected`: active RE4 or Fluffy processes alone must block a strictly
-  workspace-local package build that performs no deployment or live-tree write;
-- `rejected`: user acceptance permits rewriting the tested ZIP to add an
-  accepted label without creating a new candidate.
-
-## Reusable Diagnostic Sequence
-
-For a future VRM-derived replacement with mixed visual defects:
-
-1. Bind feedback to the exact package hash and preserve the screenshot.
-2. Split Atlas, static geometry, proportions, contact, topology, collision, and
-   runtime solver symptoms into separate contracts.
-3. For global Atlas scrambling, close source UV intent to serialized runtime UV
-   index before touching texture pixels or MDF tuning.
-4. For stretched anatomy, compare the declared proportion strategy against
-   source and donor landmark intervals.
-5. For floor clipping, measure rigid shoe art separately from body transition
-   geometry and actual runtime floor evidence.
-6. For upturned one-segment appendages, inspect true root/terminal roles before
-   changing gravity.
-7. Reconstruct every collider into world space and reject unit-scale outliers.
-8. For a runtime-only branch displacement with correct static placement, build
-   a Chain-only matched candidate and assert the entire unchanged resource set.
-9. Treat a one-sided mirrored fallback as diagnostic evidence; let the result
-   determine whether the smallest coherent final variable is unilateral or
-   bilateral.
-10. Build binaries and packages twice, keep rejected archives, and store runtime
-    status outside the immutable tested ZIP.
-
-## Build-Sensitive Snapshot: Do Not Generalize
-
-The following belong only to this Wasakura/Luis r5 snapshot on Steam build
-`22377325`:
-
-- campaign/Mercenaries route paths and resource suffixes;
-- the 240-body/71-head/17-face bone contracts and all `KRB_*`/`KRH_*` IDs;
-- the `1.463541989263906` source scale and `0.03591229021549225 m` shoe offset;
-- all collider thresholds, Chain groups, route headers, terminal lengths, and
-  suppressed skirt memberships;
-- the three PFB fields, FBXSKEL aliases, material parameters, and TEX packing;
-- 47 runtime resources, 54 ZIP entries, and every artifact hash.
-
-Re-extract current resources and re-measure all of them for another model,
-target, game build, or tool version.
-
-## Rights And Privacy Boundary
-
-No private model, texture, reference Mod, or generated game binary is copied
-into SharedKnowledge. The project-local input lock records source hashes and
-the VRM metadata used during the authorized task. Technical and runtime
-acceptance do not expand redistribution rights.
-
-## Key Evidence
-
-- [`input-lock.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`consumer-matrix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`source-semantic-contract.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`source-vrm-semantic-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`mesh-build-determinism-r3.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-r3-geometry-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-r3-physics-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chain-build-report-r5.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-r5-bilateral-skirt-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-r5-candidate-diff.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`independent-package-verification.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-20260806-r5-task-accepted.json`](../../../SOURCE_REFERENCES.md#local-only)
+## 3. 制作场景的父子关系与求值状态
+
+`invariant`（验证方法）。
+
+整理集合之后，物体可能残留旧的 Armature 父级变换或 `matrix_parent_inverse`。早期构建因此在制作空间里出现了 100 倍、轴向错误，
+而写出的 Mesh 恰好和后来的输出一致。运行时字节一致，不能倒过来证明制作场景可靠。
+
+构建脚本先清掉不该有的物体父级和 parent inverse，再挂上唯一的 Armature 修改器。独立的绑定审计在两个干净的根目录里各查一次：
+物体和世界放置是单位缩放，包围盒符合预期。这和保存形态键的审计是两回事：求值结果非零的形态键要按白名单先烘焙、再删除，
+只烘焙一次（方法见 [Cloth04 案例](MERCHANT_KARIN_CLOTH04.md)）。
+
+不要只凭最终二进制的哈希认可一个有问题的制作场景。交付的二进制，和下一次编辑要用的规范化场景语义，两者都要验。
+
+## 4. 保持源模型比例
+
+`case-derived` 的修复，支撑一条变换规则。
+
+被拒的绑定按 Luis 原生骨的方向逐骨放置，把源模型 `Spine` 到 `Chest` 这一段拉到 Luis 更长的骨段上，上身显得被拉长。
+r3 改用一个以 Hip 为锚的全局相似变换，同时作用于可见顶点和源物理骨的静止位置；Luis 核心动画骨的静止矩阵原样保留。
+
+缩放 `1.463541989263906` 和定位点只属于这个源、这个目标、这个 build。可复用的规则：重定向之前先选定比例方式，再统一用一个源坐标系。
+「逐锚点贴合原生骨架」和「保持源比例」是两种不同的产物。悄悄混用的话，即使每个映射点单看都合理，身体也会被拉变形。
+
+## 5. 鞋、小腿过渡与地面
+
+保持源比例的版本里，鞋的最低点在 `-0.03591229021549225 m`。r3 把鞋整体刚性抬高同样的量，并对小腿身体、袜子和脚踝丝带做
+「膝盖不动」的渐变；对应的脚踝丝带物理骨静止位置也做了同样有界的修正。离线的最终鞋底最低点正好 `0.0 m`，没有三角形翻面，
+也没有新的近零面积三角形。r3 实机上，用户看到鞋底不再陷进地面。
+
+具体偏移和踝、膝高度是本案数值。可复用的规则：
+
+- 鞋和饰品这类刚性美术保持原样，不要压缩去凑；
+- 只作用于身体的补偿，在一个稳定的解剖边界处渐变到零；
+- 专用物理骨的静止位置随修正后的几何一起移动；
+- 「脚和鞋贴合」与「鞋和地面接触」是两道闸门，分开查（见 [Cloth04 案例](MERCHANT_KARIN_CLOTH04.md)）；
+- 离线的地平面只有来自独立的目标 / 原生测量时，才能当作实机地面的证据。
+
+## 6. VRM 碰撞体的单位与坐标重建
+
+`invariant` 的变换与验证方法，测量值是本案数值。
+
+VRM 碰撞体中心要和物理骨的静止绑定走同一条源→目标坐标换算。不要通过带着制作缩放的旧源 armature 逆矩阵去算 Chain 局部的碰撞体偏移。
+
+被拒的换算在 armature 逆矩阵里带了源的 `0.01` 缩放，碰撞体最大局部偏移约 `33.27 m`，裙子实际上没有有效的身体碰撞。
+r3 改为：把源碰撞体中心映射到最终的目标世界空间，减去最终目标骨的位置，只用序列化约定需要的目标骨旋转去换算这个差值，再做逆向重建校验。
+修正后最大局部偏移约 `0.316 m`，重建出的世界中心最大误差约 `3.34e-8 m`。这些阈值是本案数值。新项目要按尺度定上下界，
+把每个最终碰撞体重建回世界空间，并保留之前单位错误的结果作反例。
+
+碰撞正确不能证明下垂、弹簧响应或运行时稳定。拓扑、坐标系、参数、碰撞分开当变量改（[技术合同](../TECHNICAL_CONTRACTS.md) §5.5）。
+
+## 7. 可见根骨需要真正的末端辅助骨
+
+被拒的头部组在可见分支前面插入了可见骨的父骨。这样本该参与模拟的可见根骨成了末端节点，不再是被模拟的骨段。加大重力修不好拓扑问题。
+
+r3 给前发和绿丝带加了 3 根 Wasakura 专用、共线、零权重的辅助骨。最终路径是「可见变形根骨 → 末端辅助骨」，前面不再加父骨代理。
+重新导入确认辅助骨上没有正权重。r3 实机上，用户看到前发和丝带不再一直翘着。
+
+这独立印证了 [Riptide 替换 Luis 案例](LUIS_KARIN_RIPTIDE.md)的末端辅助骨做法，但两个项目的辅助骨编号都不能复用。可见根骨、父骨、
+尾部方向、追加骨的身份和路由闭合，每次都从当前的最终 Mesh 推导（[技术合同](../TECHNICAL_CONTRACTS.md) §5.2）。
+
+## 8. 镜像裙片的故障诊断
+
+### 截图上的左右不等于源分支的左右
+
+`invariant`（证据规则）。截图能可靠地显示外形异常，但不能可靠地证明是哪一个具名的源分支穿过了身体。相机镜像、角色朝向、
+骨命名习惯、布料重叠和变形本身，都会让画面上的左右变得含糊。
+
+r3 的离线证据已经表明：左右裙骨的骨头静止位置镜像误差低于 1 µm，镜像的髋、大腿碰撞体也重建过。实机截图看起来像一侧被推到了身体另一边，
+但这只是观察，不能证明源骨发生了迁移。
+
+r4 只改三个身体 Chain，关掉源 `skirt_R_*` 路径；Mesh、权重、静止骨、材质、TEX、PFB、FBXSKEL 和头部 Chain 都不变。
+画面上被关掉的那一侧正常了，仍在动态解算的另一侧继续鼓起。这推翻了之前的方向判断，同时坐实了因果：
+造成坏外形的是侧裙片正在运行的 Chain 解算，不是 Mesh 的静态放置。
+
+### 两侧裙片改静态
+
+r5 在每个身体路由里关掉两侧镜像裙片的全部分支。72 根侧裙骨都保留为 FBX 层级里有权重、参与变形的子骨，
+没有 Chain 接管时跟着动画中的 Hip 走。中片和后片仍是动态的。
+
+r4 到 r5 的完整候选对比：恰好三个身体 Chain 资源变化，其余 44 个运行时资源逐字节相同，没有增删路径。侧裙分支的节点在 Chain 里一个不剩；
+保留的中片、后片组和碰撞，除确定性的 setting-ID 重新编号外语义不变。包构建两次结果一致，随后被用户验收。
+
+本案补充的决策规则（通用的静态回退清单见 [DR03 案例](MERCHANT_KARIN_DR03.md) 和[技术合同](../TECHNICAL_CONTRACTS.md) §5.7）：
+
+- 只关一侧可以当诊断候选，不一定是最终修复；
+- 两侧镜像的动态分支出现同一类不稳定时，下一个单一语义变量可以是两侧一致的回退；
+- 保留几何、权重、物理骨、父子关系和静态的静止放置；
+- 在每个路由里删掉触及被拒成员集合的每一个 Chain 组；
+- 同时断言「哪些路径变了」和「其余资源全部不变」；
+- 产品允许时，让稳定、独立的分支保持动态；
+- 写明丢了哪些动作，并要求实机验收。
+
+已接受的限制：左右侧裙片没有独立的二次摆动；中片、后片保留物理。
+
+## 9. 只在工作区打包时的进程守卫
+
+本任务明确只产出工作区内可部署的包。打包脚本不安装文件，也不把已部署出去、会变化的候选当构建输入。用户明确过这一边界，
+所以正在运行的 RE4 / Fluffy 进程只记录、不阻挡确定性的制作、暂存、ZIP 和校验。构建从不控制这些进程，也不写游戏目录。
+
+切换候选、用 Fluffy 启用或停用、外部散装部署、检查已部署的文件树或写游戏目录，仍要按[验证与发布](../VALIDATION_AND_RELEASE.md)
+里部署归属和进程的规定做。通用规则（守卫会改动或依赖运行时状态的操作，而不是只看进程在不在）见 [DR03 案例](MERCHANT_KARIN_DR03.md)。
+
+Steam appmanifest 在玩过之后会变化与 build 无关的状态。这次发布认定版本身份用的是 build ID、锁定的可执行文件和官方资源输入，
+不是 manifest 文本逐字节相等。项目要声明 manifest 里哪些字段代表身份、哪些是动态的；build ID、可执行文件、PAK 或归档优先级变了，不能悄悄放行。
+
+## 10. 验收过的包不重打
+
+r5 的 ZIP 没有为了写进验收状态而重建。被验收的副本逐字节存档在 `Work/accepted-candidates`，用户反馈写在包外的 JSON 和项目 SOP 里，
+这样证据和产物的对应关系不会断。测试之后再重打文档，得到的是一个新的、没有实机证据的包。包内文字可以停留在「仅离线」，
+由项目记录给出更新的验收状态（规则见 [DR03 案例](MERCHANT_KARIN_DR03.md)「实机反馈的记录」一节）。
+
+## 被否定的假设
+
+以下都是 `rejected`：
+
+- Blender 的 active / render UV 状态能证明运行时用哪个 UV 流；
+- 把错的 Mesh 重新导入、和自己比较，能证明源材质意图；
+- 图集整体错乱，应先重画贴图或改全部 MDF 参数；
+- 逐骨按原生方向放置，只要每个锚点单看合理，就能保持源比例；
+- 碰撞体局部变换带着旧的源 armature 缩放也没关系，只要 Chain 文件能解析；
+- 在缺失的末端前加上可见骨的父骨，等价于真正的零权重末端辅助骨；
+- 截图上的左右能证明具名源骨分支的身份和穿身路径；
+- 镜像的一侧正常了，说明另一侧的动态分支已经稳定；
+- 让一个分支静态化，必须删掉它的骨或把权重全部并掉；
+- 离线结构上通过的 Chain 能证明实机裙摆运动；
+- 只在工作区内打包、不部署也不写游戏目录的构建，也必须因 RE4 或 Fluffy 进程在运行而停下；
+- 用户验收后可以改写测试过的 ZIP、加上「已验收」标记，而不算新候选。
+
+## 排查顺序
+
+下次遇到 VRM 来源、多种视觉问题混在一起的替换：
+
+1. 反馈对应到具体的包，保存截图。
+2. 把图集、静态几何、比例、触地、拓扑、碰撞、运行时解算的症状拆成各自的合同。
+3. 图集整体错乱：先把源 UV 意图一路对到写出的运行时 UV 序号，再动贴图像素或调 MDF。
+4. 身体被拉长：把声明的比例方式和源、原生骨架的定位点间距对比。
+5. 鞋陷地：分开测量刚性鞋美术、身体过渡几何和实际的运行时地面。
+6. 单段的附属件翘起：先看真正的根 / 末端角色，再考虑改重力。
+7. 每个碰撞体都重建回世界空间，拒绝单位尺度上的离群值。
+8. 静态放置正确、只在运行时出现的分支错位：做一个只改 Chain 的对照候选，并断言其余资源全部不变。
+9. 只关镜像一侧的回退当作诊断证据；由结果决定最终的最小变量是一侧还是两侧。
+10. 二进制和包都构建两次，保留被拒的包，运行时状态记录在测试过的 ZIP 之外。
+
+## 转折点
+
+- UV：第一个校验器只拿错的 Mesh 和自己比，证明不了源意图。改为把修复后的 UV1 和被拒版的 UV2 逐值对比，才把源意图和运行时 UV 流接上。
+- 裙子：r4 只关一侧，结果和截图上的方向判断相反，却把原因钉在了运行中的 Chain 解算上。r5 由此走两侧一致的静态回退，一次通过。
+
+## 未解决 / 未检查
+
+- 验收只覆盖用户看到的图集、前发和丝带、身体比例、鞋底与地面、裙子外形。主线和佣兵的逐项、服装、章节、过场、动作、光照、
+  mod 冲突、冷启动、长时间游玩都没有逐项记录。
+- 左右侧裙片没有独立的二次摆动（已接受的限制）。

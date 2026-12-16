@@ -147,7 +147,7 @@ u16 0, u16 0xFFFF
   - 权重按人形骨骼映射。扭转骨的比例沿用旧 Karin 的分布；长双马尾逐级把一部分权重分给胸骨；裙摆逐级把一部分权重分给同侧大腿。
   - 通用构建器（[便携包](../../portable-kits/watch-dogs/README.md) 的 `build_from_vrm.py`）把上述步骤做成一条命令：输入 VRM、配置文件和一个 ZModeler 布局的底包，输出 XBG、全部 XBT 和 ModManager 包。配置只写两类模型相关信息：每个 VRM 材质放进哪个槽位，以及头发、裙子等次级骨链把多少权重分给哪根骨骼。链级按"向上数到分叉节点或人形骨骼的步数"计算，不依赖节点命名的数字后缀；对 Karin_Original，它与原先按后缀取级的结果在所有带权重的节点上一致。
   - VRM 0.x 模型朝 −Z，构建器根据左右大腿的位置判断朝向，必要时先转 180°。可选的人形骨骼（胸、肩、脚趾、手指、眼睛）缺失时跳过对应步骤。
-- **XBT 不用 texconv**：保留 donor XBT 及其 DDS 头，逐个 mip 级用 Pillow 的 DXT1/DXT5 编码，尺寸、格式、mip 数必须与 donor 一致。见 [XBT 管线](XBT_TEXTURE_PIPELINE.md)。
+- **XBT 不用 texconv**：保留原 XBT 及其 DDS 头，逐个 mip 级用 Pillow 的 DXT1/DXT5 编码，尺寸、格式、mip 数必须与原 XBT 一致。见 [XBT 管线](XBT_TEXTURE_PIPELINE.md)。
 - **FAT v8**：路径哈希为小写反斜杠路径的 FNV-1 64 位哈希取低 32 位。重打包时，未改动的条目逐字节保留。新 mod 换用新的 `friendlyId` 和 pack 名，就能与旧版并存于 ModManager，但同一时间只能启用一个。
 
 ## 6. 适用范围与未观察场景
@@ -196,12 +196,4 @@ u16 0, u16 0xFFFF
 3. 检查矩阵表起点：`(节点表结束 + 8 + 15) & ~15` 处应是第一个矩阵，且该位置 `% 16 == 0`。
 4. 改了骨架时，检查所有骨骼的 `bind · inv ≈ I`，并与模板对比，确认只改动了预期的节点。便携包的 `xbg_skeleton_patch.py` 写后会自动验证，`xbg_skeleton.py` 可单独检查。
 5. 渲染预览：直接用写出的 XBG 和 XBT，逐像素按 UV 采样贴图；对可疑部位模拟游戏会施加的骨骼变化，例如面部骨骼位置被重置。
-6. 实机：读档、外观、基础动作，见 [SOP](SOP_WATCH_DOGS_CHARACTER_REPLACEMENT.md) §8。
-
-## 9. 产物身份（不含 payload）
-
-| 包 | 字节 | SHA-256 |
-|---|---|---|
-| Karin 1.4 测试包 | 5,745,226 | `13A6548ECED1F04583C4F63E1D805BE0F4717350C44AA218A8367F9A450A7249` |
-| Karin 1.5 测试包 | 5,745,895 | `D09DBA7C870E16FA728B6F7A1599D98031C68720330DB743E0CEBDD103E1CC23` |
-| Karin_Original 0.1.2 测试包 | 2,262,915 | `20D92DD7D87F270988477EBB1A23EF0145A81EE69B3E6E01AE7BE23FD9AB67CE` |
+6. 实机：读档、外观、基础动作，见 [角色替换流程](SOP_WATCH_DOGS_CHARACTER_REPLACEMENT.md) §8。

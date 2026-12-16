@@ -1,355 +1,227 @@
-# Case Study: Karin Riptide Replaces Luis
+# 案例：Karin Riptide × Luis（2026-08-04）
 
-> Status: final offline package snapshot
-> Project: `RE4/KarinRiptideReplaceLouis`
-> Snapshot date: 2026-08-04
-> Game build: Steam `22377325`
-> Evidence level: Gates 0-6 offline-accepted; runtime not run by the agent
-> Reuse class: case-derived; all routes, offsets, counts, transforms, and tuning values are project-specific
+游戏 build：Steam `22377325`。项目目录 `RE4/KarinRiptideReplaceLouis`，当前状态以项目里的 `AGENTS.md` 和 `SOP.md` 的最新 r4 里程碑为准。
+源模型：Karin Riptide（Blend / FBX，加源 VRM 提供 spring 和碰撞体语义）。参考 mod：Hishi（一个 Luis 替换 mod）。
 
-## Scope And Deliverable
+交付：主线（Campaign）和佣兵（Mercenaries）的 Luis 替换，含静态脸、材质、二级运动、路线别名、当前 build 的控制补丁，
+打成 Fluffy 能用的包 `Karin_Riptide_Replace_Luis_RE4R_build22377325.zip`（52 个运行时资源）。
+用户明确不让 agent 自动测游戏：整个过程没有启动 RE4 或 Mod 管理器，也没有写游戏目录。
+最终 r4 包是 `offline-accepted`，实机未测，由用户测。
 
-This project produced a campaign-and-Mercenaries Luis replacement with static
-face, materials, secondary motion, route aliases, current-build control patches,
-and a Fluffy-compatible package.
+下文所有路线、偏移、数量、变换和调参值都是 `case-derived`，只对这个项目和这个 build 有效。
 
-The user explicitly prohibited automatic game testing. The task did not launch
-RE4 or the Mod Manager and did not write to the game directory. The final r4
-package is:
+## 1. 版本轨迹
 
-```text
-Output/Karin_Riptide_Replace_Luis_RE4R_build22377325.zip
-SHA-256 EF62F5AAD97FBF110039A42C0449D069662EFDB2057F56014CC25C7FAE61B5B0
-52 runtime resources / 58 total files
-```
+项目里有实机证据，但都来自更早交付的包，不是最终的 r4。
 
-This package is `offline-accepted`, not `runtime-confirmed`.
-
-The authoritative source is the project
-[`AGENTS.md`](../../../SOURCE_REFERENCES.md#local-only), latest r4 milestone in
-[`SOP.md`](../../../SOURCE_REFERENCES.md#local-only), and
-[`final-package-verification.json`](../../../SOURCE_REFERENCES.md#local-only).
-
-## Runtime Evidence Timeline
-
-The project contains runtime evidence, but it applies to earlier delivered
-trees, not the final r4 package:
-
-| Stage | Evidence | What it establishes |
+| 阶段 | 改动 | 结果 |
 | --- | --- | --- |
-| Earlier package/candidates | User screenshots and observations of stiff/spinning hair, missing tail motion, high-heel/ground issues, missing translucent surfaces, upturned fringe/ribbons, visor overlap, and water-gun/raincoat overlap | These symptoms occurred in the tested earlier tree and motivated isolated offline corrections |
-| r3/r4 rebuilds | SHA-bound Mesh, Chain, material, PFB, geometry, determinism, and package reports | The cumulative fixes are internally consistent and deployable offline |
-| Final r4 ZIP | `not-run-user-owned` | No claim yet about final in-game appearance, animation, physics, transparency, or route coverage |
+| 早期包 / 候选 | — | 用户实机截图和反馈：头发僵硬或打转、尾巴不动、高跟和地面问题、半透明面消失、刘海和丝带上翘、遮阳帽檐和刘海穿插、水枪和雨衣穿插。这些问题推动了下面逐项的离线修正 |
+| 高跟修正尝试 | 只烘焙；`Foot` / `Toe` 按权重驱动平移；脚踝以下仿射压缩 | 都没被采用（见 §6） |
+| r3 / r4 重建 | 累积修正，Mesh、Chain、材质、PFB、几何、确定性、打包报告都绑定哈希 | 累积修正内部一致，离线可部署 |
+| r4 最终 ZIP | — | `offline-accepted`；实机未测（由用户测） |
 
-Do not erase the earlier user feedback, but do not transfer its runtime evidence
-level to a later package whose bytes the user has not tested.
+早期的用户反馈不删，但它的证据等级不能转到用户没测过字节的后续包上。
 
-## Luis Consumer Snapshot
+## 2. Luis 的资源与读取它的槽位
 
-The current-build matrix resolved these project routes:
+当前 build 的路线表解析出这些项目路线：
 
-| Role | Runtime consumers |
+| 作用 | 读取它的槽位 |
 | --- | --- |
-| Body Mesh | campaign `cha300/00`, variant `cha309/00`, Mercenaries `chi100/00`, variant `chi101/00` |
-| Body MDF | corresponding `cha300`, `cha309`, `chi100`, `chi101` body aliases and observed variants |
-| Static face Mesh | `cha300/10`, `cha300/11`, `chi100/10`, `chi100/11` |
-| Static face MDF | those face paths plus observed `cha300/12` material consumer |
-| Head/hair Mesh+MDF | `cha300/20`, `chi100/20` |
-| Suppressors | `cha300/21`, `chi100/12` |
-| Body Chain | `cha300_00`, `chi100_00`, `chi101_00` |
-| Head Chain | `cha300_20`, `chi100_20` |
-| Character FBXSKEL | `cha3/cha3.fbxskel.5`, `chi1/chi1.fbxskel.5` |
+| 身体 Mesh | 主线 `cha300/00`、变体 `cha309/00`，佣兵 `chi100/00`、变体 `chi101/00` |
+| 身体 MDF | 对应的 `cha300`、`cha309`、`chi100`、`chi101` 身体别名和观察到的变体 |
+| 静态脸 Mesh | `cha300/10`、`cha300/11`、`chi100/10`、`chi100/11` |
+| 静态脸 MDF | 上面这些脸路径，加上观察到的 `cha300/12` 材质槽位 |
+| 头 / 头发 Mesh + MDF | `cha300/20`、`chi100/20` |
+| 抑制用 | `cha300/21`、`chi100/12` |
+| 身体 Chain | `cha300_00`、`chi100_00`、`chi101_00` |
+| 头部 Chain | `cha300_20`、`chi100_20` |
+| 角色 FBXSKEL | `cha3/cha3.fbxskel.5`、`chi1/chi1.fbxskel.5` |
 
-The build did not manufacture missing `cha309`/`chi101` head or Chain aliases.
-Reference-only `01/02/50` style paths were not copied without current consumers.
+- 没有凭空造出缺失的 `cha309` / `chi101` 头部或 Chain 别名。
+- 参考 mod 独有的 `01` / `02` / `50` 类路径，当前 build 没有槽位读取，就没有复制。
+- 有意排除了共享的 `ch00/ch_male0_joint.fbxskel.5`：它影响面更大，关节集合也不同。角色级的骨架路径就够了。
 
-The shared `ch00/ch_male0_joint.fbxskel.5` path was deliberately excluded. It
-had a broader blast radius and a different joint set. Character-scoped skeleton
-paths were sufficient.
+## 3. 参考 mod 与当前 build 的对照
 
-Sources:
+Hishi 提供了路线线索、目标动画 / rest 的参考、有范围的抑制件和对比数据。它里面还有一些内容被排除了：
+武器 / 道具、麦克风、芭菲（parfait）、环境 / 测试、作者贴图、UI 数据。
 
-- [`consumer-matrix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`LUIS_CONSUMER_CONTROL_AUDIT.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`native-luis/SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
+它的佣兵 PFB 是一份旧的、与主线逐字节相同的副本，会把槽位重定向到主线资源。所以明确不把它当作佣兵的依据。
 
-## Reference And Current-Build Controls
+当前原生 PFB 和当前路线资源都重新提取过。最终包只改了当前 PFB 里的 3 个 Bool 字段来关闭 JointConstraints；
+JCNS 和 JMAP 保持原生，不打包。`patch_luis_joint_constraints.py` 里的偏移和单字节改动，只对这个 build 锁定的输入哈希有效。
 
-The Hishi reference supplied route clues, a target animation/rest donor, scoped
-suppressors, and comparison data. It also contained payloads that were excluded:
-weapon/prop, microphone, parfait, environment/test, author texture, and UI data.
+## 4. 网格与绑定结构
 
-Its Mercenaries PFB was an old byte-identical campaign copy that redirected
-consumers toward campaign resources. It was specifically rejected as current
-Mercenaries authority.
+源模型按读取它的槽位分区：身体 `00`、静态脸 `10` / `11`、头 / 头发 `20`。目标用明确的人形骨映射、一副目标动画骨架、
+当前 build 必需且父级闭合的 JCNS 辅助骨，以及改成 ASCII 名的物理分支。
 
-Current native PFBs and current route resources were re-extracted. The final
-package patched only three current PFB Bool fields to disable JointConstraints;
-JCNS and JMAP remained native and were not packaged. The offsets and single-byte
-changes in `patch_luis_joint_constraints.py` are valid only for the locked input
-hashes of this build.
+本案快照：
 
-## Mesh And Rig Architecture
+- 身体：208 根骨，142 根有权重；
+- 静态脸：17 根骨，1 根有权重（`Head` 方案）；
+- 头 / 头发：66 根骨，47 根有权重，其中含 3 根零权重终端辅助骨；
+- 每个顶点：最多 4 个归一化影响，没有无权重顶点；
+- 可见性 / 子网格：始终可见的 `Group_0`，保留材质片段，透明部分明确排序。
 
-The source was partitioned by body `00`, static face `10/11`, and head/hair `20`
-consumers. The target used an explicit humanoid map, a donor animation skeleton,
-required parent-closed current JCNS helpers, and renamed ASCII physical branches.
+这些数量和做法不是 Luis 的通用常量。
 
-Case snapshot:
+静态脸不支持眨眼、眼睛跟随、口型和表情。保留原生 JMAP 不改变这一点。
 
-- body: 208 bones, 142 weighted;
-- static face: 17 bones, one weighted (`Head` strategy);
-- head/hair: 66 bones, 47 weighted, including three zero-weight terminal helpers;
-- per-vertex policy: at most four normalized influences, no unweighted vertices;
-- visibility/submesh policy: always-visible `Group_0` plus preserved material
-  fragments and explicit transparent ordering.
+## 5. 源模型的保存状态
 
-These counts and policies are not generic Luis constants.
+源模型这边最有价值的教训：不先求值保存的形态键就删键，会丢掉制作好的几何。
 
-The static face does not support blinking, eye tracking, lip sync, or expressions.
-Preserving native JMAP did not change that declaration.
+有两个真实缺陷都是这个原因：
 
-## Source Saved-State Audit
+1. `Body_base:Foot_HighHeel=1.0` 已保存但没有烘焙，脚没有处在鞋应有的姿势里。
+2. `Riptide_SunVisor:Extend_Front=1.0` 已保存但没有烘焙，遮阳帽檐和刘海互相穿插。
 
-The highest-value source lesson was that deleting shape keys without evaluating
-saved values discards authored geometry.
+修正后的构建器在删键前记录请求值、实际应用值和受影响的顶点。帽檐的保存状态在 Blend 和 FBX 里一致。
 
-Two real defects had this cause:
+帽檐的形状不能用一次刚性平移代替：那样会把后面的带子也移走，并留下很大的非刚性残差。正确的修法就是精确地应用保存的 `Extend_Front` 变形。
 
-1. `Body_base:Foot_HighHeel=1.0` was saved but not baked, leaving the foot outside
-   the intended shoe pose.
-2. `Riptide_SunVisor:Extend_Front=1.0` was saved but not baked, leaving the visor
-   interpenetrating the fringe.
+## 6. 高跟与地面修正
 
-The corrected builder recorded requested/applied values and affected vertices
-before deleting keys. Blend and FBX agreed on the visor saved state.
+调查把「脚的姿势」和「鞋底高度」分开处理。
 
-The visor shape could not be replaced by one rigid translation: that would move
-the rear band and leave a large non-rigid residual. The correct fix was the exact
-saved `Extend_Front` deformation.
+被否定的方案：
 
-Sources:
+- 只烘焙：脚的形状对了，但厚鞋底陷在地下。
+- `Foot` / `Toe` 按权重驱动平移：大量身体和鞋的三角形翻折，产生接近零面积的几何。
+- 脚踝以下仿射压缩：通过了机械几何闸门，但鞋的纵向造型被压到约 69.4%，用户否决了这个外观变化。
 
-- [`VISOR_FRINGE_CLEARANCE_AUDIT.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`luis-visor-clearance-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`attachment-clearance-acceptance.json`](../../../SOURCE_REFERENCES.md#local-only)
+离线接受的修正：
 
-## High-Heel And Ground Correction
+- 烘焙 `Foot_HighHeel=1.0`；
+- 两只鞋和脚环整体刚性抬高 `81.975050 mm`；
+- 脚踝以下的身体几何抬高同样的量；
+- 身体位移从脚踝处线性递减到固定膝盖处的零；
+- 所有 rest 骨和膝盖以上的几何不动。
 
-The investigation separated foot pose from sole height.
+具体数值只属于本项目。可复用的模式：饰品整体刚性移动，身体单独做平滑的比例修正，饰品的美术造型和动画骨架都保住。
+[Nyako / Ada 案例](ADA_KARIN_NYAKO.md) 后来沿用了这个模式（没有沿用数值）。
 
-### Rejected variants
+这次修正要过的闸门：三角形翻转、接近零面积、边长 / 面积 / 法线、鞋的刚性、匹配后的地面高度、确定性、变形姿势。
+站姿、动画、IK 和地面接触仍需用户实机验证。
 
-- Bake-only corrected the foot shape but left the thick sole underground.
-- Foot/Toe weight-driven translation folded many body/shoe triangles and created
-  near-zero geometry.
-- A below-ankle affine compression passed mechanical geometry gates but reduced
-  the shoe's vertical art to about 69.4%; the user rejected the visual change.
+## 7. 刘海和丝带的终端辅助骨
 
-### Accepted offline correction
+早期的头部 Chain 候选里，刘海和绿色丝带僵硬、上翘。源模型的 rest 方向和导出的坐标系方向本来就是对的；
+盲目改重力或四元数，改的是错误的那一层。
 
-- Bake `Foot_HighHeel=1.0`.
-- Rigidly raise both shoes and anklets by `81.975050 mm`.
-- Raise body geometry below the ankle by the same amount.
-- Linearly reduce body displacement from ankle to zero at the fixed knee.
-- Keep all rest bones and geometry above the knee unchanged.
+真正的原因：源模型优化时删掉了 VRM 的末端骨。两节点重建在前面加了静态父节点，结果真正的动态根成了 Chain 的终端。
+Chain 的最后一个节点通常是个虚拟终端，所以本该变形的根没有被正确模拟。
 
-The exact authoring values are project-specific. The reusable pattern is rigid
-accessory motion plus a body-only smooth proportional correction that preserves
-the accessory artwork and animation skeleton.
-
-The correction required triangle-flip, near-zero-area, edge/area/normal,
-shoe-rigidity, matched-floor, determinism, and deformation-pose gates. It still
-requires user runtime validation of stance, animation, IK, and ground contact.
-
-Sources:
-
-- [`HIGH_HEEL_AND_GROUND_AUDIT.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`high-heel-lower-leg-shortening-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`high-heel-lower-leg-shortening-comparison.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Terminal Dummies For Fringe And Ribbons
-
-Early head Chain candidates produced stiff/upturned fringe and green ribbons.
-The source rest directions and exported frame directions were already correct;
-blind gravity/quaternion changes would have addressed the wrong layer.
-
-The source optimization had removed VRM terminal bones. A two-node reconstruction
-prepended the static parent, leaving the real dynamic root as the Chain terminal.
-Because the final node is normally a dummy, the intended deform root was not
-simulated correctly.
-
-The final Mesh added collinear, zero-weight, non-deforming helpers:
+最终的 Mesh 加了共线、零权重、不参与变形的辅助骨：
 
 ```text
-KRH_034 -> KRH_051    central fringe
-KRH_044 -> KRH_052    left green ribbon
-KRH_046 -> KRH_053    right green ribbon
+KRH_034 -> KRH_051    中央刘海
+KRH_044 -> KRH_052    左侧绿色丝带
+KRH_046 -> KRH_053    右侧绿色丝带
 ```
 
-All campaign/Mercenaries head Chains used these real-root -> dummy paths, with no
-static fallback. A helper's reliable binary proof was zero positive weight
-assignments after re-import, not Blender `use_deform`.
+主线和佣兵的所有头部 Chain 都用这种「真正的根 → 虚拟终端」路径，没有静态回退。
+辅助骨可靠的二进制证明是：回读后正权重分配为零；Blender 的 `use_deform` 不算。
 
-When terminal helpers cannot be added safely, removing the invalid group and
-retaining the correct static source pose is safer than a wrong dynamic chain,
-but must be documented as loss of physics.
+如果不能安全地加终端辅助骨，删掉无效的组、保留正确的静态源姿势，比一条错误的动态链安全，但要写明这里丢了物理。
 
-Sources:
+## 8. VRM 到 Chain
 
-- [`source-vrm-physics-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`karin-riptide-luis-chain-build.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`karin-riptide-luis-chain-frame-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`03_terminal_dummy_dynamic_roots`](../../../SOURCE_REFERENCES.md#local-only)
+- VRM 提供的是 spring 和碰撞体的拓扑与语义，不是一份一一对应的 RE 参数表。
+- 先用测量的人形锚点拟合，证明 VRM 坐标和优化后骨架的坐标对得上。
+- 每条运行时路线沿用它自己那份当前 build 的 Chain 作为模板和文件头。
+- Ashley 的求解参数，是在共享的源几何和 rest 路径经数值核对之后才搬过来的，不是按列表下标搬。
+- 长双马尾和尾巴需要保守的阻尼 / 弹簧 / 风参数，但拓扑和坐标系检查都在调参之前。
+- 源 VRM 里没有物理定义的分支保持静态。
+- 重复驱动、终端路径重叠、普通的单节点组都被否定了。
+- 挪动水枪的动态 rest 骨，导致所有受影响的身体 Chain 都要重建。
 
-## VRM-To-Chain Lessons
+本案的坐标系角误差闸门是小于 `0.001 rad`；这是项目验收值，不是通用的求解器限制。
 
-- The VRM supplied spring/collider topology and semantics, not a one-to-one RE
-  parameter map.
-- A measured humanoid-anchor fit first proved VRM-to-optimized-rig coordinates.
-- Each runtime route retained its own current Chain donor/header.
-- Ashley solver settings were transferred only after shared source geometry and
-  rest paths were numerically verified, not by list index.
-- Long twin tails and tail needed conservative damping/spring/wind tuning, but
-  topology and frame checks preceded tuning.
-- Branches without source VRM physics definitions remained static.
-- Repeated drive, overlapping terminal paths, and ordinary one-node groups were
-  rejected.
-- Moving water-gun dynamic rest bones forced all affected body Chains to rebuild.
+## 9. 水枪和雨衣的装配
 
-The case used a frame angular error gate below `0.001 rad`; that threshold is a
-project acceptance value, not a universal solver limit.
+水枪出现在雨衣里面，一开始很容易误当成透明排序问题。对比源模型、制作文件和最终几何后发现：制作文件里的装配本来就错了，
+导出误差只有亚微米级。
 
-## Water Gun And Raincoat Assembly
+根因：
 
-The water gun appearing inside the raincoat was initially easy to confuse with
-transparent sorting. Source, authoring, and final geometry comparison showed the
-authoring assembly was already wrong while export error was sub-micrometre.
+- 源模型的水枪挂在 `Spine` 锚点上，映射到 Luis 的 `Spine_0`；
+- 雨衣背部挂在 `Chest` 上，映射到 Luis 的 `Spine_2`；
+- 两个相关部件各自独立映射，改变了它们相对躯干的坐标系。
 
-Root cause:
+最终的 `chest-coherent` 修正：用一个 `Chest -> Spine_2` 刚性变换作用于全部水枪几何和 `KRB_070..080` 这 11 根 rest 骨。
+这个候选里 `KRB_070` 保留原来的父骨，避免同时改动动画父级的语义。
 
-- source water gun used a `Spine` anchor mapped to Luis `Spine_0`;
-- raincoat back used `Chest` mapped to Luis `Spine_2`;
-- independently mapping two related parts changed their relative torso frame.
+离线审计测得枪壳完全在雨衣外面，最小 / 中位间隙约 25.96 / 80.11 mm（本案闸门值）。
+可复用的规则：用一个一致的锚点变换保住源模型的装配关系，并把附件的整组骨一起移动。
 
-The final `chest-coherent` correction applied one `Chest -> Spine_2` rigid
-transform to all water-gun geometry and the eleven `KRB_070..080` rest bones.
-`KRB_070` retained its old parent for that candidate so animation-parent
-semantics were not changed at the same time.
+## 10. 透明与绘制顺序
 
-The accepted offline audit measured the gun shell fully outside the raincoat,
-with minimum/median clearance near `25.96/80.11 mm`. These are case gates. The
-reusable rule is to preserve the source assembly with one coherent anchor
-transform and move the complete attachment bone package.
+雨衣的白色面板和帽檐消失，是因为 alpha 测试 / 镂空材质把低 alpha 像素丢掉了。它们需要专门的连续透明材质和不透明度贴图。
 
-Sources:
+本案的最终方案：
 
-- [`luis-watergun-clearance-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-watergun-clearance-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`attachment-clearance-acceptance.json`](../../../SOURCE_REFERENCES.md#local-only)
+- 只给雨衣用 ATOC，不透明度下限 `128/255`；
+- 只给帽檐用 ATOC，不透明度下限 `96/255`；
+- 水枪的透明区域保留源模型的连续 alpha；
+- 水枪的透明材质 / 子网格序列化在雨衣的透明材质 / 子网格之前。
 
-## Transparency And Draw Order
+排序解决的是透明合成，没有解决水枪与雨衣的几何穿插，那要靠 §9 的锚点修正。
 
-The raincoat white panels and visor brim disappeared because alpha-test/cutout
-materials discarded low-alpha pixels. They required dedicated continuous
-transparent materials and opacity textures.
+所有自定义 TEX 都是普通路径的完整文件，带完整 mip，没有自定义 streaming 副本。生成的贴图都解码后逐通道比对。
+确切的图集打包方式记录在项目的材质报告里，换一套源贴图不经重新审计不能照搬。
 
-Case-specific final plan:
+## 11. PFB、JCNS 与骨架
 
-- raincoat-only ATOC with opacity floor `128/255`;
-- visor-only ATOC with opacity floor `96/255`;
-- water-gun transparent region retained source continuous alpha;
-- water-gun transparent material/submesh serialized before raincoat transparent
-  material/submesh.
+当前 build 的 PFB 语义补丁关掉了 3 个 JointConstraints 的 Bool 字段。每个输出的大小、资源数组和 userdata 都不变，能解析到 EOF，
+字节和语义的改动都恰好是预期的那一处。字节偏移绑定这个 build 锁定的 PFB 哈希。
 
-The ordering addressed transparent composition. It did not solve the geometric
-water-gun/raincoat intersection; that required the anchor correction above.
+32 根无权重的当前 Luis JCNS 兼容辅助骨补全了身体骨的约定。但 JCNS 本身和重定向后的 rest 骨架不兼容，已由那几处 PFB 补丁关闭。
+包里没有任何 `.jcns`、`.jmap` 或全局 `.skeleton.5` 资源。
 
-All custom TEX were complete ordinary-path files, with full mips and zero custom
-streaming copies. Generated textures were decoded and compared channel by
-channel. Exact atlas packing is recorded in the project material report and
-must not be copied to another source texture set without re-audit.
+很小的抑制用 Mesh 隐藏了已证实的辅助槽位，没有引入参考 mod 里无关的材质或发丝。
 
-Sources: [`material-build-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-and [`runtime-feedback-surface-alpha-audit.json`](../../../SOURCE_REFERENCES.md#local-only).
+## 12. 最终离线闸门
 
-## PFB, JCNS, And Skeleton Result
+r4 打包闸门要求：
 
-Current-build PFB semantic patches disabled three JointConstraints Bool fields.
-Each output kept size/resource arrays/userdata unchanged, parsed to EOF, and had
-exactly the expected byte/semantic change. The byte offsets are tied to this
-build's locked PFB hashes.
+- Mesh 构建两次逐字节一致，每个槽位做语义往返；
+- 高跟、帽檐、附件、变形审计；
+- 5 个分路线的 Chain 各构建两次，加坐标系和祖先审计；
+- 3 个 MDF 加 17 个 TEX 各输出两次，解码比对，没有 streaming 文件；
+- 3 处精确的当前 PFB 字段补丁；
+- 只用角色级 FBXSKEL；
+- 禁止资源审计；
+- 52 个运行时资源的映射完全一致；
+- 两次打包一致，干净解压后与展开目录一致；
+- 不启动游戏或 Mod 管理器，不写游戏目录。
 
-Thirty-two unweighted current Luis JCNS compatibility helpers completed the body
-bone contract, but JCNS itself remained incompatible with the retargeted rest
-skeleton and was disabled by the scoped PFB patches. No `.jcns`, `.jmap`, or
-global `.skeleton.5` resource entered the package.
+52 个资源的构成：12 个 Mesh、13 个 MDF、17 个 TEX、5 个 Chain、3 个 PFB、2 个 FBXSKEL。打包闸门拒收 `.jcns`、`.jmap`、`.skeleton.5`、
+共享的 `ch_male0_joint`、自定义 `/streaming/` 文件和无关的参考 mod 内容。这些数量是本项目最终目录的断言，不是别的角色的模板。
 
-The tiny suppressor Meshes hid proven auxiliary consumers without importing
-unrelated reference materials or strands.
+## 13. 转折点
 
-Sources:
+- 水枪在雨衣里：第一反应是透明排序，比对源模型和制作文件后才发现是装配错了。透明排序和几何穿插于是分成两件事处理（§9、§10）。
+- 刘海和丝带上翘：rest 和坐标系方向都对，问题出在被删掉的末端骨让动态根变成了终端。加终端辅助骨，而不是改重力或四元数。
+- 高跟：三种修法里，仿射压缩通过了所有机械闸门，却因为鞋被压扁被用户否决。最后改为鞋整体刚性抬高、只修身体。
+- 帽檐穿刘海和脚不在鞋里，查到同一个根因：保存的形态键没烘焙就删了。
 
-- [`luis-pfb-semantics-current-and-reference.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`pfb-joint-constraints-patch-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`final-resource-map.json`](../../../SOURCE_REFERENCES.md#local-only)
+## 14. 未解决 / 未检查
 
-## Final Offline Gates
+未测（r4 整包都没有实机测试，以下由用户测）：
 
-The r4 package gate required:
+- 主线和佣兵的各条路线和变体；
+- 中央刘海和绿色丝带的 rest 姿势、稳定、急转身；
+- 双马尾和尾巴的稳定性；
+- 躯干运动时水枪的间隙；
+- 雨衣、帽檐、水枪各自的透明和绘制顺序；
+- 高跟里的脚是否被鞋包住，鞋底和地面的接触；
+- 静态脸的限制，以及是否残留原生部件；
+- 冷启动加载、过场切换、相关的光照和湿身状态。
 
-- two byte-identical Mesh builds and per-slot semantic round-trips;
-- high-heel, visor, attachment, and deformation audits;
-- five route-specific Chain builds twice plus frame and ancestry audits;
-- three MDF plus 17 TEX outputs twice, decoded and with zero streaming;
-- three exact current-PFB field patches;
-- character-scoped FBXSKEL only;
-- a forbidden-resource audit;
-- exact 52-runtime-resource map;
-- two identical packages and clean ZIP re-extraction equal to expanded output;
-- no game/Mod Manager launch and no game-directory write.
-
-The 52-resource snapshot was 12 Mesh, 13 MDF, 17 TEX, five Chain, three PFB, and
-two FBXSKEL files. The package gate rejected `.jcns`, `.jmap`, `.skeleton.5`, the shared
-`ch_male0_joint`, custom `/streaming/` files, and unrelated reference payloads.
-These counts are a final-tree assertion for this project, not a template for
-another character.
-
-## Required User Runtime Follow-Up
-
-The delivered test matrix should verify:
-
-- campaign and Mercenaries routes/variants;
-- central fringe and green-ribbon rest pose, settling, and rapid turns;
-- twin tails and tail stability;
-- water-gun clearance during torso motion;
-- raincoat, visor, and water-gun transparency/draw order independently;
-- high-heel foot containment and sole-ground contact;
-- static face limitation and any native remnants;
-- cold load, cutscene transitions, and relevant lighting/wetness states.
-
-## Rights Boundary
-
-The source VRM metadata recorded restrictive terms including no redistribution,
-no commercial use, and a violence-content restriction that may conflict with an
-RE4 use. The technical project does not establish that the user or author has
-granted an exception. Do not redistribute or expand the package's use until the
-rights holder confirms permission, or the user provides evidence of permission
-from the rights holder. A Mod's technical readiness never overrides its source
-license.
-
-## Key Evidence
-
-- [`SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`input-lock.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`source-semantic-contract.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`source-rig-contract.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`consumer-matrix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`final-mesh-numeric-acceptance.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`mesh-build-determinism.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`material-build-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`karin-riptide-luis-chain-build.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`karin-riptide-luis-chain-frame-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`attachment-clearance-acceptance.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`pfb-joint-constraints-patch-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`final-package-verification.json`](../../../SOURCE_REFERENCES.md#local-only)
+版权：源 VRM 的元数据带有限制性条款，包括禁止再分发、禁止商用，以及一条可能与 RE4 用途冲突的暴力内容限制。
+技术项目本身不证明用户或作者已给出例外。在权利人确认许可、或用户拿出权利人的许可证据之前，不要再分发或扩大这个包的用途。
+mod 技术上就绪，不能凌驾于源模型的许可之上。

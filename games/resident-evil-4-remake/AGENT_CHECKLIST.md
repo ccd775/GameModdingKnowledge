@@ -1,266 +1,159 @@
-# Agent Checklist
+# 按阶段核对清单
 
-> Status: active
-> Scope: compact start, build, release, and resume gate
-> Last verified: 2026-08-07
+每个阶段做完对一遍。打勾表示有证据，不表示考虑过。
 
-Use this checklist after reading the relevant detailed documents. A checked box
-means there is evidence, not merely that the step was considered.
+接手前的核对项和硬性规矩在 [AGENTS.md](AGENTS.md)；各闸门的完整判定条件在[验证与发布](VALIDATION_AND_RELEASE.md)
+（下文括号里的 § 指它的小节）；证据怎么定级、反馈怎么记在[证据与权威](EVIDENCE_AND_AUTHORITY.md)。
 
-## New Task
+## 摸底
 
-- [ ] Read SharedKnowledge entry, then the project `AGENTS.md` and full project
-  `SOP.md`, newest exact-candidate runtime reports, then the evidence model and
-  relevant shared topic pages.
-- [ ] Record the user's target, inclusions, exclusions, quality bar, and whether
-  game launch/install is authorized.
-- [ ] Inspect license/privacy metadata and redistribution constraints.
-- [ ] Lock source FBX/Blend/VRM/textures, reference Mod, executable, manifest,
-  PAK set/indexes, path dictionary, tools, add-ons, and schemas.
-- [ ] Detect current build and process state; do not assume an earlier snapshot.
-- [ ] Create project workspace and keep all inputs read-only.
+- [ ] 按实际加载优先级合并当前的官方 PAK。
+- [ ] 提取并校验当前目标的 Mesh / MDF / TEX / Chain / PFB / JCNS / JMAP / FBXSKEL / 骨架资源。
+- [ ] 解析当前 PFB 的依赖，缺失的探针明确记录。
+- [ ] 建读取组件对照表，覆盖默认、替换服装、过场、模式、脸、头发、辅助和抑制用的读取方。
+- [ ] 章节 / Figure / 变体的命名只当暂定；后期过渡暴露出另一个读取方时，按时间对应的 PFB / Mesh / MDF 运行时命中更新归属。
+- [ ] 排除无关的参考 payload。
+- [ ] 获准做实机时，先证明一个已知可用的参考 / 对照。
+- [ ] 用固定版本的工具做导入 / 导出 / 再导入的一致性测试。
 
-## Discovery
+## 源模型与骨架
 
-- [ ] Merge current official archives in discovered load priority.
-- [ ] Extract and verify current target Mesh/MDF/TEX/Chain/PFB/JCNS/JMAP/
-  FBXSKEL/skeleton resources.
-- [ ] Parse current PFB dependencies and record missing probes explicitly.
-- [ ] Build a consumer matrix for default, alternate, cutscene, mode, face,
-  hair, auxiliary, and suppressor consumers.
-- [ ] Treat chapter/Figure/variant naming as provisional; update ownership from
-  time-correlated PFB/Mesh/MDF runtime hits when a late transition exposes a
-  different consumer.
-- [ ] Exclude unrelated reference payloads.
-- [ ] Prove a known-good donor/control when runtime work is authorized.
-- [ ] Run import/export/re-import identity tests with pinned tools.
+- [ ] 清点对象、拓扑、UV 层名和位置顺序及其材质意图、材质、骨、父骨、矩阵、权重、形态键、保存值、VRM 组和碰撞体。
+- [ ] 保存状态覆盖每个保留的对象，写出确切的非 Basis 键值集合；需要非零烘焙时，记录受影响顶点、最大位移、烘焙结果，
+  以及一个已知漏烘焙的反例。
+- [ ] 统计有效和未绑定的源图元材质索引；记录实际的 base / emissive 系数、贴图和着色节点连接。
+- [ ] 审计每一种源表示，记录优化过的 Blend / FBX / VRM 在哪些语义上不一致、每个字段以哪个源为准。
+- [ ] 记录区分大小写的对象成员和各变体的保留 / 删除意图；拓扑相同不能代替求值后的可见性和身体间隙检查。
+- [ ] 按目标读取方分区。
+- [ ] 写明核心骨映射和所有合并规则。
+- [ ] 选定比例策略（源比例、参考比例或有界局部修正），每个缩放 / 平移只应用一次。
+- [ ] 代表性的目标原生平移姿势保持声明的比例合同；只有静态姿势正确不算。
+- [ ] 清掉多余的 Armature 对象父级和过时的 `matrix_parent_inverse`；只保留一个预期的修改器，并且独立于最终二进制是否相等，
+  验证规范化后的对象 / 世界位置。
+- [ ] 权重、Chain、碰撞体、JCNS 和控制骨的父骨闭包完整。
+- [ ] 满足项目的影响数上限和归一化，没有无权重顶点。
+- [ ] 删除形态键之前先烘焙需要的保存状态。
+- [ ] 每个挂件 / 局部修正作为一个连贯的「几何 + rest 骨」整体移动。
+- [ ] 短关节链通过逐关节的「几何 → 动画枢轴」审计和目标专用的动作姿势；有界预拟合不动目标 rest 骨和无关几何。
+- [ ] 跨多个肢体的连体服装：声明语义分段，证明每段的静态迁移、物理 rest 骨和目标父骨用的是预期坐标系，跨段权重仍然归一。
+- [ ] 脚的保存形状、脚与鞋的贴合、鞋底 / rest 整体的朝向、鞋在地面的放置分开处理；不用脚骨角度代替鞋底平面。
+- [ ] 刚性的鞋 / 袖口 / 绑带 / 饰品壳用已证明兼容的枢轴，或一个整体刚性绑定并写明丢掉的关节运动；不把无关的多对一骨合并
+  藏成「运动特性」。
+- [ ] 核心动画骨和无关变量保持冻结，除非明确要改。
 
-## Source And Rig
+## 网格（§4）
 
-- [ ] Inventory objects, topology, UV layer names/positional order and material
-  intent, materials, bones, parents, matrices, weights, shape keys, saved
-  values, VRM groups, and colliders.
-- [ ] Saved-state coverage names every retained object and exact non-Basis
-  key/value set; affected vertices, maximum displacement, bake result, and a
-  known omitted-bake negative control are recorded when a nonzero bake is
-  required.
-- [ ] Count valid and unbound source primitive material indices; record actual
-  base/emissive factors, textures, and shader-node connectivity.
-- [ ] Audit every source representation; record where optimized Blend/FBX/VRM
-  semantics differ and which source is authoritative for each field.
-- [ ] Record exact case-sensitive object membership and variant-specific
-  keep/delete intent; equal topology does not replace evaluated visibility and
-  body-clearance checks.
-- [ ] Partition by target consumer.
-- [ ] Record explicit core-bone map and all collapse rules.
-- [ ] Select source-proportion, donor-proportion, or bounded-local-correction
-  strategy and apply each scale/translation exactly once.
-- [ ] Representative target-native translation poses preserve the declared
-  proportion contract; a correct static pose alone is not accepted.
-- [ ] Clear unintended Armature object parents and stale
-  `matrix_parent_inverse`; retain one intended modifier and verify normalized
-  object/world placement independently of final binary equality.
-- [ ] Preserve full parent closure for weights, Chain, colliders, JCNS, and
-  control bones.
-- [ ] Enforce project influence limit, normalization, and no unweighted vertices.
-- [ ] Bake required saved shape-key state before deleting keys.
-- [ ] Move each attachment/local correction as a coherent geometry/rest-bone
-  package.
-- [ ] Short articulated chains pass per-joint geometry-to-animation-pivot audits
-  and target-specific action poses; bounded prefits leave target rest bones and
-  unrelated geometry frozen.
-- [ ] For connected clothing spanning multiple limbs, declare semantic segments
-  and prove each segment's static transfers, physical rest bones, and target
-  parents use the intended frame while cross-segment weights remain normalized.
-- [ ] Separate saved foot shape, foot-to-shoe fit, sole/rest-package
-  orientation, and shoe-to-floor placement; do not use foot-bone angle as a
-  sole-plane proxy.
-- [ ] Rigid shoe/cuff/strap/accessory shells use proved compatible pivots or one
-  coherent rigid bind with explicit lost articulation; no unrelated many-to-one
-  bone collapse is hidden as a motion feature.
-- [ ] Keep core animation bones and unrelated variables frozen unless explicitly
-  changed.
+- [ ] 可见性分组按目标语义划分，分组 / 子网格策略满足顶点、索引和可见性限制。
+- [ ] 最终 Mesh 的材质表和顺序就是构建 MDF 的规范。
+- [ ] 重新导入核对拓扑、材质三角形、UV、权重、骨名 / 父骨 / 矩阵、包围盒和版本。
+- [ ] 源材质的 UV 意图经制作层的位置顺序闭合到序列化的运行时采样流；生成 Mesh 的自往返不是唯一的 UV 证据。
+- [ ] 每个正权重影响都通过顶点到枢轴的绝对距离和姿势包围盒检查；比较覆盖非空且完整。
+- [ ] 带权重骨分为共享 FBXSKEL 和已证明的 Mesh 本地骨；共享槽位闭合到声明的 FBXSKEL 集合，反例会失败。
+- [ ] 依赖的 FBXSKEL 从最终 Mesh 状态生成两次，字节和语义一致；或者证明了直接复制当前原生字节可行。
+  之后改了共享 Mesh 的 rest 或顺序，两种决定都要重做。
+- [ ] 独立的源保真审计从锁定输入重算保存状态的几何；只有保持拓扑的工作才要求三角形多重集一致，重拓扑用声明的表面 / 轮廓闸门。
+- [ ] 中性、极端和针对读取方的暴露姿势通过，包括改手指时的握枪姿势、改比例时的原生平移姿势。
+- [ ] 脚、脖子 / 尾巴、面罩 / 头发、挂件或其他已报告的问题有聚焦的几何闸门。
+- [ ] 平底鞋闸门测的是实际导出的低接触平面：倾斜、前后高度差、拟合残差和覆盖、左右各自独立的地面残差；一个最低 Z 点不够。
+- [ ] 两次干净构建逐字节相同。
 
-## Mesh
+## 材质（§5）
 
-- [ ] Visibility groups come from target semantics, not source object order.
-- [ ] Group/submesh strategy respects vertex/index and visibility limits.
-- [ ] Final Mesh material table/order is canonical for MDF construction.
-- [ ] Re-import verifies topology, material triangles, UV, weights, bone
-  names/parents/matrices, bounds, and versions.
-- [ ] Source material UV intent closes through authoring positional layer order
-  to the serialized runtime-sampled stream; generated-Mesh self-round-trip is
-  not the only UV proof.
-- [ ] Every positive influence passes absolute vertex-to-pivot and posed-bounds
-  checks; comparison coverage is non-empty and complete.
-- [ ] Weighted shared-FBXSKEL and proven Mesh-local bones are classified; shared
-  slots close on the declared FBXSKEL set and a negative control fails.
-- [ ] Dependent FBXSKEL is generated twice from final Mesh state; bytes and
-  serialized semantics match, or a current-native byte-copy is explicitly
-  proven by exact shared-core closure and Mesh-local extra classification;
-  later shared Mesh rest/order changes invalidate either decision.
-- [ ] Independent source fidelity audit recomputes saved-state geometry from
-  locked inputs; triangle multisets are required only for topology-preserving
-  work, with declared surface/silhouette gates for retopology.
-- [ ] Neutral, extreme, and consumer-specific exposing poses pass, including
-  weapon grips for finger work and native translation poses for proportion work.
-- [ ] Focused geometry gates cover feet, neck/tail, visor/hair, attachments, or
-  other reported issues.
-- [ ] Flat-footwear gates measure the actual exported low-contact plane tilt,
-  front/back height delta, fit residual/coverage, and per-side independent floor
-  residual; one minimum-Z contact point is insufficient.
-- [ ] Two clean builds are byte-identical.
+- [ ] 打包通道的语义按源证据记录。
+- [ ] MDF 数组与最终 Mesh 材质表完全一致，或者证明并记录了当前 build 的显式名字 / 索引重映射。
+- [ ] 每个子网格的材质索引都解析正确。
+- [ ] 盘点 PFB / RSZ 游戏组件的材质 / 属性查询，包括没有可见源三角形的名字。
+- [ ] 查询集合按读取方推导，不从通过的路线照抄；已有和新要求的 MDF 别名都和配对的 Mesh 闭合。
+- [ ] 跨 Mesh / MDF / 渲染器数组复用的材质索引都指向同一个预期材质；只是数量或集合相等不算。
+- [ ] 仅查询用的兼容材质在需要时有经读取方证明的非退化隐藏承载子网格；可见子网格、顶点布局、骨架 / remap 和逐骨包围盒不变。
+- [ ] 每个源图元都有制作材质，或有明确的有意回退 / 覆盖；导入器自动建的默认槽不能悄悄通过。
+- [ ] 每个最终三角形都从源材质闭合到贴图页和渲染类。
+- [ ] 记录 UV 来源；从同级源恢复的 UV 唯一、按 loop 写入，非目标 UV 的哈希不变。
+- [ ] 需要时把镂空和连续透明分开；几何间隙和透明绘制顺序分开测。
+- [ ] TEX 的尺寸、mip、格式、sRGB / 线性正确。
+- [ ] 每张生成的 TEX 都解码并通过全通道比较。
+- [ ] 散装 streaming 目录里没有意外的完整自定义 TEX。
+- [ ] 两次材质构建逐字节相同。
 
-## Materials
+## 预览（§6）
 
-- [ ] Packed channel semantics are documented from source evidence.
-- [ ] MDF array exactly matches the final Mesh material table, or a current-
-  build explicit name/index remap is proved and recorded.
-- [ ] Every submesh material index resolves correctly.
-- [ ] PFB/RSZ gameplay material/property queries are inventoried, including
-  names with no visible source triangles.
-- [ ] Query sets are derived per consumer rather than copied from a passing
-  route, and every existing/requested MDF alias closes with the paired Mesh.
-- [ ] Any material index reused across Mesh/MDF/renderer arrays resolves to the
-  same intended material; count/set equality alone is not accepted.
-- [ ] Query-only compatibility materials have consumer-proven non-degenerate
-  hidden backing submeshes when required, and visible submeshes, vertex layout,
-  rig/remap, and per-bone bounds remain unchanged.
-- [ ] Every source primitive has an authored material or an explicit intentional
-  fallback/override; importer-created default slots are not accepted silently.
-- [ ] Every final triangle closes from source material through texture page and
-  render class.
-- [ ] UV provenance is recorded; any sibling-source recovery is unique,
-  per-loop, and leaves non-target UV hashes unchanged.
-- [ ] Cutout and continuous transparency are separated where necessary.
-- [ ] Geometry clearance and transparent draw order are tested separately.
-- [ ] TEX dimensions, mips, formats, and sRGB/linear semantics are correct.
-- [ ] Every generated TEX decodes and passes all-channel comparison.
-- [ ] No unexpected custom complete TEX exists in loose streaming.
-- [ ] Two material builds are byte-identical.
+- [ ] 预览绑定最终 Mesh / MDF / TEX 的哈希，并解码最终 TEX 的通道。
+- [ ] 需要的全景和特写都在画面内，材质有效。
+- [ ] 间隙 / 接触平面来自独立的目标或场景证据，不是候选的最低包围盒。
+- [ ] 离线预览的结论不包括动画、IK、引擎渲染、路由和世界地面接触。
 
-## Preview
+## 物理（§7）
 
-- [ ] Preview binds final Mesh/MDF/TEX hashes and decodes final TEX channels.
-- [ ] Required overview and focused views are in frame and materially valid.
-- [ ] Clearance/contact planes come from independent target or scene evidence,
-  not candidate minimum bounds.
-- [ ] Offline preview claims exclude animation, IK, engine rendering, routing,
-  and world-ground contact.
+- [ ] VRM / 源物理当语义输入，不直接照搬参数。
+- [ ] 每个分支按源和最终 Mesh 证据分清固定的带权挂点锚、实际的动态根、带权终点和末端 / dummy 节点。
+- [ ] 有序且唯一的正权重目标数保留了声明的源变形区间；每次多对一合并和没有支撑的可见跨度都审计过。
+- [ ] 没有缺失的末端 / 碰撞体 / 祖先，没有重复驱动的路径。
+- [ ] 碰撞体单位和变换明确；序列化的局部偏移尺度合理，能重建预期的世界中心；已知单位错误的对照会失败。
+- [ ] 坐标系按最终 rest 方向重建并通过角度检查；rest 方向变了时，继承坐标系的反例会失败。
+- [ ] 先解决拓扑和坐标系问题，再调参数。
+- [ ] 重力 / 下垂和碰撞分成不同的候选。
+- [ ] 每条路线用它自己验证过的当前 Chain 参考 / 文件头。
+- [ ] 所有 Chain 都做了再导入、语义差分、坐标系审计，并构建两次。
+- [ ] 实机被拒后的分支静态回退：分段后每个路径节点都对照过，每条路线零存活，保留的 Mesh / FBXSKEL 层级完整，写明丢掉的运动。
 
-## Physics
+## PFB 与控制（§8）
 
-- [ ] VRM/source physics is treated as semantic input, not direct parameter copy.
-- [ ] Fixed weighted attachment anchors, actual dynamic roots, weighted
-  endpoints, and terminal/dummy nodes are classified per branch from source and
-  final-Mesh evidence.
-- [ ] Ordered unique positive target count preserves the declared source deform
-  intervals; every many-to-one collapse and unsupported visible span is audited.
-- [ ] No missing terminal/collider/ancestor or repeated driven path.
-- [ ] Collider units/transforms are explicit; every serialized local offset is
-  scale-plausible and reconstructs the intended final world center, and a known
-  unit-defective control fails.
-- [ ] Frames are rebuilt from final rest directions and pass angular checks; an
-  inherited-frame negative control fails when rest directions changed.
-- [ ] Topology/frame issues are solved before parameter tuning.
-- [ ] Gravity/droop and collision are separate candidates.
-- [ ] Every route uses its verified current Chain donor/header.
-- [ ] All Chains re-import, semantic-diff, frame-audit, and build twice.
-- [ ] Any runtime-rejected static branch fallback matches every path node after
-  segmentation, leaves zero branch survivors in every route, preserves proven
-  Mesh/FBXSKEL hierarchy, and declares lost motion.
+- [ ] PFB / RSZ 补丁从当前 build 和锁定的 schema 出发。
+- [ ] 输入和输出都能解析到文件末尾。
+- [ ] 字节差异和语义差异只含声明的字段。
+- [ ] 重定向的依赖在 PFB 资源表字符串和 RSZ 组件字段两处匹配，出现次数确切，包闭合。
+- [ ] 相关的 JCNS / GPUC / GPU Cloth 组件独立审计。
+- [ ] 共享骨架的影响范围已查清，优先用角色专属路径。
+- [ ] 静态脸的限制明确写出；不兼容的 JMAP / JCNS 不复制。
+- [ ] 抑制用的资源最少，并且只作用于对应的读取方。
 
-## PFB And Controls
+## 候选与离线验收（§9、§10）
 
-- [ ] PFB/RSZ patch starts from the current build and locked schema.
-- [ ] Input/output parse to EOF.
-- [ ] Byte diff and semantic diff contain only declared fields.
-- [ ] Redirected dependencies match across PFB resource-table strings and RSZ
-  component fields with exact occurrence counts and package closure.
-- [ ] Related JCNS/GPUC/GPU Cloth components are audited independently.
-- [ ] Shared skeleton blast radius is resolved; character-scoped paths preferred.
-- [ ] Static face limitations are explicit; incompatible JMAP/JCNS not copied.
-- [ ] Suppressors are minimal and consumer-scoped.
+- [ ] 候选是完整的树，只声明一个语义变量。
+- [ ] 父候选是配对的累积基线。
+- [ ] 确切的路径 / 大小 / 哈希差异与声明一致。
+- [ ] 声明变量之外的每个路径都断言与配对的已验收基线逐字节相同。
+- [ ] 被取代 / 被拒的父候选作为反例，不通过新候选专用的策略闸门。
+- [ ] 被否定的假设按窄范围记录并保留。
+- [ ] 累积候选从规范源重建，不在过时的候选上叠加。
+- [ ] 所有二进制报告都绑定到实际产物的哈希。
+- [ ] 资源表覆盖每个路径，禁止出现的资源都不在。
+- [ ] 两次完整的候选构建一致。
 
-## Candidate And Offline Acceptance
+## 打包（§3、§11）
 
-- [ ] Candidate is a complete tree with one declared semantic variable.
-- [ ] Parent is a matched cumulative baseline.
-- [ ] Exact path/size/hash diff matches the declaration.
-- [ ] Every path outside the declared variable is asserted byte-identical to a
-  matched accepted baseline.
-- [ ] The superseded/rejected parent is a negative control and fails the new
-  candidate-specific policy gate.
-- [ ] Rejected hypotheses are recorded narrowly and retained.
-- [ ] Cumulative candidate is rebuilt from canonical source, not layered from
-  stale candidates.
-- [ ] All binary reports bind to actual artifact hashes.
-- [ ] Resource map covers every path and forbidden resources are absent.
-- [ ] Two full candidate builds match.
+- [ ] 规范的发布入口执行所选的改动边界：获准时项目内的离线工作可以进行；安装、游戏目录、管理器和实机阶段遇到冲突进程就停；
+  从不结束用户进程。
+- [ ] 嵌套的工具包装脚本在原生失败时 throw、成功时正常 return；子脚本的 `exit` 不能跳过后续的发布阶段。
+- [ ] 包从已验收的清单构建。
+- [ ] 根目录是 `modinfo.ini`、说明、清单和 `natives/`，没有意外多套的一层目录。
+- [ ] 条目的路径、顺序、时间戳、压缩策略确定。
+- [ ] 两次打包逐字节相同，或明确写出以 payload 为准。
+- [ ] 干净重新解压和暂存区完全一致。
+- [ ] 写明支持的 build、路线、冲突、限制、许可和证据等级。
+- [ ] Normal / Thin 等同路径的互斥变体写明，且不能同时启用。
+- [ ] 打包没有把离线证据升级成实机证据。
 
-## Package
+## 实机（仅在获准时；§12–§14）
 
-- [ ] Canonical release entry point enforces the selected mutation boundary:
-  project-local offline work may proceed when authorized, while install,
-  game-tree, manager, and runtime phases block conflicting processes; it never
-  terminates user processes.
-- [ ] Nested tool wrappers throw on native failure and return normally on
-  success; a child `exit` cannot skip downstream release phases.
-- [ ] Package is built from the accepted manifest.
-- [ ] Root contains `modinfo.ini`, documentation, manifest, and `natives/`
-  without an accidental wrapper directory.
-- [ ] Entry path/order/timestamp/compression policy is deterministic.
-- [ ] Two package builds are byte-identical or payload authority is explicitly
-  documented.
-- [ ] Clean re-extraction exactly matches staging.
-- [ ] Build support, routes, conflicts, limitations, license, and evidence level
-  are documented.
-- [ ] Mutually exclusive Normal/Thin or other same-path variants are documented
-  and cannot be enabled together.
-- [ ] Package creation did not upgrade offline evidence to runtime evidence.
+- [ ] 部署方明确：外部脚本（游戏和 Fluffy 都关着），或 Fluffy 作为唯一写入方（游戏关着，没有并发的外部写入）。
+- [ ] 做独立的操作后目录审计、启动游戏之前，Fluffy 已经关闭。
+- [ ] 启用的条目占有预期的非零部署文件集合，抽查的目标哈希一致。
+- [ ] 外部脚本的预检没有同路径冲突；或者在 Fluffy 重建目录之前，已明确 Fluffy 管理的冲突 / 优先级决定。
+- [ ] 安装事务只拥有它创建的路径。
+- [ ] 每次切换候选都冷启动。
+- [ ] 日志和用户反馈绑定到候选 / build / 路线 / 服装 / 场景，并按[证据与权威](EVIDENCE_AND_AUTHORITY.md) §7 记录。
+- [ ] 修崩溃的回归同时验证之前的崩溃点和第一个完整渲染的状态；「不崩了」不记成视觉通过。
+- [ ] 脚与鞋的贴合、鞋与世界的接触分成两个闸门测。
+- [ ] 默认和替换的读取方分开测。
+- [ ] 后期过场 / boss / 事件阶段的过渡有独立的行和路线命中证据，不沿用更早遭遇战的通过结果。
+- [ ] 回滚保留非候选文件，并通过四方审计。
 
-## Runtime, Only If Authorized
+## 暂停或交接
 
-- [ ] Deployment owner is explicit: external script with game/Fluffy closed, or
-  Fluffy as the sole writer with game closed and no concurrent external writes.
-- [ ] Fluffy is closed before independent post-operation tree audit and game
-  launch.
-- [ ] The enabled entry owns the expected non-zero deployed-file set and sampled
-  live target hashes match; an enabled zero-file entry is not payload evidence.
-- [ ] External-script preflight has no same-path conflict, or the Fluffy-managed
-  conflict/priority decision is explicit before Fluffy rebuilds its tree.
-- [ ] Install transaction owns only paths it created.
-- [ ] Every candidate switch uses a cold start.
-- [ ] Logs and user feedback bind to candidate/build/route/costume/scenario.
-- [ ] A crash-fix regression verifies both the former fault boundary and the
-  first fully rendered state; “no crash” is not recorded as a visual pass.
-- [ ] If one blocker becomes another, preserve the earlier positive observation,
-  reject the candidate for the new blocker, and trace repaired outputs into the
-  next consumer before changing unrelated resources.
-- [ ] Visual left/right or cross-body wording remains an observation until an
-  explicit source-branch membership test establishes directional identity.
-- [ ] A short explicit acceptance records its task-context package binding and
-  leaves unreported matrix fields as `not-observed`.
-- [ ] Foot-to-shoe fit and shoe-to-world contact are tested as separate gates.
-- [ ] Default and alternate consumers are tested separately.
-- [ ] Late cutscene/boss/event phase transitions have independent rows and
-  route-hit evidence; an earlier encounter pass is not reused as their result.
-- [ ] Any read-only installed-tree acceptance snapshot persists per-path
-  expected/actual sizes and hashes, not only an aggregate exact-count claim.
-- [ ] Rollback preserves non-candidate files and passes four-way audit.
-
-## Pause Or Handoff
-
-- [ ] Project SOP contains the latest superseding milestone.
-- [ ] A newer SHA-bound runtime rejection is reflected immediately; no rejected
-  archive remains described as current, accepted, or merely pending.
-- [ ] A newer candidate-bound runtime acceptance is reflected immediately; the
-  accepted package is no longer described as untested, and its scope is not
-  broadened beyond reported scenarios.
-- [ ] Runtime reports stay outside the immutable tested archive; documentation
-  updates do not silently create a new untested ZIP hash.
-- [ ] Current evidence level, candidate, manifest, completed gates, rejected
-  hypotheses, limitations, next variable, and resume commands are explicit.
-- [ ] Runtime state is recorded as exact transaction evidence or `not installed`.
-- [ ] SharedKnowledge receives only genuinely reusable lessons, with case values
-  left in the case study/project.
+- [ ] 项目 SOP 里有最新的取代里程碑。
+- [ ] 更新的实机拒绝已立即写进项目 SOP：被拒的包不再被描述成当前、已验收或仅仅待测。
+- [ ] 更新的实机验收已立即写进项目 SOP：已验收的包不再写成未测，范围不超出报告过的场景。
+- [ ] 当前的证据等级、候选、清单、已完成的闸门、被否定的假设、限制、下一个变量和恢复命令都写明
+  （[交接块模板](templates/PROJECT_RECORDS.md)）。
+- [ ] 运行时状态写成确切的事务证据，或写 `not installed`。

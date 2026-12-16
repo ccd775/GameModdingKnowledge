@@ -1,12 +1,12 @@
 {
   "$schema": "hd2-modding-audit-report/v1",
-  "project": "REPLACE_ME",
-  "stage": "REPLACE_ME",
+  "project": "",
+  "stage": "",
   "revision": 1,
-  "created_at": "REPLACE_WITH_ISO_8601",
+  "created_at": "",
   "accepted": false,
   "status": "diagnostic",
-  "evidence_level": "authoring|compiled_and_offline_verified|packaged_and_offline_verified|runtime_validated",
+  "evidence_level": "reference-inferred|offline-accepted|runtime-load-pass|runtime-rejected|runtime-confirmed",
   "automated_runtime_testing_performed": false,
   "scope": {
     "purpose": "",
@@ -17,25 +17,21 @@
     {
       "name": "",
       "version": "",
-      "path": "",
-      "sha256": ""
+      "commit_or_hash": ""
     }
   ],
   "inputs_before": [
     {
       "role": "",
       "path": "",
-      "bytes": 0,
       "sha256": ""
     }
   ],
   "outputs": [],
-  "checks": {
-    "replace_with_boolean_hard_gate": false
-  },
+  "checks": {},
   "metrics": {},
   "known_limits": [],
   "evidence": [],
   "inputs_after": [],
-  "notes": "accepted must equal all required hard gates; never edit a failed report in place"
+  "notes": "accepted 等于全部必需闸门都为 true。失败的报告不原地修改，重跑时写新报告。"
 }

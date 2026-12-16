@@ -1,466 +1,325 @@
-# Validation, Deployment, And Release
+# 验证、部署与发布
 
-> Status: active
-> Scope: offline gates, deterministic packaging, and authorized runtime handling
-> Last verified: 2026-08-07
+本文是离线闸门、确定性打包和获得授权后的实机处理方法。阈值、路径和数量由各项目自己定；
+文中举的案例值是 build `22377325` 的 `case-derived` 快照。证据等级的判定条件见
+[证据与权威](EVIDENCE_AND_AUTHORITY.md)，按阶段的勾选清单见 [AGENT_CHECKLIST](AGENT_CHECKLIST.md)。
 
-## Validation Principle
+## 1. 原则
 
-Validate both bytes and meaning. A parser accepting a file is weaker than a
-semantic round-trip; a semantic round-trip is weaker than user-owned runtime
-confirmation. Reports must bind to the exact candidate artifacts by SHA-256.
+字节和含义都要验。解析器能读，弱于语义往返；语义往返，弱于用户的实机确认。
+报告要按 SHA-256 绑定到具体的候选产物。
 
-## Clean-Build Determinism
+## 2. 干净构建的确定性
 
-For each promoted candidate:
+每个要晋级的候选：
 
-1. Start from the locked inputs and canonical parameters.
-2. Build into clean output root A.
-3. Build independently into clean output root B.
-4. Compare path set, size, SHA-256, and semantic reports.
-5. Fail on any unapproved nondeterminism.
+1. 从锁定的输入和规范参数出发。
+2. 构建到干净的输出根 A。
+3. 独立构建到干净的输出根 B。
+4. 比较路径集合、大小、SHA-256 和语义报告。
+5. 出现任何未批准的不确定性就失败。
 
-Do this for Mesh, FBXSKEL, Chain, MDF/TEX, PFB patches, candidate assembly, and
-the final archive. If a format contains unavoidable timestamps or ordering, normalize them
-or define a payload-manifest authority and document why the outer bytes differ.
+Mesh、FBXSKEL、Chain、MDF / TEX、PFB 补丁、候选组装和最终的包都这样做。格式里有避免不了的时间戳或顺序时，
+把它们规范化；或者指定以 payload 清单为准，并写明外层字节为什么不同。
 
-Distinguish delivery binaries from authoring containers. Runtime Mesh/TEX/MDF
-bytes should match when the format permits it. An authoring `.blend` may embed
-its save path and differ bytewise across clean roots; in that case bind each copy
-to its own hash and require normalized scene content and complete report
-semantics to match. Do not waive runtime-binary determinism merely because the
-authoring container has an explained difference.
+交付用的二进制和制作用的容器分开看。运行时的 Mesh / TEX / MDF 在格式允许时应当字节一致。制作用的 `.blend`
+可能内嵌保存路径，在不同的干净根之间字节不同：这时每份各自按哈希绑定，要求规范化后的场景内容和完整的报告语义一致。
+不能因为制作容器的差异有解释，就放宽运行时二进制的确定性要求。
 
-## Release Orchestration Safety
+## 3. 发布流程的进程边界
 
-Classify process safety by the phase's mutation boundary. A fully project-local
-offline build may run Blender, conversion, staging, and packaging while RE4 or
-Mod Manager is active when the user's boundary permits it and the workflow does
-not write the game tree, operate the manager, or depend on mutable runtime
-state. Record relevant process state, but never terminate or control user
-processes.
+进程安全按这一阶段会改动什么来划分。完全在项目目录内的离线构建，只要用户的边界允许，而且流程不写游戏目录、
+不操作管理器、不依赖会变的运行时状态，就可以在 RE4 或 Mod Manager 开着的时候跑 Blender、转换、暂存和打包。
+相关进程状态要记录，但从不结束或控制用户的进程。
 
-Installation, removal, game-directory mutation, Mod Manager operation, and
-runtime testing require their own process preconditions. Stop those phases when
-RE4 or the designated deployment owner would conflict. A process guard should
-enforce the selected boundary, not turn unrelated project-local computation
-into a universal stop condition. Chrome Merchant is the reference case for
-authorized project-local packaging while user processes were independent; the
-Wasakura/Luis package independently followed the same operation-scoped rule.
+安装、移除、改游戏目录、操作 Mod Manager、实机测试，各有自己的进程前提：RE4 或指定的部署方会冲突时，
+停止这些阶段。进程守卫只执行所选阶段的边界，不要把无关的项目内计算变成一律停止的条件。
+Chrome Merchant 是「用户进程独立运行、获准在项目内打包」的参考案例；Wasakura / Luis 的打包也独立遵循了这条按操作划分的规则。
 
-When an outer PowerShell release script calls a child tool wrapper, the child
-must return control on success. Avoid a bare `exit $LASTEXITCODE` in a wrapper
-that can be nested, because it can terminate the outer pipeline after a
-successful tool run and silently skip downstream phases. Check the native exit
-code immediately, throw on non-zero, and return normally on success. The outer
-script owns phase order and validates each phase's machine report.
+外层 PowerShell 发布脚本调用子工具的包装脚本时，子脚本成功后要把控制权交回。可能被嵌套的包装脚本里不要写裸的
+`exit $LASTEXITCODE`：工具成功后它会结束外层流程，悄悄跳过后面的阶段。立即检查原生退出码，非零就 throw，
+成功就正常 return。阶段顺序由外层脚本负责，并核对每个阶段的机器报告。
 
-Before a heavy release run:
+重型发布运行前：
 
-- parse/compile every participating script;
-- verify all locked inputs and prerequisite reports exist;
-- run the phase-appropriate process/write-boundary guard;
-- stop at the first failed phase;
-- require the final verification report, not console completion, before
-  promotion.
+- 解析 / 编译所有参与的脚本；
+- 确认所有锁定的输入和前置报告都存在；
+- 运行与阶段匹配的进程 / 写入边界守卫；
+- 第一个失败的阶段就停；
+- 以最终校验报告为晋级依据，不以控制台跑完为准。
 
-## Mesh Gates
+## 4. 网格闸门
 
-Required per runtime slot:
+每个运行时槽位都要满足：
 
-- expected magic/version and successful re-import;
-- exact or intentionally transformed topology and material-triangle sets;
-- valid groups/submeshes and material indices;
-- finite coordinates, normals, UVs, and bounds;
-- every source material's intended UV set closes through authoring positional
-  layer order to the serialized runtime-sampled UV stream per loop/corner;
-- a self-round-trip of the generated Mesh is supplemented by an independent
-  locked-source UV-intent comparison;
-- no unweighted vertices;
-- influence count and normalized-weight policy;
-- every packed positive palette index resolves through `remapCount` and the
-  serialized remap list;
-- all-positive-influence vertex-to-pivot distance checks, not dominant-only;
-- Mesh-bone local/world translations, neutral target-space bounds, critical
-  feature-to-anchor distances, and absolute Mesh/FBXSKEL rest residuals;
-- bone names/parents/closure and project-specific matrix tolerances;
-- expected and actual Mesh/FBXSKEL comparison counts, with explicit missing
-  Mesh, FBXSKEL, weighted, and parent sets; empty intersections fail;
-- FBXSKEL names/order/parents/local and world rest/auxiliary tables/segment
-  scaling/export mode survive serialized re-import;
-- weighted bones are classified as shared-FBXSKEL or proven Mesh-local physical
-  branches, with the appropriate closure for each class;
-- every slot sharing one FBXSKEL closes on the declared shared set of
-  post-export rest matrices;
-- the declared FBXSKEL strategy is proven: generated resources are
-  byte/semantic deterministic, while a native-template byte-copy requires exact
-  shared-core closure, Mesh-local classification for extras, and the
-  consumer-proven path/suffix;
-- a known-incompatible negative control is rejected by the same validator;
-- terminal/collider/JCNS/control references present;
-- shape-key bake record covers every retained object and exact saved key/value
-  set, reports affected vertices and displacement, contains no unintended
-  `removed_without_bake`, and, when a nonzero bake is required, rejects a known
-  omitted-bake predecessor;
-- short articulated chains report per-joint source-geometry to final-animation
-  pivot residuals for every positive influence and pass consumer-specific poses;
-- any rigid shoe/cuff/strap/accessory shell either proves compatible articulation
-  pivots or uses one coherent rigid bind with explicit lost local motion;
-- every declared segment-coherent attachment has exact source-root membership,
-  physical/static transform equality, correct target parents, and focused
-  continuity under representative limb poses;
-- flat-footwear claims validate the actual exported low-contact plane: normal
-  tilt, front/back height delta, plane-fit residual/coverage, and left/right
-  independent floor residuals; one minimum-Z point and a scalar foot-bone angle
-  do not satisfy this gate;
-- targeted geometry-clearance checks;
-- at least neutral and extreme asymmetric/crouched deformation poses, plus
-  target-specific grips and native-translation poses for affected contracts;
-- no non-finite vertices, triangle flips introduced by a local correction, new
-  near-zero triangles, or extreme edge expansion beyond the project gate.
+- magic / 版本符合预期，能成功重新导入；
+- 拓扑和材质三角形集合完全一致，或按预期变换；
+- 分组 / 子网格和材质索引有效；可见性分组按目标语义划分，不按源对象顺序；分组和子网格策略满足顶点数、索引数和可见性的限制；
+- 坐标、法线、UV、包围盒都是有限值；
+- 每个源材质要用的 UV 集，经过制作时的层位置顺序，逐 loop / 角闭合到序列化后运行时采样的 UV 流；
+- 生成的 Mesh 自往返一致之外，还要和锁定源的 UV 意图做一次独立比较；
+- 没有无权重顶点；
+- 影响数上限和权重归一策略；
+- 每个打包的正权重调色板索引都能经 `remapCount` 和序列化的 remap 列表解析；
+- 对所有正权重影响（不只是主导骨）做顶点到枢轴的距离检查；
+- Mesh 骨的局部 / 世界平移、目标空间中性姿势下的包围盒、关键特征到锚点的距离、Mesh / FBXSKEL rest 的绝对残差；
+- 骨名 / 父骨 / 闭包，以及项目规定的矩阵容差；
+- Mesh / FBXSKEL 比较的预期数和实际数，并列出缺失的 Mesh、FBXSKEL、带权重骨和父骨集合；交集为空就失败；
+- FBXSKEL 的名字、顺序、父骨、局部和世界 rest、辅助表、段缩放、导出模式，经序列化再导入后不变；
+- 带权重的骨分成「共享 FBXSKEL」和「已证明的 Mesh 本地物理分支」两类，各按对应的闭包检查；
+- 共用一个 FBXSKEL 的所有槽位，都闭合到声明的那组导出后 rest 矩阵；
+- 声明的 FBXSKEL 策略得到证明：生成的 FBXSKEL 从最终 Mesh 状态生成两次，字节和语义都确定；直接复制当前原生模板的字节，
+  则要求共享核心完全闭合、额外骨分类为 Mesh 本地、路径和后缀经读取方证明。之后共享 Mesh 的 rest 或顺序有改动，
+  两种决定都要重做；
+- 已知不兼容的反例会被同一个校验器拒绝；
+- 末端 / 碰撞体 / JCNS / 控制骨的引用都在；
+- 形态键烘焙记录覆盖每个保留的对象和确切的保存键值集合，报告受影响顶点数和位移量，没有意外的 `removed_without_bake`；
+  需要非零烘焙时，能拒绝一个已知漏了烘焙的前一版；
+- 短关节链对每个正权重影响报告逐关节的「源几何 → 最终动画枢轴」残差，并通过针对读取方的姿势；
+- 刚性的鞋 / 袖口 / 绑带 / 饰品壳，要么证明关节枢轴兼容，要么用一个整体刚性绑定，并写明丢掉的局部运动；
+- 每个声明为分段一致的挂件：源根成员确切，物理变换和静态变换相等，目标父骨正确，代表性肢体姿势下聚焦检查连续；
+- 平底鞋的结论要验证实际导出的低接触平面：法线倾斜、前后高度差、平面拟合残差和覆盖、左右各自独立的地面残差。
+  一个最低 Z 点加一个脚骨角度标量不满足这个闸门；
+- 针对性的几何间隙检查；
+- 至少中性姿势和极端的不对称 / 蹲姿变形姿势，再加上受影响合同对应的目标专用握持姿势和原生平移姿势；
+- 没有非有限顶点；没有局部修正引入的三角形翻转、新的近零面积三角形，或超过项目闸门的极端边长扩张。
 
-For a source-fidelity claim, use an independent verifier that reopens the
-hash-locked source and evaluates declared saved shape state and transforms. A
-topology-preserving contract may compare landmarks, pair distances, and
-material-scoped triangle multisets without requiring raw vertex-array identity
-where UV seams duplicate vertices. Intentional retopology/LOD work instead needs
-a declared surface, silhouette, landmark, material-region, and error contract.
-Do not accept only the builder's own self-report.
+源保真结论要用独立校验器：重新打开锁了哈希的源，按声明的保存形态和变换求值。保持拓扑的合同可以比较地标点、
+点对距离和按材质分的三角形多重集，UV 缝复制了顶点时不要求原始顶点数组一致。有意重拓扑或做 LOD 时，
+改为声明表面、轮廓、地标、材质区域和误差合同。不要只接受构建器自己的报告。
 
-Keep structural Chain equality and Mesh quantization tolerance as separate
-checks. Do not require byte equality where the format legitimately quantizes
-geometry, but do require a stated numeric threshold.
+Chain 的结构相等和 Mesh 的量化容差分成两项查。格式本来就会量化几何时不要求字节相等，但要写出数值阈值。
 
-## MDF And TEX Gates
+## 5. MDF 与 TEX 闸门
 
-- Mesh material-name table and MDF material array close under the declared
-  binding: exact order by default, or an explicit current-build name/index remap
-  with consumer proof.
-- Every submesh material index is valid and intended.
-- Every material/property name queried by a gameplay component is present and
-  unique in every array that component can address, including query-only names
-  with no visible source surface.
-- When a returned material index is reused across Mesh/MDF/renderer arrays,
-  index equivalence is proved from current-build consumer semantics. Equal
-  counts or unordered name sets do not satisfy this gate.
-- Every required compatibility-only Mesh slot has a serialized backing submesh
-  when the exporter/runtime derives addressable material slots from submeshes.
-  Hidden backing geometry is non-degenerate, survives re-import, obeys the
-  existing vertex layout and weight policy, and does not expand visible or
-  per-bone bounds.
-- Adding compatibility slots preserves exact semantics for all previously
-  visible submeshes and leaves unrelated runtime resources byte-identical to a
-  matched baseline.
-- Every source primitive has a valid authored material binding or a counted,
-  documented fallback/override; importer-created default slots do not silently
-  satisfy this gate.
-- Every final triangle closes from source object/material through the declared
-  texture page and runtime render class; expected, matched, ambiguous, and error
-  counts are explicit.
-- The runtime-sampled UV stream equals the source material's intended UV set;
-  authoring active/render markers are evidence only after exporter mapping is
-  proved.
-- UV provenance is recorded per surface. Any local recovery from a sibling
-  source proves unique one-to-one correspondence for all target triangle
-  corners, per-loop writes, and unchanged non-target UV hashes.
-- Re-parse MDF and allow only declared semantic changes.
-- TEX magic/version, dimensions, mip count, format, and color space are correct.
-- Decode every mip or at least every full-resolution channel plus verified mip
-  structure according to the project policy.
-- Compare all RGBA channels against the documented source transform.
-- Base/emissive factors, textures, and shader-node connectivity are audited for
-  surfaces with glow or invariant-white symptoms; disconnected saved values are
-  not treated as active shader behavior.
-- Transparent/cutout materials are exclusive to the intended geometry.
-- Transparent material/submesh order is asserted where relevant.
-- No unexpected custom TEX appears under `natives/STM/streaming` under the local
-  ordinary-path policy.
-- Two complete material builds are byte-identical.
+- Mesh 的材质名表和 MDF 材质数组按声明的绑定方式闭合：默认顺序完全一致；或者是当前 build 的显式名字 / 索引重映射，
+  并有读取方的证明。
+- 每个子网格的材质索引有效且符合预期。
+- 游戏组件查询的每个材质 / 属性名，在这个组件可能访问的每个数组里都存在且唯一，包括没有可见源表面的仅查询名字。
+  查询集合按读取方分别推导，不从一条通过的路线照抄；已有的和新要求的 MDF 别名都要和配对的 Mesh 闭合。
+- 返回的材质索引在 Mesh / MDF / 渲染器数组之间复用时，用当前 build 的读取方语义证明索引等价。
+  数量相等或无序的名字集合相同都不满足这一项。
+- 导出器 / 运行时从子网格推导可寻址的材质槽时，每个必需的仅兼容 Mesh 槽都要有序列化的承载子网格。
+  隐藏的承载几何非退化，经重新导入保留，遵守现有的顶点布局和权重策略，不扩大可见包围盒或逐骨包围盒。
+- 加兼容槽时，之前所有可见子网格的语义完全不变，无关的运行时资源和配对基线逐字节相同。
+- 每个源图元都有有效的制作材质绑定，或者有计数、有记录的回退 / 覆盖；导入器自动建的默认槽不能悄悄算通过。
+- 每个最终三角形都从源对象 / 材质闭合到声明的贴图页和运行时渲染类；写明预期、匹配、模糊和出错的数量。
+- 运行时采样的 UV 流等于源材质要用的 UV 集；制作时的 active / render 标记只有在证明了导出器的映射之后才算证据。
+- 逐表面记录 UV 来源。从同级源局部恢复 UV 时，要证明对所有目标三角形角都是唯一的一对一对应、按 loop 写入，
+  并且非目标 UV 的哈希不变。
+- 重新解析 MDF，只允许声明的语义改动。
+- 打包通道的语义按源证据记录。
+- TEX 的 magic / 版本、尺寸、mip 数、格式和色彩空间（sRGB / 线性）正确。texconv 的 `-sepalpha`、`-srgb` 等
+  会改变内容的参数见[技术合同](TECHNICAL_CONTRACTS.md) §4.6。
+- 按项目策略解码每一级 mip，或至少解码全分辨率的每个通道并验证 mip 结构。
+- 所有 RGBA 通道都和记录的源变换比较。
+- 有发光或常亮白症状的表面，审计 base / emissive 系数、贴图和着色节点连接；没接上节点的保存值不当成生效的着色行为。
+- 透明 / 镂空材质只用在预期的几何上，需要时把镂空和连续透明分开。
+- 相关时断言透明材质 / 子网格的顺序；几何间隙和透明绘制顺序分开测。
+- 按本地常规路径策略，`natives/STM/streaming` 下没有意外的自定义 TEX（技术合同 §4.5）。
+- 两次完整的材质构建逐字节相同。
 
-## Preview Gates
+## 6. 预览闸门
 
-Preview is an offline diagnostic gate, not runtime confirmation:
+预览是离线诊断闸门，不是实机确认：
 
-- bind the preview to final Mesh, MDF, and TEX hashes;
-- decode the generated final TEX rather than reading only source PNGs;
-- apply the documented RGBA/PBR/opacity channel contract;
-- render views that cover every changed surface, including focused footwear or
-  attachment views when relevant;
-- derive camera target and clipping range from the scoped geometry bounds;
-- reject blank, clipped, out-of-frame, or materially unbound images;
-- use an independently measured target/native/runtime plane for clearance or
-  contact claims; a plane computed from candidate minimum bounds is only a
-  display aid and cannot pass that gate;
-- state explicitly that the preview does not prove engine MMTR behavior,
-  animation, IK, sorting, lighting, routes, or world-ground contact.
+- 预览绑定最终的 Mesh、MDF、TEX 哈希；
+- 解码生成的最终 TEX，不只读源 PNG；
+- 应用记录的 RGBA / PBR / 不透明度通道合同；
+- 渲染的视角覆盖每个改过的表面，相关时包括鞋或挂件的特写；
+- 相机目标和裁剪范围按限定几何的包围盒推导；
+- 空白、被裁、出画或没绑定材质的图片不通过；
+- 间隙或触地结论要用独立测出的目标 / 原生 / 运行时平面；按候选最低包围盒算出的平面只能当显示辅助，不能通过这一闸门；
+- 明确写出预览不证明引擎 MMTR 行为、动画、IK、排序、光照、路线和世界地面接触。
 
-## Chain Gates
+## 7. Chain 闸门
 
-For every packaged Chain route:
+每个打包的 Chain 路线：
 
-- expected magic/version and editor round-trip;
-- exact group/settings/node/terminal/collider/wind inventory;
-- all referenced bones and full ancestry in the corresponding Mesh;
-- no unapproved overlapping/repeated driven paths;
-- fixed weighted attachment anchors, first simulated nodes, weighted endpoints,
-  and zero-weight terminals are classified per branch; no missing terminals or
-  unproven one-node normal groups;
-- source weighted deform intervals close onto an approved ordered set of unique
-  positive target bones; every many-to-one collapse is explicit and passes the
-  declared visible-curve-resolution gate;
-- rebuilt frame axes meet the project angular threshold, and inherited donor
-  frames are not reused after direction/successor changes without equivalent
-  proof;
-- source collider units and transforms are explicit; serialized local offsets
-  are scale-plausible and reconstruct every intended final world center within
-  a declared tolerance, with a unit-defective negative control;
-- any moved dynamic rest bones trigger a fresh Chain impact audit; direction or
-  local-frame changes require rebuilt Chains, while a proven common rigid
-  translation may retain identical bytes only after frame/collider/ancestry
-  revalidation;
-- semantic diff is limited to intended changes;
-- two builds are byte-identical.
-- for a runtime-rejected static fallback, every path node is checked against the
-  rejected branch membership after merge/segmentation, every affected route has
-  zero survivors, retained bones/parents close in Mesh/FBXSKEL, and loss of
-  motion is explicit;
-- the complete candidate diff proves only the intended Chain resources changed
-  and every unrelated runtime resource remained byte-identical to a matched
-  accepted baseline.
+- magic / 版本符合预期，编辑器往返正常；
+- 组、settings、节点、末端、碰撞体、风的清单完全一致；
+- 引用的所有骨及其完整祖先都在对应的 Mesh 里；
+- 没有未批准的重叠或重复驱动路径；
+- 每个分支按源和最终 Mesh 证据分清：固定的带权挂点锚、第一个模拟节点、带权终点、零权重末端；没有缺失的末端，
+  没有未经证明的单节点普通组；
+- 源的带权变形区间闭合到一组批准的、有序且唯一的正权重目标骨；每次多对一合并都明确写出，并通过声明的可见曲线分辨率闸门；
+- 重建的坐标轴满足项目的角度阈值；方向或后继骨变了之后，不沿用参考 mod 继承来的坐标系，除非有等价证明；
+  rest 方向变了时，用继承坐标系的反例要失败；
+- 源碰撞体的单位和变换明确；序列化的局部偏移尺度合理，能在声明容差内重建每个预期的最终世界中心，并有一个单位错误的反例；
+- 动态 rest 骨挪动过就重新做一次 Chain 影响审计：方向或局部坐标系变了要重建 Chain；证明是共同的刚性平移时可以保留相同字节，
+  但要先重新验证坐标系、碰撞体和祖先；
+- 语义差异只限于预期改动；
+- 两次构建逐字节相同；
+- 实机被拒后的分支静态回退：合并 / 分段后每个路径节点都对照被拒分支的成员查一遍，每条受影响路线都不留存活节点，
+  保留的骨和父骨在 Mesh / FBXSKEL 中闭合，丢掉的运动明确写出（技术合同 §5.7）；
+- 完整的候选差异证明只有预期的 Chain 资源变了，其他运行时资源和配对的已验收基线逐字节相同。
 
-## PFB And Control Gates
+## 8. PFB 与控制闸门
 
-- current-build input hash and schema lock;
-- parse to EOF before and after;
-- exact expected byte offsets derived from the input, not hardcoded from another
-  build;
-- exact byte-diff count and semantic field diff;
-- every redirected dependency closes across both PFB resource-table strings and
-  the relevant RSZ component fields, with expected occurrence counts and final
-  table/component path equality;
-- unchanged size/resource arrays/userdata unless explicitly intended;
-- current consumer matrix contains every patched PFB;
-- JCNS/JMAP/skeleton packaging matches the declared support level;
-- no broad shared skeleton without a dependency/blast-radius audit;
-- two builds are byte-identical.
+- 当前 build 的输入哈希和 schema 已锁定；
+- 改前改后都能解析到文件末尾；
+- 预期的字节偏移从输入推导，不从别的 build 硬编码；
+- 字节差异数和语义字段差异都确切；
+- 每个重定向的依赖在 PFB 资源表字符串和相关 RSZ 组件字段两处都闭合，出现次数符合预期，最终表和组件里的路径相等；
+- 除非有意，大小、资源数组、userdata 不变；
+- 当前的读取组件对照表包含每个被改的 PFB；
+- JCNS / JMAP / 骨架的打包和声明的支持程度一致；
+- 没有做依赖和影响范围审计，就不用大范围共享的骨架；
+- 两次构建逐字节相同。
 
-## Resource-Map Gate
+## 9. 资源表闸门
 
-For every runtime entry record:
+每个运行时条目记录：
 
 ```text
-runtime path
-resource type and version
-canonical source artifact
-consumer and route
-action: generated / alias / current patch / suppressor
-size
+运行时路径
+资源类型和版本
+规范的源产物
+读取方和路线
+动作：generated / alias / current patch / suppressor
+大小
 SHA-256
-evidence level
+证据等级
 ```
 
-Also assert forbidden resources and namespaces. Typical project-specific
-forbidden sets include unrelated reference props/UI, unexpected JCNS/JMAP,
-shared skeleton aliases, and custom streaming duplicates.
+同时断言禁止出现的资源和命名空间。常见的项目级禁止集合：无关的参考道具 / UI、意外的 JCNS / JMAP、
+共享骨架别名、自定义 streaming 副本。
 
-Derive the expected resource count from accepted artifacts rather than a stale
-handwritten constant. Bind every master-contract resource to the report that
-accepted its exact hash, and fail if a report accepts bytes that are no longer
-present in staging.
+预期资源数从已验收的产物推导，不用过时的手写常量。主合同里的每个资源都绑定到验收了它确切哈希的那份报告；
+某份报告接受的字节已经不在暂存区里时就失败。
 
-## Candidate Gate
+## 10. 候选闸门
 
-A diagnostic candidate must be a complete tree and have:
+诊断候选必须是完整的树，并且有：
 
-- stable ID and parent/baseline;
-- one declared semantic variable;
-- exact tree manifest;
-- an automatically computed diff against the parent;
-- an automatically asserted unchanged-resource set; an intended-diff list alone
-  cannot detect incidental rebuild drift;
-- a negative control using the superseded/rejected parent report or tree, which
-  must fail the new policy gate rather than being relabeled as the new candidate;
-- a matched baseline containing all other cumulative fixes;
-- offline acceptance appropriate to the changed resources;
-- user runtime status or explicit `not-run`;
-- a rollback candidate.
+- 稳定的 ID 和父候选 / 基线；
+- 一个声明的语义变量；
+- 确切的树清单；
+- 自动计算的、相对父候选的差异；
+- 自动断言的未变资源集合（只有一份预期差异列表，抓不到重建时的无意漂移）；
+- 一个反例：被取代或被拒的父候选的报告或树，它必须不通过新的策略闸门，而不是被改名成新候选；
+- 包含其他所有累积修正的配对基线（见[证据与权威](EVIDENCE_AND_AUTHORITY.md) §6）；
+- 与改动资源相称的离线验收；
+- 用户实机状态，或明确写 `not-run`；
+- 一个回滚候选。
 
-An isolated pair can be promoted into a cumulative candidate only when the
-cumulative diff equals the intended union and is rebuilt from canonical source.
+一对隔离候选只有在累积差异正好等于预期的并集、并且从规范源重建时，才能合进累积候选。
 
-## Package Gate
+## 11. 打包闸门
 
-A Fluffy-compatible package normally has `modinfo.ini`, documentation,
-`manifest.sha256`, and `natives/` at its root. Verify:
+Fluffy 兼容的包，根目录通常是 `modinfo.ini`、说明文档、`manifest.sha256` 和 `natives/`。要验证：
 
-- no nested candidate wrapper directory;
-- normalized safe relative paths;
-- exact staging path set and no extras;
-- fixed entry order, timestamp, and compression when byte determinism is
-  required;
-- archive built twice byte-identically;
-- every entry streams back with expected CRC/size/hash;
-- archive extracted to a clean directory;
-- extracted filesystem tree exactly matches staging and manifest;
-- install/remove instructions name conflicts and supported build;
-- mutually exclusive variants that own the same runtime paths are documented
-  and cannot be enabled together;
-- evidence level remains unchanged by packaging;
-- active process state is recorded but does not reject a workspace-only package
-  unless the declared release boundary depends on or mutates live runtime state.
+- 没有多套一层的候选目录；
+- 相对路径规范且安全；
+- 暂存路径集合完全一致，没有多余文件；
+- 需要字节确定时，条目顺序、时间戳、压缩方式固定；
+- 包构建两次逐字节相同；
+- 每个条目流式读回时 CRC / 大小 / 哈希符合预期；
+- 包解压到干净目录，解压出的文件树和暂存区、清单完全一致；
+- 安装 / 移除说明写明冲突和支持的 build；
+- 占用相同运行时路径的互斥变体（例如 Normal / Thin）写明，并且不能同时启用；
+- 打包不改变证据等级；
+- 记录当前的进程状态，但除非声明的发布边界依赖或改动运行时状态，进程状态不否决只在工作区内的打包。
 
-## Runtime Test Matrix
+除了 Fluffy ZIP，也有案例直接交单文件 PAK：Leon / Karin_Y 的实机测试在游戏关闭时换入一个
+`re_chunk_000.pak.patch_007.pak`（KPKA v4，raw deflate），再核对哈希，Fluffy ZIP 带的是同一棵暂存树；
+改第三方包里 PAK 的做法见[血迹批量翻新](cases/BLOOD_REFURBISH_BATCH.md)。PAK 的路径哈希、目录和 payload 提取
+可以用便携脚本 `re4_pak_analyze.py`（见[工具链](TOOLCHAIN.md)）。
 
-When the user tests, tailor the matrix to the consumer map. A character
-replacement commonly needs:
+## 12. 实机测试矩阵
 
-| Area | Examples |
+用户测试时，矩阵按读取方对照表裁剪。角色替换通常需要：
+
+| 方面 | 例子 |
 | --- | --- |
-| Routes | campaign default/variant, alternate costumes, Mercenaries/other modes |
-| Entry | model viewer, chapter entry, save load, cutscene transition, late boss/event phase transition |
-| Pose | idle, walk/run, crouch, asymmetric elbows, aim, melee, grab, ladder/vault |
-| Rig | shoulder, elbow, wrist, hip, knee, ankle, neck, eyes/face if supported |
-| Physics | still settling, small movement, rapid turn, wind, collision, tail/hair/cloth/accessory |
-| Rendering | front/back/side, close-up, dark/bright light, wetness, dirt/blood, transparency |
-| Geometry | foot-to-shoe fit and shoe-to-world contact as separate checks, attachment-clothing, visor-hair, tail root, neck/shoulder |
-| Stability | cold start, route switch, retry/death, cutscene return |
+| 路线 | 主线默认 / 变体、替换服装、佣兵 / 其他模式 |
+| 进入方式 | 模型鉴赏、章节进入、读档、过场过渡、后期 boss / 事件阶段过渡 |
+| 姿势 | 待机、走 / 跑、蹲、不对称的手肘、瞄准、近战、抓取、梯子 / 翻越 |
+| 骨架 | 肩、肘、腕、髋、膝、踝、脖子，支持时还有眼睛 / 脸 |
+| 物理 | 静止稳定、小幅移动、急转身、风、碰撞、尾巴 / 头发 / 布料 / 饰品 |
+| 渲染 | 前 / 后 / 侧、近景、暗 / 亮光、湿身、污渍 / 血迹、透明 |
+| 几何 | 脚与鞋的贴合、鞋与世界的接触（分开查）、挂件与衣服、面罩与头发、尾巴根、脖子 / 肩 |
+| 稳定性 | 冷启动、切换路线、重试 / 死亡、过场返回 |
 
-Bind each observation to candidate/build/route/cold-start. A screenshot without
-candidate identity is diagnostic input, not a promotion record.
+每条观察都绑定到候选、build、路线和是否冷启动。没有候选身份的截图是诊断输入，不是晋级记录。
 
-For a candidate that repairs an actor-instantiation or material-lookup crash,
-the focused regression must cover both the former crash boundary and the first
-fully rendered state after it. Record route-local results separately: a correct
-head does not confirm an independently consumed body, and “no crash” does not
-confirm textures, material switching, damage-state parameters, or later scene
-transitions. If the crash disappears but a blocking checkerboard appears, keep
-the no-crash result as a narrow positive observation while classifying the
-candidate as runtime-rejected for rendering.
+修复角色实例化崩溃或材质查找崩溃的候选，聚焦回归要同时覆盖之前的崩溃点和其后第一个完整渲染的状态。
+各路线分别记录：头正确不能确认独立读取的身体；「不崩了」不能确认贴图、材质切换、受伤状态参数或后面的场景过渡。
+崩溃消失但出现阻挡性的棋盘格时，「不崩」作为窄正面观察保留，候选按渲染问题记 `runtime-rejected`。
 
-`invariant` test-design rule with `case-derived` runtime evidence: test late
-event/phase transitions as independent consumer rows even when an earlier
-encounter for the same character passes. Bind route ownership from runtime path
-hits at that transition; do not infer it from chapter or mutation semantics.
-The Krauser r10 Chapter 11 pass did not cover the Chapter 14 `chf700`
-Figure/event path, while r11 closed and cleared that separate blocker. See the
-[`r10 rejection`](../../SOURCE_REFERENCES.md#local-only),
-[`r11 acceptance`](../../SOURCE_REFERENCES.md#local-only),
-and [case snapshot](cases/KRAUSER_KARIN_SSF.md#late-transitions-can-activate-a-different-consumer-family).
+后期事件 / 阶段过渡要作为独立的读取方行来测，即使同一角色更早的遭遇战已经通过。这是 `invariant` 的测试设计规则，
+实机证据是 `case-derived`。在那次过渡时用运行时路径命中来确定路线归属，不要从章节或变异语义推断。
+Krauser r10 在第 11 章通过，但没有覆盖第 14 章 `chf700` 的 Figure / 事件路径；r11 闭合并解除了这个单独的阻挡
+（见 [Krauser 案例](cases/KRAUSER_KARIN_SSF.md)）。
 
-A blocking defect can reject an exact candidate even when process state or some
-positive-test fields were not observed. Record those fields as `not observed`
-and keep all positive conclusions limited to the visible scenario.
+反馈的记录规则（看不到的字段记 `not-observed`、画面方位和源骨分支分开、按上下文对应验收、逐路径保存安装目录快照、
+实机记录放在测过的包之外）见[证据与权威](EVIDENCE_AND_AUTHORITY.md) §7。
 
-Record visual orientation separately from source-bone identity. A screenshot
-can establish collapse, inflation, or cross-body appearance without proving
-which named mirrored branch moved. Promote a directional/branch claim only
-after an explicit-membership matched candidate or equivalent runtime evidence.
+## 13. 获准后的部署
 
-An explicit user acceptance immediately following one uniquely identified
-package handoff can confirm that package for the stated acceptance scope even
-when the user does not repeat the hash. Record the task-context binding and its
-qualification. Do not infer an itemized route, action, cold-start, lighting,
-conflict, or rollback matrix that the user did not report; keep those fields as
-`not observed` and avoid broader compatibility claims.
+只有用户当前的请求授权了安装或实机测试时才做。
 
-When a read-only live-tree snapshot is available at feedback-record time,
-persist every destination's expected/actual size and SHA-256, not only an
-aggregate `N/N` count. This strengthens candidate binding but remains a
-point-in-time observation; it neither proves earlier deployment steps nor
-authorizes later tree mutation. The
-[`r11 acceptance recorder`](../../SOURCE_REFERENCES.md#local-only)
-and its [report](../../SOURCE_REFERENCES.md#local-only)
-are the case-derived example.
+只选一个部署方：
 
-Keep runtime feedback outside the tested archive. Updating package-internal
-documentation or evidence after the test changes the archive hash and creates a
-new candidate that has not been runtime-confirmed. Append a project report and
-update the project SOP while preserving the accepted ZIP bytes.
+- **外部散装脚本**：RE4 和 Fluffy Mod Manager 都关着，脚本按下面绑定清单的事务操作。
+- **Fluffy 管理安装**：RE4 关着，Fluffy 是唯一的写入方，不同时跑外部安装器。启用 / 禁用或导入 / 移除做完后关掉 Fluffy，
+  做一次独立的目录审计，再启动 RE4。
 
-## Authorized Runtime Deployment
+两种方式共同的规则：
 
-Only perform these steps when the user's current request authorizes installation
-or runtime testing.
+- 从不递归清空 `natives`。
+- 先给进程状态和当前目录树拍快照。
+- 管理器启用 / 导入之后、启动游戏之前，确认这个条目占有预期的、非零的已部署文件集合，并抽查目标哈希一致。
+  启用了但部署零文件的条目不算对 payload 的实机测试，不能拿来否定 Mesh / PFB / 材质二进制。
+- 外部脚本遇到同路径、不同哈希的目标一律拒绝。Fluffy 管理安装则要先在 Fluffy 里明确同路径 mod 的冲突和优先级，
+  再让 Fluffy 独自重建它管理的目录；不要用外部复制绕过这个冲突决定。
+- 外部脚本：复制前把事务状态写成 `installing`，只复制 `missing` 的路径，`same` 的路径记下但不归自己，校验后标 `installed`。
+- 外部脚本回滚：只删这个事务创建的路径，并且只在当前哈希仍等于已安装候选时删。
+- Fluffy 管理的操作：把 Fluffy 重建的目录当作外部状态，操作后重新拍快照，不声称这些文件归外部脚本所有。
+- 证明所有非候选路径都没变。
 
-Choose exactly one deployment owner:
+## 14. 四方审计
 
-- **External loose-tree script:** RE4 and Fluffy Mod Manager are both closed.
-  The script uses the manifest-bound transaction below.
-- **Fluffy-managed install:** RE4 is closed while Fluffy is the sole writer.
-  Do not run an external installer concurrently. Finish the enable/disable or
-  import/remove operation, close Fluffy, then perform the independent tree audit
-  before launching RE4.
+只拿旧的事务状态和当前目录比的简单 Verify 不够。权威审计比较四样东西：
 
-Rules common to both modes:
+1. 主候选清单；
+2. 磁盘上当前的候选文件；
+3. 事务状态里记录的源字节；
+4. 实际的游戏目录。
 
-- Never recursively clear `natives`.
-- Snapshot process state and the current tree first.
-- After a managed enable/import, verify that the entry owns the expected
-  non-zero deployed-file set and that representative target hashes match before
-  launching. An enabled label with zero deployed files is not a payload runtime
-  test and must not be used to reject Mesh/PFB/material binaries.
-- An external script must reject every same-path/different-hash target. A
-  Fluffy-managed install must instead make same-path Mod conflicts and priority
-  explicit in Fluffy, then let Fluffy alone rebuild its managed tree; never use
-  an external copy to bypass that conflict decision.
-- For an external script, write transaction state as `installing` before
-  copying, copy only `missing` paths, record but do not own `same` paths, verify,
-  and then mark `installed`.
-- For an external-script rollback, remove only paths created by that transaction
-  and only when current hashes still match the installed candidate.
-- For a Fluffy-managed operation, treat Fluffy's rebuilt tree as external state;
-  take a new post-operation snapshot instead of claiming external-script
-  ownership of its files.
-- Prove all non-candidate paths are unchanged.
+这样能抓到候选磁盘文件的漂移，并区分「被外部完整移除」和「无关的基础文件漂移」。
 
-## Four-Way Runtime Audit
+所有创建的候选路径都消失、而目录等于锁定的基线时，把过时的状态归档，之后重新安装算新事务。不要伪造一次成功的移除。
 
-A simple Verify that compares an old transaction state with the live tree is not
-enough. The authoritative audit compares:
+候选路径仍完全一致、但多了无关文件时，候选子集可能有效，而整个目录的验收不成立。保留那些外部文件，
+在能建立安全的新基线之前停下。
 
-1. master candidate manifest;
-2. current candidate files on disk;
-3. transaction state's recorded source bytes;
-4. actual game tree.
+## 15. 游戏更新之后
 
-This catches candidate-disk drift and distinguishes complete external removal
-from unrelated base drift.
+1. 停止使用旧的 `build-sensitive` 结论；
+2. 锁定新的可执行文件、manifest、PAK 集合和索引；
+3. 重建当前原生的读取组件对照表；
+4. 重新提取并比较每个被替换的资源和依赖；
+5. 重新推导 PFB / RSZ 偏移和 schema；
+6. 对版本变了的工具重新做一致性测试；
+7. 重建所有二进制和包；
+8. 声称兼容之前，要有新的实机矩阵。
 
-If all created candidate paths disappear and the live tree equals the locked
-base, archive the stale state and treat any reinstall as a new transaction. Do
-not fake a successful remove.
+路径或版本后缀看起来没变，也不能把旧包改标成支持新 build。
 
-If candidate paths remain exact but unrelated files were added, the candidate
-subset may be valid while the whole-tree acceptance is false. Preserve those
-external files and stop until a safe fresh baseline can be established.
+## 16. 发布记录
 
-## Game Update Procedure
+最终交接写明：
 
-After an update:
+- 包路径、大小、SHA-256 和清单摘要；
+- 支持的 build / 平台；
+- 运行时资源数和总文件数；
+- 覆盖的路线和明确不支持的行为；
+- 完成的离线闸门；
+- 实机证据等级和实际测过的场景；
+- 已知限制；
+- 安装 / 冲突 / 移除步骤；
+- 源和许可的限制；
+- 规范的项目报告和确切的恢复点。
 
-1. stop using old build-sensitive conclusions;
-2. lock the new executable, manifest, PAK set, and indexes;
-3. rebuild the current native consumer matrix;
-4. re-extract and compare every replaced resource and dependency;
-5. re-derive PFB/RSZ offsets and schemas;
-6. re-run tool identity tests for changed versions;
-7. rebuild all binaries and packages;
-8. require a new runtime matrix before claiming compatibility.
-
-Do not relabel an old package as supporting a new build because paths or version
-suffixes appear unchanged.
-
-## Release Record
-
-The final handoff should state:
-
-- package path, size, SHA-256, and manifest digest;
-- supported build/platform;
-- runtime resource and total file counts;
-- routes covered and explicitly unsupported behavior;
-- completed offline gates;
-- runtime evidence level and scenarios actually tested;
-- known limitations;
-- install/conflict/remove procedure;
-- source/license restrictions;
-- canonical project reports and exact resume point.
+格式见[项目记录模板](templates/PROJECT_RECORDS.md)。

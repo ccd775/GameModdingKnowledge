@@ -1,385 +1,199 @@
-# Case Study: Karin Umbrella Replaces Leon
+# 案例：Karin Umbrella × Leon（2026-08-07）
 
-> Status: v7 accepted by the user for the delivered task scope
-> Project: `RE4/Karin_Umbrella_Replace_Leon`
-> Snapshot date: 2026-08-07
-> Game build: Steam `22377325`
-> Evidence level: offline gates accepted; the exact v7 PAK is
-> `runtime-confirmed` for the stated user-acceptance scope
-> Reuse class: mixed invariant, case-derived, rejected, and build-sensitive;
-> every route, bone name, mapping, count, parameter, and hash below is a case
-> value unless explicitly classified otherwise
+游戏 build：Steam `22377325`。项目目录 `RE4/Karin_Umbrella_Replace_Leon`，当前状态以项目里的 `SOP.md` 为准。
+源模型：用户提供的优化过的 Karin Umbrella Blend；同目录的 VRM 提供 VRChat spring 的层级和碰撞体语义。
+参考 mod：一个私有的 Leon 替换 mod，只作为路径、结构和「已知能加载」的参考；读取资源的槽位和二进制事实以当前 build 资源和项目报告为准。
+替换范围：项目声明的主线（Campaign）和佣兵（Mercenaries）槽位。
 
-## Scope And Accepted Result
+最终包 `Karin_Umbrella_Replace_Leon_Private_v7_HAIR_FIX.pak`。v7 经用户实机验收（2026-08-07）：中央刘海和双马尾的形状修复已确认；
+v6 时已确认的手指、双马尾根、尾巴弯曲三项修复一并延续。按 `runtime-confirmed` 记，范围只到这些报告过的修复。
+验收后没有重新打包，实机记录放在包外，测过的 PAK 字节不变。
 
-This project replaced Leon in the declared campaign and Mercenaries consumers
-with the supplied optimized Karin Umbrella Blend. Its sibling VRM supplied
-VRChat spring hierarchy and collider semantics. A private Leon replacement Mod
-was a path, structure, and known-loading reference only; current build resources
-and project-local reports remained the authority for consumer and binary facts.
+下文所有路线、资源后缀、别名、槽位数量、Leon rest 矩阵、骨映射、Chain 头和组、节点坐标系、参数、形态键数值、
+材质 / TEX / PFB / FBXSKEL 的选择都是 `case-derived` 加 `build-sensitive`。换模型、目标、build 或工具版本，都要重新提取、重新测量。
 
-The accepted package is:
+## 1. 版本轨迹
 
-```text
-Dist/Karin_Umbrella_Replace_Leon_Private_v7_HAIR_FIX.pak
-Size 410,582,905 bytes
-SHA-256 D8B6D7BA200EBA4AA5624C3D343F7D47DDFF52CD4B738E6F9341BD834FA38648
-112 entries
-Stage-manifest SHA-256 89254845A8BEDC5F63DE57F8718A2AD4F453005C185F5BE7F0C1CE230B2C08AF
-```
-
-The user's final statement, immediately following the unique v7 handoff, was
-recorded as scoped task acceptance. It confirms the reported central-bang and
-twin-tail authored-shape repairs and carries forward the explicitly confirmed
-v6 finger, twin-tail-root, and tail-curvature repairs. It does not invent a
-route, chapter, costume, cold-start, pose, lighting, conflict, long-session, or
-installed-tree matrix. Those fields remain `not-observed`.
-
-The tested PAK was not repacked after acceptance. Runtime status lives in an
-external report so the exact tested bytes remain immutable.
-
-Authoritative state and evidence:
-
-- [`SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`release-v7-hair-fix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v7-runtime-acceptance-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Candidate And Runtime Timeline
-
-| Candidate | Exact observed result | Durable conclusion |
+| 版本 | 改动 | 实机结果 |
 | --- | --- | --- |
-| v1 | Eyes converged; central fringe pointed upward; upper body stretched; tail twisted upward; both twin tails twisted along their length; feet appeared on tiptoe | Per-bone donor-directional conformance, incompatible active face pivots, and collapsed physical paths could all be wrong while files still parsed |
-| v2 stable | A cuff strap segment stood upward; the shoe toe looked split; the abdomen still stretched; hair, ears, and tail were rigid | Moving target core rest landmarks to the source did not preserve proportions under native animation; unrelated chain collapse and blanket static fallbacks traded deformation for lost motion |
-| v3 motion | Offline-only and superseded before runtime | An untested intermediate is not runtime evidence and should not replace the last tested negative control |
-| v4 motion | Hair flew rapidly above the head; ears embedded into the head; sneaker silhouette remained wrong | Reconstructed rest bones with inherited Chain node frames were invalid; endpoint policy and saved footwear state also needed independent audits |
-| v5 controlled motion | Weapon-grip fingers twisted severely; twin-tail attachment segments kinked upward; tail showed stepped corners | Neutral-pose success did not prove small-joint pivot compatibility; the first weighted attachment segment was not necessarily a dynamic root; deform-chain density mattered before tuning |
-| v6 deformation fix | The user confirmed the finger, twin-tail-root, and tail-curvature defects were solved; central fringe still pointed upward and twin-tail authored shape looked unbaked | Preserve accepted subcontracts from a rejected cumulative candidate; inspect retained-object saved state and the central-fringe root separately |
-| v7 hair fix | User accepted the task | Baking the locked hair saved state and correcting the central-fringe fixed-root topology completed the reported scope |
+| v1（2026-08-06） | 源几何按逐骨方向投影到 Leon 骨架；保留活动的面部枢轴；物理路径被压缩合并 | `runtime-rejected`：眼睛内聚；中央刘海朝上；上身被拉长；尾巴向上扭；两条双马尾沿长度扭曲；脚看起来踮着 |
+| v2 stable（2026-08-06） | Leon 核心骨的 rest 挪到源模型的关节位置；无关的 Chain 被压缩，大面积改成静态回退 | `runtime-rejected`：袖口束带有一段立起来；鞋尖看起来裂开；腹部仍被拉长；头发、耳朵、尾巴僵硬不动 |
+| v3 motion | — | 只做了离线，实机前就被取代。没测过的中间版不是实机证据，也不能取代最后一个测过的反例 |
+| v4 motion（2026-08-06） | 重建物理骨的 rest，但沿用参考 mod 的角度限制坐标系四元数 | `runtime-rejected`：头发在头顶上方快速乱飞；耳朵嵌进头里；运动鞋的轮廓仍不对 |
+| v5 controlled motion（2026-08-07） | 双马尾从第一段带权段开始模拟；尾巴 6 段压成 4 个目标 | `runtime-rejected`：握枪时手指严重扭曲；双马尾连接段向上折；尾巴出现台阶状的折角 |
+| v6 deformation fix（2026-08-07） | 30 根指骨做局部几何预拟合；双马尾第一段固定在 Chain 外；尾巴保留 6 个目标加终端 | 用户确认手指、双马尾根、尾巴弯曲三项已修复；中央刘海仍朝上，双马尾的制作形状看起来没有烘焙进去 |
+| v7 hair fix（2026-08-07） | 烘焙锁定的头发保存形态；修正中央刘海的固定根拓扑 | 用户验收 |
 
-Every rejection is a scoped negative control, not disposable history. In
-particular, v6 remained the negative control for the v7 hair bake and central
-fringe topology while its finger, twin-tail-root, and tail repairs remained
-positive evidence.
+每一次拒绝都是有范围的反例，不是可以扔掉的历史。尤其是 v6：它是 v7 头发烘焙和中央刘海拓扑的反例，
+同时它的手指、双马尾根、尾巴修复仍然是正面证据。
 
-Evidence:
+## 2. 几何比例和动画 rest 是两回事
 
-- [`v1-runtime-rejection-20260806.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v2-runtime-rejection-20260806.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v4-runtime-rejection-20260806.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v5-runtime-rejection-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v6-runtime-feedback-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
+源模型的轮廓和目标动画的兼容性是两份独立的约定（`case-derived` 修复，支撑一条 `invariant` 的拆分规则）。
 
-## Geometry Proportions Versus Animation Rest
+- v1 把源几何按逐骨方向投影（项目里叫 `donor-directional`）。每个局部锚点单看都说得过去，但整体上躯干和四肢明显被拉长。
+- v2 把 Leon 核心骨的 rest 头部挪到源模型的关节位置。静态摆放好了，但 Leon 动画里的平移是按 Leon 的 rest 间距制作的，
+  实机里又把 Karin 较短的腹部重新拉长。跨作的成因分析见 [RE Engine 骨架比例](../../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)。
 
-`case-derived` repair supporting an `invariant` separation rule:
+被接受的路线是混合做法：
 
-Source silhouette and target animation compatibility are separate contracts.
-v1 projected source geometry through per-bone donor directions. That made local
-anchors individually plausible but visibly stretched the authored torso and
-appendages. v2 moved Leon core rest heads toward source landmarks. Static
-placement improved, but Leon animation translations were authored for Leon's
-rest intervals and re-extended the shorter Karin abdomen at runtime.
+1. Leon 核心动画骨的 rest 变换完全保留；
+2. 可见的源几何用一个测量出来的全局源坐标系放置；
+3. 物理骨和附件骨的 rest 分支与这份几何保持一致；
+4. 只在测得动画枢轴不匹配的地方，加一层有边界的局部几何预拟合；
+5. 做这层局部修正时，目标动画骨架冻结不动。
 
-The accepted line used a hybrid contract:
+这不是「永远保留目标骨架 rest」的通用规定，而是一套决策框架：定好哪一边管动画 rest、哪一边管可见比例、
+哪里允许加一层明确的局部兼容层。平移和旋转都要实机测；静态 T 姿势证明不了原生动画的增量会保住源模型的身体长度。
 
-1. retain exact Leon core-animation rest transforms;
-2. place the visible source geometry through one measured global source frame;
-3. keep physical and attachment rest branches coherent with that geometry;
-4. introduce a bounded local geometry prefit only where a measured animation
-   pivot mismatch requires it;
-5. freeze the target animation skeleton during that local correction.
+## 3. 小关节枢轴要按具体动作验证
 
-This is not a universal instruction to always preserve the donor rest. It is a
-reusable decision framework: choose which side owns animation rest, which side
-owns visible proportions, and where an explicit local compatibility layer is
-allowed. Test runtime translation as well as rotation. A static T-pose cannot
-prove that native animation deltas will preserve source body lengths.
+v5 的手在中性预览里看着正常，握枪时却出了问题。30 根已映射的指骨里，源几何的枢轴与保留的 Leon 枢轴平均差约 41.03 mm，
+最大约 58.92 mm。绕着这么远的枢轴旋转，手指就会扭曲，即使权重已经归一化、Leon 的 rest 骨架本身完全正确。
 
-## Small-Joint Pivots Need Action-Specific Proof
+v6 保留 Leon 的手指骨，只对带有某根手指权重的顶点做逐指节的确定性 rest 变换（局部预拟合），然后以代表性的持枪手势作为闸门。
+数值和具体变换实现属于本案，可复用的方法（`invariant`）是：
 
-`invariant` validation lesson with case-derived measurements:
+- 每一个有正权重的小关节影响，都要对照实际驱动它的枢轴审计；
+- 报告覆盖率、平均 / 最大残差，以及一个已知有问题的前一版作对照；
+- 动画骨架是兼容依据时就保住它；
+- 选了局部预拟合，就只修有边界的带权几何；
+- 验证会暴露这个关节的动作，例如瞄准、握持、扣扳机、辅助手姿势，而不只是中性姿势或通用的极限姿势。
 
-The v5 hands looked plausible in neutral previews but failed during firearm
-grips. Across 30 mapped phalanges, source geometry pivots differed from the
-preserved Leon pivots by a mean of about `41.03 mm` and a maximum of about
-`58.92 mm`. Rotations around those remote pivots twisted fingers even though
-weights were normalized and the Leon rest skeleton itself was exact.
+## 4. 静态脸是产品边界
 
-v6 retained the Leon finger bones and prefitted only vertices weighted to each
-finger through deterministic per-phalanx rest transforms. Representative
-weapon-hand poses then became the relevant gate. The values and exact transform
-implementation belong to this case; the reusable method is:
+（`case-derived` 的产品决定）源模型没有经证明能与 Leon 兼容的眼睛、表情、视线跟随、口型、JMAP 或 JCNS 约定。
+保留不兼容的活动眼睛枢轴，就是 v1 眼睛内聚的原因。所以本项目把可见的脸和眼睛用一个静态的 Head 空间变换搬过去，
+只保留槽位必需的兼容结构。
 
-- audit every positive small-joint influence against the pivot that will
-  actually animate it;
-- report coverage, mean/max residual, and a known-bad predecessor;
-- preserve the animation skeleton when it is the compatibility authority;
-- correct only the bounded weighted geometry when a local prefit is selected;
-- validate the actions that expose the joint, such as aim, grip, trigger, and
-  support-hand poses, not only neutral or generic extreme poses.
+这样避开了错误的眼睛旋转，但也没有眨眼、视线跟随、口型和表情。静态脸是有意划定的功能边界，不是完整的面部动画方案；
+交付时要说明，并检查重叠、法线和 Head 空间的一致性。
 
-Evidence:
+## 5. 刚性外壳、保存的形态、地面接触是三件事
 
-- [`v5-runtime-deformation-audit-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`deformation-contract-v6-deformation.json`](../../../SOURCE_REFERENCES.md#local-only)
+v2 的袖口把 11 根源束带骨映射到 5 个无关的目标 Cloth 骨上。被压缩的分支保不住束带的局部形状，有一段翘了起来。
+鞋尖同理：它被允许跟着与源运动鞋外壳对不上的 Leon `Toe` 枢轴走，动画一动就把刚性鞋子的前部撕开了。
 
-## Static Face Is A Product Contract
+之后的修复把这些美术部件挂到一致的父锚点下做成刚性，不再强行做它们支持不了的关节运动。代价是束带和鞋尖不再独立运动。
+这并不解决另外两件鞋的事：
 
-`case-derived` product decision:
+- 源运动鞋保存的形态要求值并烘焙；
+- 烘焙后的刚性鞋底仍要贴合脚，并按运行时的世界接触来检查。
 
-The source did not provide a proved Leon-compatible eye, expression, look-at,
-lip-sync, JMAP, or JCNS contract. Keeping incompatible active eye pivots caused
-the v1 converged-eye result. The project therefore transferred the visible face
-and eyes through one static Head-space contract and retained only compatibility
-structure required by the consumer.
+这三类问题在截图里可能看起来很像，需要的证据却不同。不要用形态键烘焙去解释枢轴撕裂，不要为修刚性外壳去挪整只脚的骨架，
+也不要把鞋的某一个最低顶点当作鞋底放平的证明（鞋底平面的量法见 [Nyako / Ada 案例](ADA_KARIN_NYAKO.md)）。
 
-This avoided incompatible eye rotations, but it does not create blinking,
-look-at, lip sync, or expressions. Static face transfer is a deliberate feature
-boundary, not a complete facial-animation solution. It must be disclosed and
-tested for overlap, normals, and head-space coherence.
+## 6. 每个保留的对象都要审计保存的形态键
 
-## Rigid Shells, Saved Shape, And Ground Contact Are Different
+（`invariant`，有两个独立的反例）v4 发现运动鞋有 10 个非零的保存键，但请求烘焙的集合是空的：键被删了，留下的是 `Basis` 几何。
+v6 在头发上又犯了同一类错，因为之前的审计只盯着鞋。锁定的 `Hair_Main` 保存的是：
 
-The v2 cuff mapped 11 source strap bones into five unrelated target Cloth
-targets. The compressed branch could not preserve the strap's authored local
-shape and one segment lifted away. The shoe toe was similarly allowed to follow
-Leon Toe pivots that did not match the source sneaker shell, so animation split
-the front of the rigid shoe.
-
-The stable repairs rigidized those art packages under coherent parent anchors
-instead of forcing unsupported articulation. This knowingly removes independent
-strap or toe motion. It does not solve two other footwear contracts:
-
-- the source sneaker's saved shape must be evaluated and baked;
-- the resulting rigid sole must still be fitted to the foot and checked against
-  runtime world contact.
-
-These three defects can look similar in a screenshot but require different
-evidence. Do not use shape-key baking to explain a pivot split, do not move the
-whole foot skeleton to fix a rigid shell, and do not treat one lowest shoe
-vertex as proof of a flat planted sole.
-
-## Audit Saved Shape On Every Retained Object
-
-`invariant` source-state contract demonstrated by two independent negatives:
-
-v4 found ten nonzero saved sneaker keys whose requested bake set was empty; the
-keys had been removed while Basis geometry survived. v6 later repeated the same
-failure class on hair because the earlier audit had focused on footwear. The
-locked `Hair_Main` saved:
-
-| Key | Saved value | Affected vertices | Maximum local displacement |
+| 键 | 保存值 | 影响的顶点数 | 最大局部位移 |
 | --- | ---: | ---: | ---: |
 | `Ahoge_big` | `1.0` | 50 | `0.02093079` |
 | `Hair_tail_volume_up` | `1.0` | 2,042 | `0.05287128` |
 
-v7 baked both values before deleting keys. v6, with an empty hair bake, remained
-the matched negative control. The user then accepted the twin-tail authored
-shape.
+v7 删键前烘焙了这两个值；头发烘焙为空的 v6 是对应的反例。之后用户验收了双马尾的制作形状。
 
-The reusable rule is broader than footwear or face: enumerate every retained
-object and every non-Basis key from each locked source representation. Record
-the exact key/value set, affected vertices, displacement, `applied`, and
-`removed_without_bake`. Fail on unexpected nonzero, animated, driven, or muted
-states. Independently reopen the locked source and compare evaluated geometry;
-do not accept only the builder's own bake report.
+规则比鞋和脸更宽：从每一份锁定的源表示里，枚举每个保留对象和每个非 `Basis` 键。记录确切的键和值、影响的顶点、位移、
+`applied` 和 `removed_without_bake`。遇到意外的非零、带动画、被驱动或被静音的状态就判失败。
+另外独立重新打开锁定的源文件，比对求值后的几何；不能只信构建器自己的烘焙报告。
 
-Evidence:
+## 7. Chain 节点坐标系从最终 rest 重建
 
-- [`sneaker-shape-bake-v5-controlled-motion.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v6-hair-root-cause-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`hair-shape-and-central-bang-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
+（`invariant`，物理）v4 重建了物理骨的 rest，却沿用参考 mod 的角度限制坐标系四元数。最终的子骨方向已经和那些坐标系对不上：
+离线审计测得的最大坐标系误差，头部接近 180°，身体 173.79°。实机里头发在头顶上方快速乱飞，耳朵向内折。
 
-## Rebuild Chain Frames From The Final Rest Rig
+最终 rest 层级和子骨方向确定之后，再重建节点坐标系。把声明的坐标轴和最终的子骨 / rest 尾部向量对比，超过项目阈值就判失败。
+这一步要在调重力、弹簧、阻尼、风、硬度或四元数符号之前做。Chain 能解析、单一视角下 rest 轮廓看着合理，都证明不了求解坐标系是对的。
 
-`invariant` physics contract:
+## 8. 固定的带权根与按分支决定的终端
 
-v4 reconstructed physical rest bones but inherited reference angle-limit frame
-quaternions. The final successor directions no longer matched those frames. The
-offline audit measured maximum frame errors near `180 degrees` for the head and
-`173.79 degrees` for the body. At runtime, hair flew rapidly above the head and
-ears folded inward.
+（`invariant` 的拓扑方法，分支选择是 `case-derived`）看得见的带权连接段不一定就是模拟的根。
 
-Rebuild node frames after the final rest hierarchy and successor directions are
-known. Compare a declared frame axis with the final successor/rest-tail vector
-and fail above a project threshold. Do this before adjusting gravity, spring,
-damping, wind, hardness, or quaternion signs. A parseable Chain and a plausible
-single-view rest silhouette do not prove valid solver frames.
+- 源 VRM 的双马尾 spring 从连接段之后的那一节子骨开始。v5 把第一段已映射的带权段也拿去模拟，根部就向上折了。
+  v6 让每条双马尾的第一段保留权重、跟随父骨，但放在 Chain 路径之外，只模拟后面的节点。用户确认根部已修复。
+- v7 的中央刘海用了同样的推理。源里 `Hair_front_001` 的 spring 从 `Hair_front_2` 之下开始；最终拓扑是：
+  固定的带权第一段、模拟的第二段、一根零权重的终端辅助骨。固定锚点仍然可见、参与变形，但不受求解器驱动。
 
-Evidence:
-
-- [`chain-frame-audit-v4-runtime-rejected.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chain-frame-audit-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Fixed Weighted Roots And Branch-Specific Terminals
-
-`invariant` topology method with case-derived branch choices:
-
-A visible weighted attachment segment is not automatically a simulated root.
-The source VRM twin-tail springs began at the child after the attachment
-segment. v5 simulated the first mapped weighted segment, so the roots kinked
-upward. v6 left each first twin-tail segment weighted and parent-following but
-outside the Chain path, then simulated the descendants. The user confirmed the
-root repair.
-
-The central fringe required the same reasoning in v7. The source
-`Hair_front_001` spring began below `Hair_front_2`; the final topology used a
-fixed weighted first segment, a simulated second segment, and a zero-weight
-terminal helper. The fixed anchor remained visible and deforming without being
-solver-driven.
-
-Terminal policy was also branch-specific. Some source/reference twin-tail end
-segments carried positive weights and had to remain deforming; separate bang,
-tail, ear, or breast endpoints used zero-weight terminal semantics. Do not
-blanket-zero the last source bone, collapse every endpoint, or assume that the
-first visible segment is the spring root. Derive all three roles independently:
+终端的处理也按分支定。有些源 / 参考 mod 里的双马尾末段带正权重，必须继续参与变形；刘海、尾巴、耳朵、胸部的末端则用零权重终端。
+不要把源模型的最后一根骨一律清零权重，不要把所有末端都合并掉，也不要假定第一个可见段就是 spring 根。三个角色要各自从证据推出：
 
 ```text
-weighted fixed attachment anchor
--> first simulated node and complete driven path
--> weighted endpoint or zero-weight terminal, as proved for that branch
+带权的固定连接锚点
+-> 第一个模拟节点及完整的被驱动路径
+-> 带权末段，或零权重终端（按该分支的证据定）
 ```
 
-Evidence:
+## 9. 先保住变形链的密度，再调参
 
-- [`filtered-chain-build-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`deformation-contract-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
+（`case-derived` 修复，支撑一条 `invariant` 的拓扑闸门）源模型的尾巴有 6 段带权变形区间，v5 把它们压成了 4 个不同的正权重目标，
+有两段源骨共用一个最终目标。实机里尾巴就一节一节地折着转向。v6 保留 6 个不同的带权目标：第一个作固定锚点，后五个模拟，
+末尾加一根零权重终端。用户确认台阶状的折角没有了。
 
-## Preserve Deform-Chain Density Before Tuning
+骨被合并掉的空间自由度，调参补不回来。改弹簧或阻尼之前，先报告：
 
-`case-derived` repair supporting an `invariant` topology gate:
+- 源模型的带权变形区间；
+- 最终按顺序排列的不同正权重目标；
+- 每一处多对一合并；
+- 固定锚点、模拟节点、带权末段、终端各自是谁；
+- 相对可见曲线，没有骨支撑的最大跨度。
 
-The source tail had six weighted deform intervals, but v5 collapsed them to
-four unique positive targets; two source segments shared one final target. The
-runtime tail therefore changed direction in visible steps. v6 preserved six
-unique weighted targets, kept the first as a fixed anchor, simulated the next
-five, and appended a zero-weight terminal. The user confirmed that the reported
-segmented corners were gone.
+被接受的数量 6 和每一个 `Cloth_F_*` / `KRB_*` 映射都是本案的值，不是通用下限。
 
-Solver tuning cannot recreate spatial degrees of freedom removed by bone
-collapse. Before changing spring or damping, report:
+## 10. 匹配的差分保住因果证据
 
-- source weighted deform intervals;
-- final unique positive-weight targets in order;
-- every many-to-one collapse;
-- fixed-anchor, simulated-node, weighted-endpoint, and terminal roles;
-- maximum unsupported span relative to the visible curve.
+v7 相对 v6 只改了 3 个头部 / 头发 Mesh 路径和 2 个头部 Chain 路径，其余 107 个暂存路径逐字节一致。
+所以这个候选只隔离了头发保存形态的烘焙和中央刘海拓扑，v6 已被接受的手指、双马尾根、尾巴不受影响。
 
-The accepted count of six and every `Cloth_F_*`/`KRB_*` mapping are case values,
-not a universal minimum.
+（`invariant`，候选设计）一个被拒的累积候选里含有已被接受的子项时，冻结这些输出，下一个候选只做最小的、语义完整的差分。
+要断言整个「未改动」集合，不只是预定要改的那几个路径。保留前一版作反例；从正式参数重新构建，不要在未登记的中间文件上叠改。
 
-## Matched Diffs Preserve Causal Evidence
+## 11. 被推翻的假设
 
-v7 changed only three head/hair Mesh consumer paths and two head Chain consumer
-paths relative to v6. The other 107 staged paths were byte-identical. The
-candidate therefore isolated the hair saved-state bake and central-fringe
-topology while preserving the already accepted v6 finger, twin-tail-root, and
-tail contracts.
+均为 `rejected`，只在下面这个窄范围内成立：
 
-This is an `invariant` candidate-design lesson: when a rejected cumulative
-candidate contains accepted subcontracts, freeze those outputs and build the
-next candidate as the smallest coherent semantic delta. Assert the complete
-unchanged set, not only the intended changed paths. Keep the predecessor as the
-negative control and rebuild from canonical parameters rather than overlaying
-untracked intermediate files.
+- 逐骨方向投影能保住制作时的轮廓，因为每个映射锚点单看都合理。
+- 把目标核心骨的 rest 头部挪到源关节位置，就足以在原生目标动画下保住比例。
+- 中性姿势的手证明了持枪时手指兼容。
+- 权重归一化证明了小关节枢轴兼容。
+- 把刚性束带或鞋壳压到无关的目标关节上，能保住它的形状。
+- 保存值非零时，删掉形态键、留下 `Basis` 也能保住交付的外观。
+- 审计鞋的形态键，就足以覆盖头发和其他所有保留对象。
+- 重建物理骨 rest 方向之后，沿用的 Chain 坐标系四元数仍然有效。
+- 第一个可见的带权段必须是模拟的根。
+- 每条分支在源 / 参考 mod 里的最后一根骨都应改成零权重终端。
+- 把 6 段可见的尾巴区间压成 4 个求解目标，可以只靠弹簧、阻尼或重力调回来。
+- 一个候选因一个新缺陷被拒，就抹掉了它独立观察到的正面子项。
+- 有范围的验收，允许把没报告过的实机场景也算进去，或允许重新打包测过的 PAK。
 
-Evidence:
+## 12. 可复用顺序
 
-- [`stage-diff-v6-to-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`stage-determinism-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
+适用于从 VRM 来的、有变形和物理缺陷的替换：
 
-## Rejected Shortcuts
+1. 每张截图、每条反馈都绑定到确切的包，前一版保留作反例。
+2. 诊断动画或物理之前，先审计每个保留源对象交付时的保存状态。
+3. 对比源模型比例、目标 rest 间距和有代表性的原生动画平移；不要停在静态姿势。
+4. 刚性部件把外壳关节、保存形态、脚 / 身体贴合、世界接触拆成独立的几项。
+5. 手和其他短关节，测所有正权重的顶点到枢轴的关系，并渲染会暴露它们的目标专属动作。
+6. 读源模型的 spring 根和层级，找出固定的带权连接段，再建目标 Chain 路径。
+7. 每个分支的末端按证据归为带权变形、模拟节点或零权重终端，不套全局规则。
+8. 调求解参数之前，先保证有足够多的不同变形目标支撑制作的曲线。
+9. 从最终 rest 方向重建节点坐标系，然后依次审计重叠、碰撞体、参数。
+10. 已接受的子项用匹配的累积差分带到下一版，构建两次，实机验收记录放在不可变的包之外。
 
-Preserve these claims narrowly:
+## 13. 转折点
 
-- `rejected`: per-bone donor-directional source projection preserves the
-  authored silhouette because individual mapped anchors look plausible;
-- `rejected`: moving donor core rest heads to source landmarks is sufficient to
-  preserve proportions under native target animations;
-- `rejected`: a neutral-pose hand proves firearm-grip finger compatibility;
-- `rejected`: normalized weights prove that small-joint pivots are compatible;
-- `rejected`: collapsing a rigid strap or shoe shell onto unrelated target
-  articulation preserves its form;
-- `rejected`: removing shape keys while retaining Basis preserves the delivered
-  appearance when saved values are nonzero;
-- `rejected`: auditing shoe shape keys is sufficient source-state coverage for
-  hair and every other retained object;
-- `rejected`: inherited Chain frame quaternions remain valid after physical rest
-  directions are reconstructed;
-- `rejected`: the first visible weighted segment must be the simulated root;
-- `rejected`: every last source/reference branch bone should be converted to a
-  zero-weight terminal;
-- `rejected`: collapsing six visible tail intervals to four solver targets can
-  be repaired solely by spring, damping, or gravity tuning;
-- `rejected`: a candidate rejected for one new defect erases its independently
-  observed positive subcontracts;
-- `rejected`: scoped task acceptance permits inventing an unreported runtime
-  scenario matrix or repacking the tested PAK.
+- v1 → v2：逐骨投影把身体拉长；把 rest 挪向源模型后静态好了，实机腹部又被动画平移拉长。由此确立「Leon 管动画 rest、源几何管可见比例」的混合做法。
+- v4：头发乱飞、耳朵内折，离线一量节点坐标系误差接近 180°。坐标系问题在调参之前就该被闸门挡下。
+- v5：中性姿势全对，握枪才暴露手指枢轴平均偏约 41 mm、最大约 59 mm。从此按具体动作验证小关节。
+- v6：已经查过鞋的形态键，头发却又漏烘焙。审计范围从「鞋」扩到「每一个保留对象」。
 
-## Reusable Diagnostic Sequence
+## 14. 未解决 / 未检查
 
-For a VRM-derived replacement with deformation and physics defects:
+- 未测：具体路线、章节和服装；冷启动；不同姿势和光照；与其他 mod 的冲突；长时间游玩；安装后整个游戏目录的状态。
+- 脸是静态的：没有眨眼、视线跟随、口型和表情。
+- 袖口束带和鞋尖被做成刚性，不再独立运动。
 
-1. Bind every screenshot or statement to the exact package and preserve the
-   previous candidate as a negative control.
-2. Audit the delivered saved state of every retained source object before
-   diagnosing animation or physics.
-3. Compare source proportions, target rest intervals, and representative native
-   animation translations; do not stop at a static pose.
-4. For rigid parts, separate shell articulation, saved shape, foot/body fit, and
-   world contact into independent contracts.
-5. For hands and other short joints, measure all positive vertex-to-pivot
-   relationships and render the target-specific action that exposes them.
-6. Read source spring roots and hierarchy to identify any fixed weighted
-   attachment segment before creating the target Chain path.
-7. Classify each branch endpoint as weighted deform, simulated node, or
-   zero-weight terminal from evidence instead of a global rule.
-8. Preserve sufficient unique deform targets for the authored curve before
-   tuning solver parameters.
-9. Rebuild node frames from final rest directions, then audit overlap,
-   colliders, and parameters in that order.
-10. Carry accepted subcontracts forward with a matched cumulative diff, build
-    twice, and record runtime acceptance outside the immutable package.
-
-## Build-Sensitive Snapshot: Do Not Generalize
-
-The following belong only to this Karin Umbrella/Leon v7 snapshot on Steam
-build `22377325`:
-
-- all campaign/Mercenaries paths, resource suffixes, aliases, and consumer
-  counts;
-- all Leon rest matrices and every source-to-target bone mapping;
-- the 30 finger-prefit bones and their measured pivot residuals;
-- the six tail targets, two twin-tail fixed roots, central-fringe bone names,
-  terminal IDs, Chain headers, groups, node frames, and tuning values;
-- the two `Hair_Main` key names, saved values, vertex counts, and displacement
-  values;
-- every material/TEX/PFB/FBXSKEL choice and all package/report hashes;
-- 112 PAK entries, the five-path v6-to-v7 diff, and 107 unchanged paths.
-
-Re-extract and re-measure these values for another model, target, build, or tool
-version.
-
-## Rights And Privacy Boundary
-
-No private model, texture, reference Mod payload, generated game binary, or
-runtime screenshot is copied into SharedKnowledge. Project-local input locks
-and reports retain hashes and authorized evidence. Technical success and user
-acceptance do not expand redistribution rights; the accepted package remains
-private and non-redistributable.
-
-## Key Evidence
-
-- [`input-lock.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`leon-consumer-matrix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v1-runtime-rejection-20260806.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v2-runtime-rejection-20260806.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chain-frame-audit-v4-runtime-rejected.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v5-runtime-deformation-audit-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v6-runtime-feedback-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v6-hair-root-cause-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`hair-shape-and-central-bang-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`deformation-contract-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`stage-diff-v6-to-v7-hair.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`release-v7-hair-fix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`v7-runtime-acceptance-20260807.json`](../../../SOURCE_REFERENCES.md#local-only)
+本库不保存任何私有模型、贴图、参考 mod 内容、生成的游戏二进制或实机截图；输入锁定和带哈希的报告留在项目目录。
+技术成功和用户验收都不扩大再分发权利，这个包仍是私有、不可再分发的。

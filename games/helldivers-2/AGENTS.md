@@ -1,7 +1,64 @@
-# HD2 Agent Route
+# Agent 入口（Helldivers 2）
 
-Read `README.md`, `QUICKSTART.md`, `01_EndToEnd_Workflow.md`,
-`02_HD2_Resource_Contracts.md`, `06_Validation_And_Evidence.md`, and
-`07_Troubleshooting_Playbook.md`. Read the Armor LUT/material documents only
-when the target actually uses those paths.
+先读 [README](README.md)、[快速开始](QUICKSTART.md)、[端到端流程](01_EndToEnd_Workflow.md)、
+[资源合同](02_HD2_Resource_Contracts.md)、[验证闸门](06_Validation_And_Evidence.md) 和
+[排障手册](07_Troubleshooting_Playbook.md)；目标确实走 Armor LUT 或材质改写时再读
+[材质与命名空间](04_Materials_Textures_Namespace.md)。本目录只提供方法和已被证伪的假设；项目当前状态、哈希和
+恢复命令在各项目的 `SOP.md`。
 
+## 接手前核对
+
+1. 读完项目 `SOP.md` 的当前状态、最新版本段和恢复命令，核对其中关键文件的 SHA-256，不要只信路径名。哈希对不上
+   就停止写入、重新建立来源；SOP 和实际文件冲突时，以只读哈希和用户最新的指令为准，并修正 SOP。
+2. 确认 `Output/` 里只有当前接受的包，被拒绝和被取代的候选在 `Work/candidates/..._do_not_use/`。
+3. 工作区里可能有用户或其他 agent 的新改动，默认保留并弄懂，不回滚。
+4. 检查 Blender、AQ 和 `helldivers2.exe` 进程，避免并发写入或误启动。
+5. 只读枚举游戏 `data` 里目标 archive 的 live 三件套，按哈希识别装着的是哪一版：Mod Manager 会重排 patch 编号。
+6. 游戏更新过就先确认 parser 还能解析、archive 名和目标 FileID 没变。Umbrella 项目期间基础 archive 改成了 DSAR
+   签名、旧 archive 名也变了，当时继续用哈希锁定的旧载体，没有拿解析不了的新文件当供体。格式变化和绑定变化不要
+   混进同一次修复。
+7. 确认授权：改源模型、写游戏 `data`、启动 Steam / 游戏、控制游戏输入，各自独立，默认都没有。授权不清楚时继续做
+   离线工作，不写游戏目录。
+8. 分清这一轮要回答的唯一问题和允许改动的域，写入前先建新的候选路径。
+
+## 硬性规矩（本项目已付过学费）
+
+- **参考锁到精确文件。** 精确目录、制作 Blend、编译三件套、原角色身份和哈希同时匹配才算。RE2310 早期拿目录昵称和
+  别的工程当参考，在错误的肩形上反复调。用户纠正参考后，旧参考派生的几何、阈值、报告和候选全部降为历史拒绝证据。
+- **保留源角色比例，不按 HD2 原生骨长逐段拉伸。** New_SR24 早期这样做，腹部、大腿根、脚和头高连续回归。最多用一个
+  有证据的全局刚性 / 等比变换，其余靠逐 influence 的 rest-to-bind。
+- **供体决定 bind。** AQ 换入时目标 FileID 带走的是供体的 TransformInfo / BoneInfo / inverse bind
+  （[资源合同](02_HD2_Resource_Contracts.md) §4）。选供体要看结构和运行证据，不能只看外观。
+- **同一 RawMesh 不分别编进 bind 不同的多个目标原生 Unit。** Umbrella v1 这样做，游戏里肩胯断开、全身分离、头盔
+  悬空。要么证明每个目标原生 Unit 都兼容，要么每角色一个完整载体再克隆。
+- **不用覆写掩盖覆写前的误差。** 覆写前的自然权重误差很大，说明来源链或骨调色板选错了；SSF v3 把两侧锁成同一根
+  clavicle，覆写后误差为 0，游戏里肩线仍错、大臂中段折断。
+- **隐藏原生装备改可渲染几何，不换透明材质。** RE2310 v3 的玻璃材质在游戏里是蓝色透明塑料叠层。
+- **本地子材质和 TextureMap 一律用私有 ID。** 复用供体或旧版的 ID，会被另一个已安装 Mod 按加载顺序劫持
+  （DR03 v1 全身纯灰，New_SR24 两个 Mod 串贴图）。
+- **AQ 的写入、合并、往返和集成审计串行跑。** AQ 用共享的系统临时目录，并发会出 `OSError 22` 和 load-save 不一致。
+  失败任务的输出即使碰巧和成功候选同哈希，报告也不能升级。
+- **含 AQ 的 Blender 脚本不默认加 `--factory-startup`。** AQ 插件可能因此没注册。
+- **不覆盖任何已有文件。** 候选、报告、ZIP 和 patch 编号都用新路径；失败报告不改成成功，修了审计器就出 `r2`，保留
+  `r1`。失败证据是之后定位回归的输入：New_SR24 就是靠逐位比较旧候选，找到了错的三行附件权重。
+- **部署只复制精确三件套，回滚只删哈希匹配的那三个文件。** 不用 glob、不递归删，不按编号、文件名排序或修改时间
+  判断，因为编号会被重排。部署不需要 Arsenal。
+- **部署和启动分别授权。** 只说「打包」不等于允许部署，只说「部署」不等于允许启动游戏。
+- **离线全绿不是实机通过。** New_SR24 V10 完整 Unit、手指、头盔接口、52/52 集成全部通过，游戏里全身崩坏；V22 的
+  LUT、UV1 和 SDK 闭包全通过，游戏里身体是深灰金属。截图和全部报告冲突时，候选判 `runtime-rejected`，并补上漏掉的
+  闸门。
+- **并行只做只读分析。** 可以并行的是：不同证据域的只读审计、姿态离群点 / 材质像素 / 命名空间碰撞分析、对同一只读
+  输入跑纯 Python 分析、写互不冲突的报告。两个 AQ 写任务、两个 agent 改同一 `.blend` 或同一报告、一边改模型一边按
+  旧哈希编译、任何并行写游戏 `data`，都不行。派活时写清：输入只读、输出目录、能不能保存 `.blend`、能不能用 AQ、要
+  返回哪些哈希和指标。
+
+## 报告口径
+
+- 先说结果再说证据：改了什么、冻结了什么；过了哪些闸门和关键指标；成品路径和哈希；是否部署、是否启动游戏；还要
+  用户验证什么。「候选已生成」「离线通过」「已部署」「游戏内通过」分开写，不合成一句「已完成」。
+- 用户手动验收按 [验证闸门](06_Validation_And_Evidence.md) §11 记录，只对锁定的候选和范围有效。
+- 结论归到 `invariant` / `build-sensitive` / `case-derived` / `hypothesis` / `rejected` 之一，本作的例子见
+  [详细索引](DETAILS_INDEX.md)。历史失败不删除；后来的证据只用于收窄旧结论的适用范围，并写明 supersedes 关系。
+- 新发现先写进项目 SOP（证据路径、哈希、状态），确认根因和适用范围后再写进本库，并标明哪些是通用合同、哪些只是
+  案例数据；和旧结论冲突时写明旧结论为什么失效。大型二进制、渲染图和临时审计结果留在项目 `Work/`。
+- 每轮结束按 [交接清单](09_Agent_Handoff_Checklist.md) 更新 SOP。

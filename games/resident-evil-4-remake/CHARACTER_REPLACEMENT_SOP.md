@@ -1,574 +1,307 @@
-# RE4R Character Replacement SOP
+# 角色替换 SOP（Resident Evil 4 Remake）
 
-> Status: active
-> Scope: long-running full-character replacement projects
-> Last verified: 2026-08-07
-> Evidence basis: Ashley/Karin Y, Luis/Karin Riptide, Merchant/Karin Cloth04,
-> and Merchant/Karin DR03
+长线整角色替换项目的执行顺序，来自 Ashley/Karin Y、Luis/Karin Riptide、Merchant/Karin Cloth04 和
+Merchant/Karin DR03（最后核对 2026-08-07），后来的案例补充过部分步骤。项目把用得到的阶段抄进自己的 `SOP.md`，
+补上本项目的路由和阈值，实时状态记在那里。项目证据可以收紧这些闸门，不要悄悄放宽。
 
-This SOP is a reusable execution order. A project copies the relevant gates
-into its own `SOP.md`, adds its own routes and thresholds, and keeps live state
-there. Project evidence may tighten these gates but should not silently weaken
-them.
+本文只写顺序和每个阶段的通过条件，规则本身写在别处：下文的 §编号都指 [技术合同](TECHNICAL_CONTRACTS.md)；
+验证、打包和部署的细节在 [验证与发布](VALIDATION_AND_RELEASE.md)；证据等级的定义在 [证据与权威](EVIDENCE_AND_AUTHORITY.md)。
 
-## Definition Of Done
+## 完成的定义
 
-A deployable character replacement is complete only when:
+一个可部署的角色替换，以下全部满足才算完成：
 
-- all intended gameplay, costume, alternate-mode, cutscene, and auxiliary
-  consumers are explicitly resolved or explicitly excluded;
-- source/license, game build, native resources, references, and tools are locked;
-- generated Mesh, MDF/TEX, Chain, PFB/RSZ, and skeleton resources satisfy their
-  binary and semantic contracts;
-- every runtime file has a consumer, source, size, and SHA-256 record;
-- two clean builds are deterministic;
-- the package re-extracts exactly to the accepted payload;
-- the evidence level is stated honestly;
-- install, conflict, test, and rollback instructions match the user's boundary.
+- 所有预期的读取方（实战、服装、其他模式、过场、辅助资源）都已明确处理或明确排除；
+- 源模型和授权、游戏 build、原生资源、参考资源、工具都已锁定；
+- 生成的 Mesh、MDF / TEX、Chain、PFB / RSZ 和骨架资源满足各自的二进制和语义合同；
+- 每个运行时文件都记录了读取方、来源、大小和哈希；
+- 两次干净构建结果一致；
+- 包重新解压后与验收过的内容完全一致；
+- 证据等级写得如实；
+- 安装、冲突、测试和回滚说明与用户划定的边界一致。
 
-Runtime confirmation is a separate user-owned gate unless the user explicitly
-authorizes the agent to launch and test the game.
+实机确认是单独的一道闸门，由用户来做；只有用户明确授权 agent 启动游戏测试时例外。
 
-## Recommended Workspace
+## 工作区布局
 
 ```text
 Project/
   AGENTS.md
   SOP.md
-  ref/                         # immutable donor/reference Mod
-  Scripts/                     # reproducible inventory/build/audit/package code
-  Tools/                       # pinned tools or exact references to them
+  ref/                  # 参考 Mod，只读
+  Scripts/              # 可复现的清点 / 构建 / 审计 / 打包脚本
+  Tools/                # 锁定版本的工具，或指向它们的确切引用
   Work/
-    inventory/                 # hashes and environment snapshots
-    native-target/             # current-build extracted resources
-    reports/                   # canonical machine evidence
-    blender/                   # authoring and clean-build roots
-    candidates/                # isolated and cumulative complete trees
-    runtime-test/              # only when runtime work is authorized
-    staging-final/             # package payload assembled from accepted artifacts
-  Output/                      # promoted deployable package only
+    inventory/          # 哈希和环境快照
+    native-target/      # 当前 build 提取出的资源
+    reports/            # 机器生成的规范证据
+    blender/            # 制作用和干净构建用的根目录
+    candidates/         # 隔离的和累积的完整候选树
+    runtime-test/       # 只在授权实机工作时使用
+    staging-final/      # 从已验收产物组装的包内容
+  Output/               # 只放晋级后的可部署包
 ```
 
-Keep source/reference directories read-only. Never write generated files beside
-the source FBX/Blend/VRM or into installed game archives.
+源和参考目录只读。生成文件不要写到源 FBX / Blend / VRM 旁边，也不要写进已安装的游戏归档。
 
-## Gate 0: Scope, Rights, And Input Lock
+## 阶段 0：范围、授权与输入锁定
 
-Record before technical work:
+动手做技术工作之前记录：
 
-- exact game, platform, game build, target character, and target modes;
-- whether the goal includes body, face, expressions, hair, physics, materials,
-  costumes, Mercenaries/alternate modes, cutscenes, or accessories;
-- explicit exclusions and accepted limitations;
-- whether the task is research-only, package-only, install-authorized, or
-  runtime-test-authorized;
-- which phases are project-local and process-independent versus which phases
-  write the game tree, operate Mod Manager, or require stable runtime state;
-- source model and texture identity;
-- source VRM/FBX/Blend saved state and license metadata;
-- reference Mod identity and redistribution boundary;
-- game executable, manifest, official PAK set, path dictionary, and load order;
-- tools, Blender version, add-ons, schemas, converters, and scripts.
+- 游戏、平台、游戏 build、目标角色和目标模式；
+- 目标是否包括身体、脸、表情、头发、物理、材质、服装、佣兵 / 其他模式、过场、配件；
+- 明确排除的内容和接受的限制；
+- 任务是纯研究、只打包、允许安装，还是允许实机测试；
+- 哪些阶段只在项目内进行、与进程无关，哪些要写游戏目录、操作 Mod Manager 或需要稳定的运行状态；
+- 源模型和贴图的身份，源 VRM / FBX / Blend 的保存状态和授权元数据；
+- 参考 Mod 的身份和可再分发边界；
+- 游戏可执行文件、manifest、官方 PAK 集合、路径字典和加载顺序；
+- 工具、Blender 版本、插件、schema、转换器和脚本。
 
-Generate `Work/reports/input-lock.json` with paths, sizes, timestamps where
-useful, SHA-256 hashes, and license/scope notes. Hash small inputs fully. For very
-large official archives, record a deliberate identity policy such as full hash,
-decrypted-index hash plus size/time, or another documented equivalent.
+生成 `Work/reports/input-lock.json`：路径、大小、有用的时间戳、SHA-256，以及授权 / 范围备注。小文件完整算哈希；
+很大的官方归档定一个明确的身份策略，例如完整哈希、解密后的索引哈希加大小 / 时间，或其他有文档的等价做法。
 
-Stop when the source license conflicts with the requested use. Technical success
-does not grant redistribution rights.
+源模型的授权和要求的用途冲突就停下。技术上做得出来不等于有再分发权。
 
-Relevant process detection is evidence, not an automatic global lock. When the
-user authorizes a package-only workflow whose writes stay inside the project,
-active RE4 or Mod Manager processes need not block independent authoring,
-conversion, staging, or packaging. Never control those processes. Apply strict
-closure/ownership guards before installation, removal, game-directory writes,
-manager operation, or runtime testing.
+检测到 RE4 或 Mod Manager 在运行，只是一条证据，不是全局锁。用户授权只打包、写入不出项目目录时，这些进程不妨碍独立的制作、
+转换、暂存和打包。不要去控制这些进程。到安装、卸载、写游戏目录、操作管理器或实机测试之前，才执行严格的进程与文件归属检查。
 
-## Gate 1: Current-Build Extraction
+## 阶段 1：提取当前 build 的原生资源
 
-Do not begin with reference-Mod bytes. Establish the current native contract:
+不要从参考 Mod 的字节起步，先建立当前原生的合同：
 
-1. Discover the actual base and patch PAK set and effective priority.
-2. Hash/decrypt indexes and merge them in load order.
-3. Build target probes from known paths, path hashes, PFB strings, reference
-   paths, and character-family seeds.
-4. Extract only exact resolved hits into an isolated workspace.
-5. Parse current Mesh, MDF, Chain, PFB, JCNS/JMAP, FBXSKEL/skeleton, and any
-   related control resources.
-6. Preserve every probe that is absent as an explicit missing record.
-7. Verify extraction twice or run an independent verifier over the same index
-   and output set.
+1. 找出实际的 base 和 patch PAK 集合以及生效的优先级；
+2. 计算 / 解密索引，按加载顺序合并；
+3. 用已知路径、路径哈希、PFB 字符串、参考 Mod 路径和角色族种子构造目标探针；
+4. 只把精确命中的条目提取到隔离的工作区；
+5. 解析当前的 Mesh、MDF、Chain、PFB、JCNS / JMAP、FBXSKEL / skeleton 和相关控制资源；
+6. 没命中的探针也保留，记为明确的缺失；
+7. 提取做两遍，或者用独立的校验器对同一索引和输出集合再验一遍。
 
-The number and names of patch archives are build-sensitive. Discover them; do
-not copy a prior project's `base -> patch_004` assumption.
+patch 归档的数量和名字随 build 变化，要现场找，不要沿用上个项目的 `base -> patch_004` 假设。
+游戏更新后，所有随 build 变化的提取资源和下游 PFB / RSZ 结论都回到待定，重建之后才恢复。
 
-When the game updates, all build-sensitive extracted resources and downstream
-PFB/RSZ conclusions return to pending until rebuilt.
+## 阶段 2：读取方矩阵
 
-## Gate 2: Consumer Matrix
-
-Build `Work/reports/consumer-matrix.json` before authoring. Each row should
-contain:
+动手制作之前建好 `Work/reports/consumer-matrix.json`，每行记录：
 
 ```text
-route family
-runtime path and suffix
-resource type
-role: body / face / head / hair / physics / suppressor / control / unknown
-default / alternate / cutscene / mode ownership
-current native source and priority
-reference evidence
-PFB or other dependency evidence
-planned action: replace / alias / patch / preserve / suppress / exclude
-reason and evidence level
+路由族
+运行时路径和后缀
+资源类型
+角色：body / face / head / hair / physics / suppressor / control / unknown
+归属：默认 / 替换服装 / 过场 / 模式
+当前原生来源和优先级
+参考证据
+PFB 或其他依赖证据
+计划动作：replace / alias / patch / preserve / suppress / exclude
+理由和证据等级
 ```
 
-Rules:
-
-- One visible default slot does not prove alternate costumes or modes are
-  covered.
-- Treat chapter, boss-form, Figure/gallery, variant, and filename semantics as
-  provisional ownership only. If a later failure's time-correlated runtime
-  path hits prove another consumer family, append that evidence to the matrix
-  and retain the earlier route result within its narrower scope.
-- A suffix such as `00`, `10`, `20`, or `50` has no universal meaning. Derive
-  its role from the current character's consumers.
-- Do not copy the complete body into auxiliary, GPU Cloth, expression,
-  placeholder, or suppressor slots.
-- Do not invent a missing native alias because the reference Mod carries one.
-- Audit every reference payload and explicitly exclude unrelated weapon, prop,
-  UI, sound, environment, or author-specific resources.
-- Record shared paths separately from character-scoped paths. Shared skeletons
-  and broad aliases require a blast-radius audit.
-
-Gate 2 is accepted when every package path has a known consumer or a documented
-reason for uncertainty, and every intended route is covered or excluded.
-
-## Gate 3: Source, Donor, And Tool Contracts
-
-### Source audit
-
-Inventory:
-
-- objects, material slots, triangles, UV layer names and positional order,
-  active/render markers, each material's intended UV set, vertex colors, and
-  normals;
-- each glTF/VRM mesh primitive's material index or explicit unbound state,
-  source base/emissive factors and textures, and actual shader-node links;
-- armatures, bone names, parents, rest matrices, weighted assignments;
-- shape keys and their saved values on every retained object in Blend, FBX, and
-  any sibling source that preserves authored state;
-- exact case-sensitive object membership and variant-specific keep/delete
-  intent, distinguishing an authored object such as `Shoe` from an obsolete or
-  unrelated similarly named object;
-- VRM version, spring groups, node paths, colliders, and metadata;
-- source object-to-bone and attachment relationships;
-- texture atlas channel documentation and actual pixel statistics.
-
-Audit every locked source representation, not only the optimized authoring
-Blend. A sibling VRM/FBX may retain saved alpha, UV, material, shape, or physics
-semantics that an optimized atlas or export discarded. Record which
-representation is authoritative for each recovered semantic.
-
-Do not assume all shape-key values are zero or that Basis is the delivered
-appearance. Record `requested`, `saved_value`, `applied`, `affected_vertices`,
-maximum displacement, and `removed_without_bake` for every deleted key. Require
-an exact retained-object/key/value inventory; a footwear-only or face-only audit
-does not cover hair, clothing, accessories, or other retained objects.
-
-Use an explicit bake whitelist. Stop on unexpected non-zero values, animation,
-drivers, or ambiguous muted state so a facial expression or diagnostic key is
-not silently made permanent.
-
-Topology counts are not enough for a visibility claim. Independently evaluate
-the saved source state and compare positions/clearance for clothing, ropes, and
-attachments that may be moved inside the body by a hidden-state shape key while
-retaining every vertex and triangle.
-
-### Donor audit
-
-For each target slot, inventory native and reference Mesh/MDF/Chain/PFB
-contracts. Distinguish:
-
-- animation base skeleton;
-- required compatibility bones;
-- physical branches;
-- material order and submesh layout;
-- visibility semantics;
-- Chain header/settings/colliders;
-- PFB component and resource dependencies.
-
-### Tool identity test
-
-Before trusting the authoring pipeline:
-
-1. Import a known-good target/reference resource.
-2. Export it without intended semantic edits.
-3. Re-import the result.
-4. Compare topology, materials, UV layer-to-serialized-stream mapping, bone
-   names/parents/matrices, weights, Chain structure, versions, and parse-to-EOF
-   behavior.
-
-Pin the exact working tool versions. “Latest” is not a reproducible version.
-
-## Gate 4: Mesh And Rig Authoring
-
-### Partition by consumer
-
-Create body, static face, head/hair, and auxiliary partitions according to the
-consumer matrix. The source model's object layout is only input organization.
-
-### Build the rig contract
-
-- Map core humanoid bones explicitly.
-- Preserve target animation bone names, parents, roll/orientation, and rest
-  transforms according to the selected target/donor contract.
-- Append only required physical or attachment bones.
-- Preserve the full parent closure for every weighted, Chain, collider, JCNS,
-  or control bone.
-- Make every source-bone collapse explicit and deterministic.
-- Select a project influence limit supported by the target/tool contract;
-  normalize after truncation and reject unweighted vertices.
-- Select and record the proportion contract: preserve source proportions,
-  conform to donor animation proportions, or apply a bounded local correction.
-- Exercise representative target animation translations before moving core rest
-  landmarks. A source-proportional static pose does not prove that target-native
-  translation deltas will preserve the same torso or limb intervals.
-- Normalize object-level binding: clear unintended Armature parents and stale
-  `matrix_parent_inverse`, apply the declared object/world transform once, and
-  keep only the intended Armature modifier.
-- Audit every positive influence against its bind pivot, not only the dominant
-  group.
-- For short articulated chains such as fingers and toes, measure source-geometry
-  to final animation-pivot residuals per joint and validate the target-specific
-  action that exposes them. If using a bounded geometry prefit, freeze target
-  rest bones and constrain the correction to the declared weighted region.
-- Keep compatibility helper bones unweighted unless their actual consumer
-  contract requires deformation.
-- For connected clothing spanning multiple animation segments, declare the
-  upper/lower or left/right semantic packages explicitly. Use the same matrix
-  for each segment's static transfers and physical rest placement while
-  preserving normalized cross-segment vertex weights.
-- For footwear, record evaluated foot shape, foot-to-shoe fit, sole/rest-package
-  orientation, and shoe-to-floor placement as separate contracts. Never treat
-  a foot-bone direction as a sole-plane normal without independent geometric
-  proof.
-- For rigid shells such as sneakers, cuffs, straps, or hard accessories, prove
-  every intended articulation pivot. When the source part has no compatible
-  target articulation, bind it as one coherent rigid package and declare the
-  lost local motion instead of collapsing it onto unrelated bones.
-
-### Retarget geometry
-
-Use measured anchor transforms, not visual nudges. Preserve the relative
-assembly of related geometry and bones. For a local rigid package:
-
-```text
-desired_feature = target_anchor + build_scale * (source_feature - source_anchor)
-delta = desired_feature - current_feature
-```
-
-Apply the same rigid transform to the complete geometry package and its
-dedicated rest-bone subtree. Freeze unrelated core animation bones, topology,
-UV, weights, material order, and other resources so the candidate remains
-attributable.
-
-Apply each measured source-to-target scale and translation exactly once. Never
-rescale a coordinate after it has already been placed in absolute target space.
-For source-proportion mode, use one source coordinate frame for geometry and
-directly mapped anchors. Solve unmapped rest bones with a documented method,
-retain or rebuild axes/hierarchy deliberately, and derive bind data and any
-skeleton resource from the final armature rather than blindly transforming an
-entire donor skeleton.
-
-For a correction that must fade across a limb, define the displacement function
-explicitly. A typical lower-leg form is:
-
-```text
-z <= ankle:                 displacement = full_offset
-ankle < z < knee:           displacement = full_offset * (knee-z)/(knee-ankle)
-z >= knee:                  displacement = 0
-```
-
-Rigidly move shoes/accessories that must retain their art proportions. Validate
-the transition geometry and do not move rest bones unless the animation
-contract intentionally changes.
-
-For a planar flat sole, fit the independently identified low-contact surface
-instead of targeting a scalar `Foot -> Toe` angle. Complete the source frame
-with foot-forward projected into the sole plane; complete the target frame with
-the independently justified floor normal and donor horizontal foot-forward.
-Apply one frame transform per side to the complete intended static/physical foot
-package, then remeasure any ground offset. A lowest vertex touching the floor is
-not sufficient because the heel can remain raised.
-
-### Visibility and submeshes
-
-Derive visibility groups from the target consumer contract. Never map source
-object enumeration directly to runtime groups. `Group_0` has Ashley runtime
-evidence and Riptide/Luis r4 offline acceptance, but no Riptide/Luis
-final-package runtime confirmation. It remains a case-derived starting point,
-not proof for every character.
-
-Preserve or compact material fragments only under explicit vertex/index limits
-and after proving identical topology, material triangle sets, UV, weights, and
-material indices.
-
-### Export and acceptance
-
-Immediately re-import each Mesh and verify:
-
-- magic/version and expected consumer suffix;
-- object/group/submesh/material contracts;
-- triangle counts and material-triangle sets;
-- finite coordinates, bounds, normals, UVs, and permitted quantization error;
-- source material UV intent -> authoring positional layer -> serialized runtime
-  UV stream closure per loop/corner; active/render markers alone do not pass;
-- bone names, order if required, parents, matrices, and parent closure;
-- positive weight groups, influence limit, normalization, and no unweighted
-  vertices;
-- packed positive palette indices resolve through `remapCount` and the final
-  remap list to intended Mesh bones;
-- absolute vertex-to-pivot distances for every positive influence and bounded
-  absolute posed geometry, not only edge-ratio checks;
-- Mesh-bone local/world translations, neutral target-space bounds, critical
-  feature-to-anchor distances, and absolute Mesh/FBXSKEL rest residuals;
-- expected versus actual Mesh/FBXSKEL comparison counts, with empty or missing
-  intersections treated as failures;
-- FBXSKEL order, parents, local/world rest, auxiliary tables, segment scaling,
-  export mode, and serialized re-import semantics;
-- explicit classification of weighted shared-FBXSKEL versus proven Mesh-local
-  physical bones;
-- post-export rest closure over the declared shared-FBXSKEL set across every
-  relevant Mesh slot, plus a known-incompatible negative control;
-- every Chain/JCNS/collider/attachment reference exists;
-- each declared segment-coherent attachment has exact physical/static matrix
-  membership, correct target parents, and focused pose/cuff continuity gates;
-- footwear claims measure the actual exported sole-plane tilt, front/back
-  contact height delta, plane-fit residual/coverage, and per-side independent
-  floor residual rather than only transform parameters or global minimum Z;
-- targeted static-clearance and deformation-pose audits.
-
-Independently reopen the locked source and recompute evaluated saved-state
-geometry, transforms, landmarks, and pair distances. For topology-preserving
-work, also compare material-scoped triangle multisets. For intentional
-retopology or LOD changes, use a declared surface, silhouette, landmark,
-material-region, and error contract instead. Do not accept source fidelity only
-because the builder reports that its own output matches.
-
-Export the final Mesh first. Then execute the declared FBXSKEL strategy: either
-generate the dependent resource twice in clean roots, or prove an exact
-current-native template byte-copy against the declared shared animation-core
-set while classifying all extras as Mesh-local. Use the consumer-proven runtime
-path/suffix, require serialized semantic equality, and run the joint
-Mesh/FBXSKEL audit. Any later participating Mesh bone order/rest/classification
-change invalidates the prior FBXSKEL evidence.
-
-## Gate 5: MDF And TEX
-
-1. Read the final Mesh material-name table in its actual serialized order.
-2. Build every MDF array to match that table exactly unless current-build
-   consumer evidence proves an explicit name/index remap.
-3. Confirm every submesh `materialIndex` resolves to the intended material.
-4. Inventory material and property names queried by PFB/RSZ gameplay
-   components, even when no visible source triangle uses them. Current-build
-   disassembly or schema-backed component semantics must define the lookup and
-   downstream consumer; a reference Mod alone is not sufficient authority.
-5. Determine whether any returned material index crosses MDF, Mesh, or renderer
-   array boundaries. Require index-isomorphic bindings unless an explicit
-   current-build name-to-index remap is proved; matching counts or name sets
-   alone are insufficient.
-6. For a proven query-only compatibility material, do not append MDF alone. If
-   the addressable Mesh material table is constructed from submeshes, provide a
-   minimal non-degenerate hidden backing submesh and prove that export/re-import
-   retains it without changing visible geometry, vertex layout, rig/remap, or
-   per-bone bounds.
-7. Prove that the runtime-sampled UV stream equals each source material's
-   intended UV set. A generated-Mesh self-round-trip is not source-intent proof.
-8. Count every source primitive with a missing/out-of-range material binding.
-   Treat importer-created default slots as fallbacks until an authored semantic
-   or explicit override is documented.
-9. Prove source object/material -> texture page -> runtime render class closure
-   for every final triangle; report expected, matched, ambiguous, and failed
-   counts.
-10. For apparent glow or invariant-white defects, trace active base/emissive
-   factors, textures, node links, MDF parameters, and final TEX. Do not infer
-   emission from a saved but disconnected socket value.
-11. If a richer sibling source restores a local UV island, require a unique
-   one-to-one correspondence for all target triangle corners, write per loop,
-   document coordinate conversion, and prove non-target UV hashes are unchanged.
-12. Derive packed texture channels from source documentation plus pixel audit,
-   not filenames or Blender preview alone.
-   If the goal includes native hit blood/dirt/wet, close the record-system
-   chain (blood-capable master, UV2 stream, PFB `RecordSys_rtt` name binding,
-   Stamp) in
-   [`TECHNICAL_CONTRACTS.md` §4.7](TECHNICAL_CONTRACTS.md#47-dynamic-blood-dirt-and-wet-record-system).
-   When a Unity source package exists, audit metallic maps, tone correction,
-   and inherited template detail against it, and decode alpha-packed and sRGB
-   TEX back after encoding
-   ([`TECHNICAL_CONTRACTS.md` §4.9](TECHNICAL_CONTRACTS.md#49-unity-source-material-intent-versus-the-optimized-atlas), §4.6).
-13. Separate alpha-test/cutout surfaces from continuous transparency when their
-   render contracts differ.
-14. Give continuous transparent surfaces dedicated materials and opacity
-   textures when necessary; ensure no ordinary material shares those semantics.
-15. Decide transparent draw order explicitly, but diagnose it separately from
-   static geometry intersection.
-16. Encode correct dimensions, mip chain, GPU format, and sRGB/linear semantics.
-17. Decode every generated TEX and compare all channels to its intended source.
-18. Re-parse every MDF and verify only intended semantic fields changed.
-
-Material/property query inventories are consumer-scoped. Derive the complete
-set separately for each observed body, event, Figure, alternate, or mode
-consumer; do not copy a passing route's fixed set into another family. Close
-every existing/requested MDF alias for that consumer together with the paired
-Mesh-side material slots. This is an `invariant` workflow rule supported by the
-`case-derived`, scoped runtime-confirmed
-[`Krauser r11 sequence`](cases/KRAUSER_KARIN_SSF.md#late-transitions-can-activate-a-different-consumer-family)
-and its project
-[`Figure closure report`](../../SOURCE_REFERENCES.md#local-only).
-
-The Ashley, Luis, and Merchant projects accepted complete custom
-high-resolution TEX at ordinary MDF-referenced paths and rejected duplicate complete files in loose
-`natives/STM/streaming`. This is a strong local default, not a claim that native
-streaming pairs can never be valid. A future streaming layout needs an explicit
-current-build contract and separate validation.
-
-## Gate 6: Chain Physics
-
-Treat source VRM dynamics as semantic input, not a direct binary conversion.
-
-1. Map VRM/FBX nodes and colliders into the final target rig using measured
-   anchors. Record units and scale factors, derive collider-local offsets from
-   final target transforms without stale source armature scale, and reconstruct
-   every serialized collider back to its intended world center.
-2. Select current target Chain resources as route-specific structural donors.
-3. Build linear groups from the final parent graph and document branch splits.
-4. Verify the fixed attachment anchor, true dynamic root, weighted endpoint,
-   and terminal/dummy semantics independently for each branch. A weighted first
-   segment may intentionally remain outside the simulated path.
-5. Compare source weighted deform intervals with ordered unique positive target
-   bones; reject unapproved many-to-one collapse that removes visible curve
-   resolution.
-6. Rebuild angle-limit frames from final rest directions. Do not retain donor
-   frame quaternions after rest directions or successor relationships change.
-7. Transfer/tune spring, damping, gravity, wind, hardness, angle limits, and
-   collision only after topology and frames are correct.
-8. Reject repeated driven paths, accidental overlapping groups, missing
-   terminal bones, missing collider bones, and unproven one-node groups.
-9. Keep source branches without physics semantics static unless the project
-   deliberately introduces and tests new behavior.
-10. When dynamic rest bones move, invalidate the old Chain acceptance and audit
-   every affected route. A proven common rigid translation may retain identical
-   Chain bytes if directions/local relationships and frame/collider semantics
-   remain unchanged; otherwise rebuild.
-11. Export, re-import, semantic-diff, frame-audit, and build twice.
-
-If runtime rejects one secondary branch while source/authoring/exported rest
-placement and the static root parent are already correct, isolate the solver
-before changing Mesh or weights. A static-hierarchy candidate may suppress all
-Chain paths touching that branch while preserving its Mesh/FBXSKEL bones and
-weights. Match every path node, not only the original root: overlap segmentation
-can trim the root and leave descendant-starting groups. Require zero surviving
-branch members in every route, unchanged unrelated resources, an explicit loss-
-of-motion limitation, and exact-package runtime validation. See the
-[`DR03 Merchant case`](cases/MERCHANT_KARIN_DR03.md).
-
-Treat screenshot-side labels as observations rather than source-branch proof.
-For mirrored cloth, a one-side suppression may be a diagnostic candidate. If it
-normalizes that side while the opposite active side shows the same failure
-class, a bilateral side-branch fallback can be the next coherent variable while
-stable center/back branches remain dynamic. See the
-[`Wasakura/Luis case`](cases/LUIS_KARIN_WASAKURA.md).
-
-Do not copy Chain settings by list index across rigs. Match semantic bone paths,
-rest geometry, node roles, and topology first.
-
-## Gate 7: PFB, JCNS, GPU Cloth, And Skeleton Control
-
-- Start from current-build PFB/RSZ bytes and a locked schema.
-- Parse to EOF and inventory resources, components, enabled flags, userdata,
-  skeleton mode, JCNS, and GPU Cloth/GPUC dependencies.
-- Treat resource-table strings and RSZ component fields as separate binding
-  layers. For every redirected Mesh/MDF/Chain dependency, prove all required
-  occurrences were patched and the final table/component paths resolve to the
-  same packaged resource.
-- Patch only fields whose semantics and offsets are derived from that exact
-  input. Require input hash, output hash, fixed size unless intentionally
-  changed, exact byte diff, and exact semantic diff.
-- Disabling one component does not prove related components or resource
-  dependencies are detached.
-- Keep JCNS/JMAP native when the replacement does not implement their behavior;
-  document missing facial motion rather than copying incompatible resources.
-- Prefer character-scoped skeleton aliases. A shared skeleton path requires a
-  current-build consumer audit and a focused candidate.
-- Use tiny suppressor/placeholder Meshes only where the consumer requires them;
-  preserve their scoped role and do not copy unrelated body material payloads.
-
-## Gate 8: Candidate Design
-
-Create complete installable trees, not loose overlay fragments. Each diagnostic
-candidate changes one resource or one coherent semantic package.
-
-Recommended progression when load behavior is uncertain:
-
-1. unmodified reference control;
-2. head render only;
-3. body render only;
-4. head plus body render;
-5. head Chain;
-6. body Chain;
-7. aliases and alternate routes;
-8. PFB/control resources;
-9. isolated visual/material/geometry corrections;
-10. deterministic cumulative rebuild.
-
-Each candidate records:
-
-- parent/baseline candidate;
-- declared variable;
-- complete path/size/SHA-256 tree;
-- exact diff from the parent;
-- an asserted unchanged-resource set, not only a list of intended changes;
-- required build/routes;
-- offline checks;
-- runtime result or `not-run`;
-- rollback target.
-
-Do not construct the final cumulative candidate by repeatedly overlaying stale
-intermediate binaries. Rebuild it once from canonical source parameters, then
-prove that its diff is the intended union of accepted isolated changes.
-
-## Gate 9: Offline Acceptance
-
-Apply [`VALIDATION_AND_RELEASE.md`](VALIDATION_AND_RELEASE.md) in full. At a
-minimum:
-
-- build all changed binaries twice in clean output roots;
-- compare bytes and semantic reports;
-- re-import Mesh and Chain;
-- re-parse MDF and PFB;
-- decode TEX;
-- run deformation and focused geometry audits;
-- include action-specific poses for small joints and native-translation poses for
-  any proportion contract that retains target animation;
-- render scoped previews from the decoded final TEX and final MDF bindings;
-- validate camera/focus against the scoped geometry bounds and reject blank,
-  clipped, or out-of-scope views;
-- for clearance/contact claims, use an independently measured target or scene
-  reference plane; a plane derived from candidate bounds is display-only;
-- generate a forbidden-path/resource audit;
-- bind every report to actual artifact hashes;
-- produce an exact resource map and package manifest.
-
-Promote only an `offline-accepted` cumulative candidate to staging.
-
-## Gate 10: Package
-
-Build the deployable package from the accepted manifest, never from an
-untracked working directory.
-
-The common Fluffy layout is:
+填表时注意（规则见 §1、§2、§3.1、§6.4）：
+
+- 默认槽位正常，不代表替换服装和其他模式也覆盖了；
+- 章节、Boss 形态、Figure、变体和文件名只给出暂定归属，后来的故障按 §1 的方法重新归属；
+- `00`、`10`、`20`、`50` 这类后缀没有通用含义，按当前角色的读取方推导；
+- 不要把整个身体拷进辅助、GPU Cloth、表情、占位或抑制槽位；
+- 参考 Mod 有、原生没有的别名不要凭空造；
+- 逐个审计参考 Mod 的内容，明确排除无关的武器、道具、UI、声音、环境或作者私有资源；
+- 共享路径和角色专属路径分开记录；共享骨架和宽泛的别名先做波及范围审计。
+
+通过条件：包里每个路径都有已知的读取方，或写明了为什么不确定；每条预期路由都已覆盖或已排除。
+
+## 阶段 3：源模型、参考资源与工具
+
+### 源模型清点
+
+- 对象、材质槽、三角形、UV 层名和位置顺序、active / render 标记、每个材质预期使用的 UV 集、顶点色、法线（§3.8）；
+- 每个 glTF / VRM mesh primitive 的材质索引或明确的未绑定状态，源的 base / emissive 系数和贴图，实际的着色器节点连线（§4.2）；
+- 骨架、骨名、父骨、rest 矩阵、权重分配；
+- 每个保留对象上的形态键及其保存值，Blend、FBX 和其他保留了制作状态的同级源文件都要查（§3.6）；
+- 区分大小写的对象成员关系，以及各变体要保留 / 删除哪些对象，例如分清有意放的 `Shoe` 和名字相近的过时或无关对象；
+- VRM 版本、spring 组、节点路径、碰撞体和元数据；
+- 源里对象与骨、挂件之间的关系；
+- 贴图图集的通道说明和实际像素统计（§4.3）。
+
+所有锁定的源表示都要查，不只看优化过的制作用 Blend：同级的 VRM / FBX 可能还保留着优化图集或导出时丢掉的 alpha、UV、
+材质、形态或物理语义。每找回一条语义，记下以哪个表示为准。
+
+形态键按 §3.6 处理：不要假定值都是 0，也不要假定 Basis 就是交付外观。用显式的烘焙白名单，碰到意外的非零值、动画、
+驱动或含糊的静音状态就停下，免得把表情键或诊断键悄悄固化。
+
+### 参考资源清点
+
+对每个目标槽位，清点原生和参考 Mod 的 Mesh / MDF / Chain / PFB，分清：
+
+- 动画基准骨架；
+- 必需的兼容骨；
+- 物理分支；
+- 材质顺序和子网格布局；
+- 可见性语义；
+- Chain 头、settings 和碰撞体；
+- PFB 组件和资源依赖。
+
+### 工具恒等测试
+
+信任制作流程之前：
+
+1. 导入一个已知正常的目标或参考资源；
+2. 不做有意的语义修改，直接导出；
+3. 再导入导出结果；
+4. 比较拓扑、材质、UV 层到序列化 UV 流的映射、骨名 / 父骨 / 矩阵、权重、Chain 结构、版本，以及能否解析到文件末尾。
+
+锁定确切可用的工具版本，「最新版」不是可复现的版本。上次收敛的快照见 §9。
+
+## 阶段 4：Mesh 与骨架制作
+
+1. **按读取方分区。** 身体、静态脸、头 / 头发和辅助部分按读取方矩阵划分；源模型的对象布局只是输入的组织方式（§3.1）。
+2. **建立骨架合同**（§3.2–§3.4）：
+   - 核心人形骨显式映射；目标动画骨的名字、父骨、roll / 朝向和 rest 变换按选定的目标 / 参考方案保持；
+   - 只追加必需的物理骨和挂件骨；每根带权、Chain、碰撞体、JCNS 或控制骨的父链完整；
+   - 每一次源骨合并都显式、确定；
+   - 选目标和工具都支持的影响数上限，截断后归一化，拒绝无权重顶点（§3.3）；
+   - 选定并记录比例方案；挪动核心 rest 标志点之前，先跑有代表性的目标动画平移（§3.4）；
+   - 规范化对象级绑定（§3.4）；
+   - 每个正权重都对照 bind 枢轴审计；手指脚趾这类短链按关节测残差，并用具体动作验证（§3.3）；
+   - 兼容辅助骨不加权重，除非它的读取方确实需要变形；
+   - 跨段的服装按跨段包处理，鞋按四个独立合同处理，刚性外壳逐个证明枢轴（§3.4）。
+3. **几何重定向。** 用实测锚点变换，不靠目测微调；保持相关几何和骨的相对装配。局部刚性包、沿肢体渐变和平底鞋的做法与公式见 §3.4。
+4. **可见性与子网格。** 可见性组从目标读取方推导，不按源对象编号映射；`Group_0` 只是起点；碎片的保留和压缩条件见 §3.7。
+5. **导出并立即再导入每个 Mesh**，检查：
+   - magic / 版本和预期的读取方后缀；
+   - 对象 / 组 / 子网格 / 材质合同；
+   - 三角形数和按材质划分的三角形集合；
+   - 坐标、包围盒、法线、UV 都是有限值，量化误差在允许范围内；
+   - 逐 loop 的 UV 闭合：源材质的 UV 意图 → 制作时的位置层 → 序列化的运行时 UV 流；只看 active / render 标记不算通过（§3.8）；
+   - 骨名、需要时的顺序、父骨、矩阵和父链完整；
+   - 正权重组、影响数上限、归一化、没有无权重顶点；
+   - 调色板索引、`remapCount`、绝对枢轴距离和摆姿包围盒、Mesh / FBXSKEL 残差、比较计数、共享 / 本地分类和负对照（§3.5）；
+   - 每个 Chain / JCNS / 碰撞体 / 挂件引用的骨都存在；
+   - 每个跨段挂件的静态 / 物理矩阵成员、目标父骨，以及专门的摆姿 / 袖口连续性闸门（§3.4）；
+   - 涉及鞋时，测实际导出鞋底的倾角、前后接触高度差、平面拟合残差 / 覆盖、每侧独立的地面残差，不能只看变换参数或全局最低 Z（§3.4）；
+   - 针对性的静态间隙和变形姿势审计。
+6. **独立复核源。** 独立重开锁定的源，重算保存状态下的几何、变换、标志点和点对距离。保持拓扑的工作还要比较按材质分组的三角形多重集；
+   有意重拓扑或改 LOD 时，改用事先声明的表面、轮廓、标志点、材质区域和误差合同。不能只因为构建器说自己的输出和源一致就接受。
+7. **FBXSKEL。** 先导出最终 Mesh，再执行声明的 FBXSKEL 方案：在干净根目录生成两遍，或者证明可以逐字节拷贝当前原生模板。
+   路径和后缀以读取方证据为准，要求序列化语义一致，跑 Mesh / FBXSKEL 联合审计（§3.5）。之后参与的 Mesh 骨顺序、rest 或分类
+   有任何变化，之前的 FBXSKEL 证据作废。
+
+## 阶段 5：MDF 与 TEX
+
+1. 按实际序列化顺序读最终 Mesh 的材质名表；每个 MDF 数组与它完全一致，除非当前 build 的证据证明存在显式的「名字 → 索引」重映射；
+   每个子网格的 `materialIndex` 都指向预期材质（§4.1）。
+2. 清点 PFB / RSZ 游戏组件查询的材质名和属性名，没有可见三角形用到的也要清点。查询方式和下游读取方由当前 build 的反汇编
+   或有 schema 支撑的组件语义确定，参考 Mod 不够（§4.1）。
+3. 判断返回的材质索引是否跨越 MDF、Mesh 或渲染器数组的边界；跨越时要求索引同构，数量或名字集合相同都不够（§4.1）。
+4. 只被查询的兼容材质不能只往 MDF 追加；Mesh 材质表由子网格构造时，提供最小、非退化的隐藏承载子网格，证明导出再导入后它还在，
+   且可见几何、顶点布局、骨架 / remap 和逐骨包围盒不变（§4.1）。
+5. 查询集合按读取方逐个推导：每个事件、Figure、替换服装或模式读取方都单独推导，不要搬用已通过路由的那套；
+   这个读取方的所有 MDF 别名和配对的 Mesh 材质槽一起闭合（§4.1）。
+6. 证明运行时采样的 UV 流等于每个源材质预期的 UV 集；生成 Mesh 的自往返不算源意图证明（§3.8）。
+7. 统计材质绑定缺失或越界的源 primitive；导入器自动建的默认槽当回退处理，直到记录了制作意图或显式覆盖（§4.2）。
+8. 对每个最终三角形证明「源对象 / 材质 → 贴图页 → 运行时渲染类别」的闭合，报告预期、匹配、有歧义和失败的数量（§4.1）。
+9. 遇到看似发光或恒为白色的缺陷，追踪生效的 base / emissive 系数、贴图、节点连线、MDF 参数和最终 TEX；
+   不要从保存了值但没连线的 socket 推断自发光（§4.2）。
+10. 从信息更全的同级源恢复局部 UV 岛，只在满足 §4.3 的条件时进行。
+11. 打包通道的语义从源文档加像素审计推导，不看文件名，也不只看 Blender 预览（§4.3）。
+12. 目标包括游戏原生的受击血迹 / 污渍 / 湿身时，闭合记录系统四环：能出血的母材质、UV2 流、PFB 里 `RecordSys_rtt` 的名字绑定、Stamp（§4.7）。
+13. 有 Unity 源包时，核对金属度贴图、色调校正和继承的模板细节；编码后把 alpha 里有数据的 TEX 和 sRGB 格式的 TEX 解码回读（§4.9、§4.6）。
+14. 渲染合同不同时，把 alpha test / cutout 表面和连续透明分开；连续透明表面需要时给专用材质和不透明度贴图，不和普通材质共用这些语义；
+    透明绘制顺序显式决定，但和静态几何穿插分开诊断（§4.4）。
+15. 按正确的尺寸、mip 链、GPU 格式和 sRGB / 线性语义编码；每张生成的 TEX 都解码，所有通道和预期来源比较（§4.6）。
+16. 自定义贴图放在 MDF 引用的普通路径，不在 streaming 下放重复的完整副本（§4.5）。
+17. 重新解析每个 MDF，确认只有预期的语义字段变了。
+
+## 阶段 6：Chain 物理
+
+源 VRM 的动力学是语义输入，不是直接的二进制转换（§5.1）。
+
+1. 用实测锚点把 VRM / FBX 节点和碰撞体映射到最终目标骨架；记录单位和缩放系数，从最终目标变换推导碰撞体局部偏移
+   （不带过期的源骨架缩放），每个序列化后的碰撞体都还原到预期的世界中心核对（§5.5）。
+2. 选当前目标的 Chain 资源作为各路由的结构模板（§5.6）。
+3. 从最终父子图构建线性组，记录分支是怎么拆的。
+4. 每个分支分别确认固定挂点、真正的动态根、带权端点和终端 / dummy 语义；带权的第一段可以有意留在模拟路径外（§5.1、§5.2）。
+5. 源的带权变形区间对照最终有序、去重的正权重目标骨；拒绝未经批准、丢失可见曲线分辨率的多对一合并（§5.3）。
+6. 从最终 rest 方向重建角度限制坐标系；rest 方向或后继关系变了，就不要留着参考的坐标系四元数（§5.4）。
+7. 拓扑和坐标系都对了，才迁移 / 调整 spring、阻尼、重力、风、硬度、角度限制和碰撞（§5.4、§5.5）。
+8. 拒绝重复驱动的路径、意外重叠的组、缺失的终端骨、缺失的碰撞体骨和未证明的单节点组（§5.2、§5.3）。
+9. 源里没有物理语义的分支保持静态，除非项目有意引入并测试新的行为。
+10. 动态 rest 骨移动后，旧的 Chain 验收作废，审计每条受影响的路由；能否保留原字节见 §3.4。
+11. 导出、再导入、语义比对、坐标系审计、构建两遍（§5.6）。
+
+不要按列表索引跨骨架拷 Chain 设置，先对上语义骨路径、rest 几何、节点角色和拓扑。
+
+实机拒绝了某个次要分支，而源、制作、导出的 rest 位置和静态根的父骨都已正确：先隔离解算器，再考虑改 Mesh 或权重。
+按分支静态回退的条件、过滤方法，以及截图左右与源分支身份的区分，见 §5.7（DR03 Merchant、Wasakura/Luis 两个案例）。
+
+## 阶段 7：PFB、JCNS、GPU Cloth 与骨架控制
+
+- 从当前 build 的 PFB / RSZ 字节和锁定的 schema 开始（§6.1）。
+- 解析到文件末尾，清点资源、组件、启用标记、userdata、骨架模式、JCNS 和 GPU Cloth / GPUC 依赖（§6.2）。
+- 资源表字符串和 RSZ 组件字段是两层绑定；每个重定向的 Mesh / MDF / Chain 依赖，证明所有需要的出现位置都改了，
+  最终两层路径指向同一个打包资源（§6.1）。
+- 只改语义和偏移都从这份确切输入推导出来的字段；要求输入哈希、输出哈希、大小不变（除非有意改变）、确切的字节差异和语义差异（§6.1）。
+- 关掉一个组件不能证明相关组件或资源依赖都断开了（§6.2）。
+- 替换模型不实现 JCNS / JMAP 的行为时保留原生，并写明缺少面部动作，不要拷不兼容的资源（§6.3）。
+- 优先用角色专属的骨架别名；共享骨架路径要做当前 build 的读取方审计和专门的候选（§6.4）。
+- 极小的抑制件 / 占位件只用在读取方确实需要的地方，保持它的限定作用，不带无关的身体材质（§7）。
+
+## 阶段 8：候选设计
+
+做完整、可安装的目录树，不做零散的覆盖片段。每个诊断候选只改一个资源或一个自洽的语义包。
+
+加载行为不确定时，推荐的推进顺序：
+
+1. 未修改的参考对照；
+2. 只渲染头；
+3. 只渲染身体；
+4. 头加身体渲染；
+5. 头的 Chain；
+6. 身体的 Chain；
+7. 别名和其他路由；
+8. PFB / 控制资源；
+9. 隔离的视觉 / 材质 / 几何修正；
+10. 确定性的累积重建。
+
+每个候选记录：
+
+- 父候选 / 基线候选；
+- 声明的变量；
+- 完整的路径 / 大小 / 哈希清单；
+- 相对父候选的确切差异；
+- 断言不变的资源集合，而不只是预期改动的列表；
+- 需要的 build 和路由；
+- 离线检查；
+- 实机结果，或 `not-run`；
+- 回滚目标。
+
+最终的累积候选不要靠一层层叠加过期的中间二进制得到。用规范的源参数重建一次，再证明它的差异正好是各个已接受隔离改动的并集。
+
+## 阶段 9：离线验收
+
+完整执行 [验证与发布](VALIDATION_AND_RELEASE.md)。至少：
+
+- 所有改动的二进制在干净输出根目录构建两遍；
+- 比较字节和语义报告；
+- 再导入 Mesh 和 Chain；
+- 重新解析 MDF 和 PFB；
+- 解码 TEX；
+- 跑变形审计和针对性的几何审计；
+- 小关节用具体动作的姿势；保留目标动画的比例方案用原生平移姿势；
+- 用解码后的最终 TEX 和最终 MDF 绑定渲染限定范围的预览；
+- 相机 / 焦点对照限定范围的几何包围盒验证，空白、被裁切或拍错范围的画面判失败；
+- 间隙 / 接触的结论要用独立测量的目标或场景参考平面，从候选包围盒推出的平面只能用于显示；
+- 生成禁用路径 / 资源审计；
+- 每份报告绑定到实际产物的哈希；
+- 产出确切的资源映射和包清单。
+
+只有 `offline-accepted` 的累积候选才能晋级到暂存。
+
+## 阶段 10：打包
+
+从验收过的清单构建可部署包，不要从未受管理的工作目录打。
+
+常见的 Fluffy 布局：
 
 ```text
 modinfo.ini
@@ -577,123 +310,89 @@ manifest.sha256
 natives/
 ```
 
-Do not add an unnecessary outer candidate directory inside the ZIP. Use fixed
-entry order, path normalization, compression settings, and timestamps when
-byte-identical archives are required. Re-open and extract the archive to a new
-directory, then compare every path, size, and SHA-256 with staging.
+ZIP 里不要多套一层候选目录。需要逐字节相同的归档时，固定条目顺序、路径规范化、压缩参数和时间戳。打完重新打开归档、
+解压到新目录，逐个比较路径、大小和哈希与暂存区是否一致。
 
-The package inherits the candidate's evidence level. Packaging is not runtime
-validation.
+包继承候选的证据等级，打包不是实机验证。
 
-Set process guards from the operation boundary. A workspace-only build from
-locked inputs may proceed while RE4 or Mod Manager is active when it only
-records that state and performs no process control, deployed-tree authority
-read, installation, candidate switch, or game-directory write. Deployment and
-runtime operations still follow Gate 11 and the transactional process rules.
+进程检查按操作边界设定。用锁定输入、只在工作区内构建时，RE4 或 Mod Manager 开着也可以继续，前提是只记录这一状态，
+不控制进程、不读取已部署目录作为依据、不安装、不切换候选、不写游戏目录。部署和实机操作仍按阶段 11 和事务化的进程规则执行。
 
-## Gate 11: User Runtime Validation
+## 阶段 11：用户实机验证
 
-If the user retained runtime testing, deliver:
+用户保留实机测试时，交付：
 
-- candidate/package name and SHA-256;
-- supported game build and routes;
-- install, conflict, remove, and cold-start instructions;
-- instructions to confirm the enabled entry actually deployed files and that
-  no mutually exclusive variant owns the same runtime paths;
-- a scenario matrix covering default and alternate consumers;
-- independent rows for late cutscene/boss/event phase transitions, with the
-  active route verified from runtime hits rather than scene naming;
-- focused checks for static geometry, deformation, transparency, physics,
-  cutscenes, wetness/dirt, and lighting;
-- separate foot-to-shoe and shoe-to-world contact checks when footwear is in
-  scope; the latter must use the actual target floor and relevant IK/animations;
-- known limitations and rollback candidate.
+- 候选 / 包名和哈希；
+- 支持的游戏 build 和路由；
+- 安装、冲突、卸载和冷启动说明；
+- 如何确认启用的条目真的部署了文件，并且没有互斥的变体占着同样的运行时路径；
+- 覆盖默认读取方和其他读取方的场景矩阵；
+- 后期过场 / Boss / 事件阶段切换各占一行，生效路由按运行时命中确认，不按场景名推断；
+- 静态几何、变形、透明、物理、过场、湿身 / 污渍和光照的针对性检查；
+- 涉及鞋时，「脚和鞋」与「鞋和地面」分开检查；后者要用实际的目标地面和相关的 IK / 动画；
+- 已知限制和回滚候选。
 
-When runtime work is explicitly authorized for the agent, follow the
-transactional deployment rules in
-[`VALIDATION_AND_RELEASE.md`](VALIDATION_AND_RELEASE.md). RE4 must be closed for
-every switch. An external script must not switch while Fluffy is running;
-Fluffy-managed enable/disable is allowed only with Fluffy as the sole writer,
-followed by closing Fluffy and performing the independent tree audit.
+用户明确授权 agent 做实机工作时，按 [验证与发布](VALIDATION_AND_RELEASE.md) 里的事务化部署规则执行：每次切换 RE4 都必须关闭；
+Fluffy 开着时外部脚本不能切换；用 Fluffy 自己启用 / 停用，只能在 Fluffy 是唯一写入方时进行，之后关掉 Fluffy，再独立审计目录树。
 
-## Gate 12: Feedback Loop
+## 阶段 12：反馈回路
 
-For each user report, including a short explicit acceptance:
+每一条用户报告，包括简短的明确验收，都按这个顺序处理：
 
-1. Bind the observation to candidate/build/route/cold-start evidence.
-2. Split mixed symptoms into their technical layers.
-   A native-character screenshot is deployment evidence only after the actual
-   installed file set is known; an enabled zero-file entry does not reject the
-   packaged PFB/Mesh. Likewise, a tiny placeholder requires consumer/PFB
-   binding evidence before it is labeled a scale defect.
-3. Compare source, authoring, exported binary, and runtime observation.
-4. Form the smallest testable hypothesis.
-5. Build a matched-baseline isolated candidate.
-6. Preserve rejected sufficiency claims.
-7. Rebuild the cumulative candidate only after isolated acceptance.
-8. Update the project SOP and handoff block.
+1. 把观察绑定到候选、build、路由和冷启动证据；
+2. 把混在一起的症状拆到各自的技术层。原生角色的截图，只有在确知实际安装的文件集合后才算部署证据；一个已启用但零文件的条目
+   不能否定打包的 PFB / Mesh。同理，极小的占位体要先有读取方 / PFB 绑定的证据，才能定为缩放缺陷；
+3. 比较源、制作、导出的二进制和实机观察；
+4. 提出最小的可测试假设；
+5. 构建一个基线匹配的隔离候选；
+6. 保留被否定的充分性结论；
+7. 隔离候选被接受后，才重建累积候选；
+8. 更新项目 SOP 和交接块。
 
-Keep visible orientation and source identity separate. A report such as
-“right side crossed left” proves an abnormal silhouette in that view; it does
-not by itself prove which named source branch migrated. Use explicit membership
-and matched candidates to establish that claim.
+画面上的方位和源身份分开。「右侧跨到了左侧」这样的报告证明的是那个视角下轮廓异常，本身不能证明哪个源分支发生了迁移；
+用显式的成员集合和匹配候选去证明（§5.7）。
 
-If the user accepts a uniquely identified delivered package without restating
-its hash, record the task-context binding and that qualification. Promote only
-the stated acceptance scope; keep unreported route, action, cold-start,
-lighting, process, conflict, and attachment fields as `not-observed` rather
-than inferring a complete matrix.
+用户接受了一个能唯一识别的交付包、但没有复述它的哈希时，记录任务上下文里的绑定关系和这个限定。只按用户说明的验收范围晋级；
+没有报告的路由、动作、冷启动、光照、进程、冲突和挂件字段记为 `not-observed`，不要推断成完整的矩阵。
 
-When one blocker disappears but the same candidate exposes a new blocking
-layer, preserve both facts. For example, an actor-instantiation crash can become
-a material fallback after a lookup fix. Record the crash-path pass as a narrow
-positive observation, reject the candidate for the new visual blocker, and
-trace the output of the repaired lookup into its next consumer before changing
-unrelated resources. A symptom transition is often stronger causal evidence
-than another all-or-nothing rebuild.
+一个阻塞问题消失、同一个候选又暴露出新的阻塞层时，两件事都记下来。例如修好查找之后，实例化时的崩溃变成了材质回退：
+崩溃路径通过记为一条范围很窄的正面观察；候选因为新的视觉问题被拒；然后沿着修好的查找的输出追到它的下一个读取方，
+再考虑改无关的资源。症状的转变往往比又一次「全有或全无」的重建更能说明因果。
 
-A newer SHA-bound runtime rejection is fail-closed even if the prose still says
-the candidate is awaiting testing. Synchronize the project state immediately,
-preserve narrower offline passes and positive observations, and leave the next
-candidate as a hypothesis until it is separately built and accepted.
+一条更新的、绑定到具体候选的实机拒绝立即生效，即使文档里还写着「等待测试」。马上同步项目状态，保留范围更窄的离线通过和正面观察，
+下一个候选在单独构建并被接受之前都只是假设。
 
-When a later transition fails after an earlier route passed, reopen consumer
-attribution before editing the earlier route. Bind the fault timestamp, inspect
-the immediate PFB/Mesh/MDF accessed and loose-hit window, and derive the new
-consumer's material/property and alias closure from current-build evidence.
-The `case-derived` Krauser r10/r11 evidence is the
-[`route-attribution rejection`](../../SOURCE_REFERENCES.md#local-only)
-followed by the
-[`scoped acceptance`](../../SOURCE_REFERENCES.md#local-only).
+早先的路由通过、后来的切换失败时，先重新做读取方归属，再动早先的路由。方法见 §1：绑定故障时间戳，查看紧邻的
+PFB / Mesh / MDF 访问和散装命中，从当前 build 的证据推导新读取方的材质 / 属性和别名闭合。Krauser r10 的路由归属拒绝和 r11 的限定范围验收
+就是这样做的（`case-derived`，见 [Krauser 案例](cases/KRAUSER_KARIN_SSF.md)）。
 
-## Long-Running Handoff Block
+## 长线交接块
 
-At every pause, update this block in the project SOP:
+每次暂停都在项目 SOP 里更新这个块：
 
 ```text
-Objective:
-User authorization boundary:
-Current evidence level:
-Current game build/platform:
-Immutable inputs and input-lock digest:
-Pinned tools/schemas:
-Current consumer matrix digest:
-Current canonical candidate:
-Candidate file count and manifest digest:
-Exact changes from prior accepted baseline:
-Completed offline gates:
-Completed runtime scenarios:
-Latest exact-candidate runtime feedback:
-Runtime positive-observation scope:
-Rejected hypotheses:
-Known limitations:
-Current install state or not-installed boundary:
-Next single variable:
-Exact resume commands:
-Evidence directory:
-Rollback procedure:
-Supersedes:
+目标：
+用户授权边界：
+当前证据等级：
+当前游戏 build / 平台：
+锁定的输入和输入锁摘要：
+锁定的工具 / schema：
+当前读取方矩阵摘要：
+当前规范候选：
+候选文件数和清单摘要：
+相对上一个已接受基线的确切改动：
+已完成的离线闸门：
+已完成的实机场景：
+最新一次针对确切候选的实机反馈：
+实机正面观察的范围：
+被否定的假设：
+已知限制：
+当前安装状态，或「未安装」边界：
+下一个单一变量：
+确切的恢复命令：
+证据目录：
+回滚步骤：
+取代关系：
 ```
 
-The next agent should be able to resume from this block without trusting memory
-or re-running completed destructive/runtime steps.
+下一个 agent 应该能只凭这个块接着做，不依赖记忆，也不重跑已经完成的破坏性或实机步骤。

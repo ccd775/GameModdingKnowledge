@@ -1,7 +1,7 @@
 {
   "$schema": "hd2-modding-baseline-manifest/v2",
-  "project": "REPLACE_ME",
-  "created_at": "REPLACE_WITH_ISO_8601",
+  "project": "",
+  "created_at": "",
   "authorization": {
     "modify_user_source_copy": false,
     "deploy_to_game_data": false,
@@ -9,55 +9,17 @@
     "launch_game": false
   },
   "environment": {
-    "game": {
-      "version": "",
-      "executable_path": "",
-      "sha256": ""
-    },
-    "blender": {
-      "version": "",
-      "build_hash": "",
-      "path": "",
-      "sha256": ""
-    },
-    "aq_modified": {
-      "version": "",
-      "commit": "",
-      "path": ""
-    },
-    "hd2sdk_ce": {
-      "version": "",
-      "commit": "",
-      "path": ""
-    },
-    "filediver": {
-      "version": "",
-      "path": "",
-      "sha256": ""
-    },
-    "texconv": {
-      "version": "",
-      "path": "",
-      "sha256": ""
-    }
+    "game_version": "",
+    "blender": "",
+    "aq_modified": "",
+    "hd2sdk_ce": "",
+    "filediver": "",
+    "texconv": ""
   },
   "immutable_inputs": [
     {
-      "role": "source_model",
+      "role": "source_model|reference_mod|donor_triplet_patch",
       "path": "",
-      "bytes": 0,
-      "sha256": ""
-    },
-    {
-      "role": "reference_mod",
-      "path": "",
-      "bytes": 0,
-      "sha256": ""
-    },
-    {
-      "role": "donor_triplet_patch",
-      "path": "",
-      "bytes": 0,
       "sha256": ""
     }
   ],
@@ -65,9 +27,9 @@
     {
       "equipment_role": "",
       "body_type": "shared|slim|stocky",
-      "target_file_id": "0x0000000000000000",
-      "complete_carrier_file_id": "0x0000000000000000",
-      "archive_id": "0000000000000000",
+      "target_file_id": "",
+      "complete_carrier_file_id": "",
+      "archive_id": "",
       "compile_policy": "target_native_profile|compile_once_clone_complete_unit",
       "visibility_role": "visible|suppression",
       "evidence": ""
@@ -76,7 +38,7 @@
   "carrier_contracts": [
     {
       "logical_role": "",
-      "carrier_file_id": "0x0000000000000000",
+      "carrier_file_id": "",
       "carrier_triplet_sha256": [],
       "expected_compile_count": 1,
       "clone_target_file_ids": [],
@@ -98,14 +60,14 @@
     "targeted_pose_excluded_bones": []
   },
   "private_namespace": {
-    "string": "mods/author/character/slot/version",
+    "string": "",
     "reuse_policy": "new_namespace|exact_lineage_replacement",
     "materials": [],
     "texture_maps": [],
     "allowed_external_parents": []
   },
   "texture_budget": {
-    "accounting": "sum of base-level width * height for each distinct packaged private TextureMap FileID",
+    "accounting": "包内每个不同私有 TextureMap FileID 的基础层 width * height 之和",
     "total_pixel_limit": 16777216,
     "semantic_subtotals_required": true
   },

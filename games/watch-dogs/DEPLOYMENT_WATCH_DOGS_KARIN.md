@@ -1,128 +1,76 @@
-# Watch Dogs Karin 默认服装替换 Mod 1.3.0 部署说明
+# 部署与回滚（ModManager）
 
-## 适用范围
-
-本 Mod 仅完整替换 Aiden 的默认“私法制裁者”服装，包括角色模型与贴图。其他可购买服装、换装皮肤、囚服及剧情特殊服装不在支持范围内。
+本文以 Karin 1.3.0（`Karin Default Outfit Replacer`，`karin_replacer_v1_3_0.zip`）为例。1.3.0 只替换 Aiden 的默认服装
+「私法制裁者」，包括模型和贴图；其他可购买服装、换装皮肤、囚服和剧情特殊服装不在范围内。之后的版本、Karin_Original 和
+City Noir 用同样的方式安装。
 
 ## 前置条件
 
 - PC 版《Watch Dogs》。
-- 游戏 `bin` 目录内已安装 NexusTools ModManager。
-- ModManager / NexusTools 版本满足 `minTntVersion: 1.1.1`。
-- 安装或调整 Mod 前先退出游戏。
+- NexusTools ModManager 装在游戏的 `bin` 目录：`<游戏安装目录>\bin\ModManager.exe`。版本要满足 `minTntVersion: 1.1.1`。
+- 安装或调整 mod 前先退出游戏。
+- 发布 ZIP 整个交给 ModManager 安装，不要解压，也不要手工复制或替换 DAT/FAT。mod 走自己的 FAT/DAT，不覆盖原版档案。
 
-ModManager 位于游戏安装目录的 `bin` 子目录，路径因用户安装位置而异：
+## 包的结构
 
-```text
-<watch-dogs-install>\bin\ModManager.exe
-```
+ZIP 外层只有三个文件：`karin_replacer.dat`、`karin_replacer.fat`、`modconfig.json`。`modconfig.json` 里：
 
-正式发布包：
+- `friendlyId`：同一个 mod 的各版本用同一个值，ModManager 装新版时会替换旧版。
+- `packs`：FAT 文件名（不带扩展名）。
+- `minTntVersion`：`1.1.1`。
 
-```text
-dist/karin_replacer_v1_3_0.zip
-大小：5752682 bytes
-SHA256：5B2BE5A472F5AFCA0B0F42BF3BA80B89FE24481701E72C846DA00B86041701FB
-```
+NexusTools 1.1.13 的 `packs` 条件只有 `compatibleGameModes` 和 `compatibleVersions`，做不了「装了某个 mod 才启用」的补丁包。
 
-不要解压发布 ZIP，也不要手工复制或替换 DAT/FAT 文件。
+换了 `friendlyId` 和 pack 名的 mod 可以和旧版同时装在 ModManager 里，但同一时间只能启用一个。例如 Karin_Original
+（`friendlyId` 为 `karin_original_replacer`，pack 为 `karin_original`）和 `karin_replacer` 替换的是同一批文件。
 
 ## 安装
 
-1. 退出《Watch Dogs》。
-2. 打开游戏安装目录下的 `bin/ModManager.exe`。
-3. 在 ModManager 中选择安装 Mod，并选取 `dist/karin_replacer_v1_3_0.zip`。
-4. 确认列表中出现 `Karin Default Outfit Replacer`，版本为 `1.3.0`。
-5. 确认 Karin Mod 已启用。
-6. 如果同时安装了 Living City，将 Karin Mod 移到 `Living_City` 上方。不要改变其他 Mod 的启用状态或顺序。
-7. 应用 ModManager 改动后，从 ModManager 的启动入口或 Ubisoft Connect 启动游戏。
-8. 进入服装界面并装备默认“私法制裁者”服装。
+1. 退出游戏，打开游戏目录里的 `bin\ModManager.exe`，不要用其他同名的 mod 管理器。
+2. 选择安装 mod（`Install Mod`），选发布 ZIP。
+3. 确认列表里出现 `Karin Default Outfit Replacer`，版本 `1.3.0`，并且已启用。
+4. 装了 Living City 时，把 Karin 移到 `Living_City` 上方；不要改变其他 mod 的启用状态或顺序。
+   顺序反了会只换贴图、几何还是 Aiden，原因见 [1.3.0 生产管线](PIPELINE_DETAILS.md) §5。
+5. 应用改动，从 ModManager 的启动入口或 Ubisoft Connect 启动游戏。
+6. 进服装界面，装备默认服装「私法制裁者」。
 
-## 验收要点
+## 装好后检查
 
-装备默认“私法制裁者”后检查：
+- Aiden 的整个几何模型换成了 Karin，而不只是贴图变了。
+- 角色正反朝向和移动方向一致。
+- 双马尾首端和绿色发带孔位基本对齐。
+- 头发和尾巴的颜色、光照正常，不发灰。
+- 鞋底高度正常，鞋子前部完整，没有明显陷进地面。
+- 围脖在站立、跑动和轻微抬头时没有夸张拉伸。
 
-- Aiden 的完整几何模型已被 Karin 替换，而不只是贴图改变。
-- 角色正反朝向与移动方向一致。
-- 双马尾首端与绿色发带孔位基本对齐。
-- 头发和尾巴颜色、光照表现正常，不再异常发灰。
-- 鞋底高度正常，鞋子前部完整且没有明显陷入地面。
-- 围脖在常规站立、跑动和轻微抬头时没有夸张拉伸。
+已知限制：少数持枪或插兜动作里仍有轻微手指变形，1.3.0 验收时作为已知限制接受。
 
-已知限制：少数持枪或插兜动画中仍可能出现轻微手指变形。该限制已经用户验收并接受。
+## 升级、卸载与回滚
 
-## 从旧版升级
+- **升级**：退出游戏，在 ModManager 里安装新版 ZIP。各版本的 `friendlyId` 相同，由 ModManager 替换旧版；不要让两个
+  Karin 版本同时存在或同时启用。装完确认 Karin 已启用、仍在 `Living_City` 上方，再装备默认服装检查。
+- **卸载**：退出游戏，在 ModManager 里禁用或移除 `Karin Default Outfit Replacer`，应用后启动游戏，确认默认服装恢复原样。
+  不要连带移除 Living City 或改动其他无关 mod。
+- **回滚**：1.3.0 的回滚点是冻结的 1.2.0（`dist/karin_replacer_v1_2_0.zip`）。退出游戏，在 ModManager 里移除或替换当前的
+  1.3.0，安装 1.2.0；确认只启用一个 Karin 版本、仍在 `Living_City` 上方，再装备默认服装检查。
 
-1. 退出游戏并打开 ModManager。
-2. 安装 `karin_replacer_v1_3_0.zip`。
-3. 本 Mod 各版本使用同一个 `friendlyId`，应由 ModManager 替换旧版；不要让两个 Karin 版本同时存在或同时启用。
-4. 再次确认 Karin 已启用，并位于 `Living_City` 上方。
-5. 启动游戏并装备默认“私法制裁者”进行验收。
+## 排障
 
-## 卸载
+| 症状 | 原因 | 处理 |
+| --- | --- | --- |
+| 只换了贴图，几何还是 Aiden | 装的是旧包，或 Karin 没有排在 `Living_City` 上方 | 确认装的是正式 ZIP；Karin 已启用且在 `Living_City` 上方；在 ModManager 里重装正式 ZIP 后重启游戏；确认装备的是默认服装 |
+| 角色还是 Aiden | 当前服装不是默认服装，或 Karin 被其他角色替换 mod 覆盖 | 换回默认服装；检查 Karin 是否启用、是否被覆盖 |
+| 头发或尾巴像旧版一样发灰 | 旧版资源还在生效 | 用 ModManager 重装当前正式 ZIP；确认没有同时启用旧版 Karin；保持 Karin 在 `Living_City` 上方后重启游戏 |
+| 剧情服装没有替换 | 1.3.0 只替换默认服装 | 预期行为。1.6.0 起剧情强制模型（开场、受伤带血、囚服、车祸）也换成 Karin；开场过场和车祸闪回是预渲染视频，换不了 |
+| 装了 The Fall of Windy City II 后脸发黑 | WC2 改写了 Aiden 的头部材质 | 用带私有头部材质的版本，见 [Windy City II 兼容](WINDY_CITY_2_COMPAT.md) |
+| 安装后游戏起不来 | — | 退出游戏和 ModManager，暂时禁用 Karin 再试。能启动就重装正式 ZIP 并保持推荐顺序；还不行就回滚到 1.2.0。不要为排查这个 mod 批量禁用、删除或重排其他 mod |
 
-1. 退出游戏。
-2. 在 ModManager 中禁用或移除 `Karin Default Outfit Replacer`。
-3. 不要同时移除 Living City 或更改其他无关 Mod。
-4. 应用变更后启动游戏，确认默认服装已恢复。
+## 核对发布包
 
-## 回滚到 1.2.0
-
-若需要回滚：
-
-1. 退出游戏。
-2. 在 ModManager 中移除或替换当前 Karin 1.3.0。
-3. 安装 `dist/karin_replacer_v1_2_0.zip`。
-4. 确认只启用一个 Karin 版本，并仍位于 `Living_City` 上方。
-5. 启动游戏，装备默认“私法制裁者”并检查角色。
-
-## 常见故障
-
-### 只有贴图被替换，仍是 Aiden 的几何模型
-
-- 确认安装的是 1.3.0 正式 ZIP，而不是旧包。
-- 确认 Karin Mod 已启用并位于 `Living_City` 上方。
-- 在 ModManager 中重新安装正式 ZIP，然后重新启动游戏。
-- 确认当前装备确实是默认“私法制裁者”。
-
-### 角色仍显示 Aiden
-
-- 检查当前服装是否为默认“私法制裁者”。其他服装和剧情特殊服装不属于本 Mod 的替换范围。
-- 检查 Karin Mod 是否启用，以及是否被其他角色替换 Mod 覆盖。
-
-### 头发或尾巴像旧版一样发灰
-
-- 通常表示旧版资源仍在生效。用 ModManager 重新安装 1.3.0 正式 ZIP。
-- 确保没有同时启用旧版 Karin Mod。
-- 保持 Karin 位于 `Living_City` 上方后重新启动游戏。
-
-### 剧情服装没有替换
-
-这是预期行为。本 Mod 仅支持默认“私法制裁者”，不支持囚服或其他剧情特殊服装。
-
-### 安装后游戏无法启动
-
-1. 退出游戏和 ModManager。
-2. 重新打开 ModManager，暂时禁用 Karin Mod 后测试游戏。
-3. 如果游戏恢复启动，重新安装 1.3.0 正式 ZIP，并保持推荐顺序。
-4. 若仍有问题，回滚到 `dist/karin_replacer_v1_2_0.zip`。
-5. 不要为排查本 Mod 而批量禁用、删除或重排其他无关 Mod。
-
-## 完整性校验
-
-在发布包所在目录打开 PowerShell：
+安装前可以在发布包所在目录核对大小和哈希，与发布时记录的值一致再装；不一致就重新取得正式发布包。
 
 ```powershell
 $package = Get-Item -LiteralPath '.\dist\karin_replacer_v1_3_0.zip'
 $package.Length
 (Get-FileHash -LiteralPath $package.FullName -Algorithm SHA256).Hash
 ```
-
-预期输出：
-
-```text
-5752682
-5B2BE5A472F5AFCA0B0F42BF3BA80B89FE24481701E72C846DA00B86041701FB
-```
-
-如果大小或 SHA256 不一致，不要安装该文件；应重新取得正式发布包。

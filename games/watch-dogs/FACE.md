@@ -126,8 +126,8 @@ python -B $Kit/dpdx_format.py out/char01_facial_definition.dpdx --xbg out/char01
    - 所以在这几个顶点里，取网格邻点与 XBG 顶点的邻点重合的那个。
    - 只按位置取的话，结果取决于最近邻搜索怎样处理并列：KD 树和暴力搜索给出的 XBG 不同。
 3. 眼骨取"在头部这一侧、承担 Look 键顶点权重最多的关节"。
-   - VRM 的 humanoid 眼骨可能是错的：`karin_picodra.vrm` 把它们指到 `Hair_tail_L` 和 `Ahoge`；
-   - 脸也可能蒙皮在 humanoid 头骨的副本（`Head_3`）上；
+   - VRM 人形骨骼里的眼骨可能是错的：`karin_picodra.vrm` 把它们指到 `Hair_tail_L` 和 `Ahoge`；
+   - 脸也可能蒙皮在人形头骨的副本（`Head_3`）上；
    - 也可以在配置里用 `eye_nodes` 指定。
 4. 输出：
    - 骨架：只挪眼骨和下巴（子孙随之刚性移动，逆绑定同步改）；

@@ -1,108 +1,119 @@
 # 从角色源模型制作第一人称手臂
 
-本文是 L4D2 角色替换 Mod 第一人称手臂的权威流程。目标不是“让一个现成手臂模型改名后能加载”，而是同时满足三件事：可见几何确实来自用户源模型、骨架/动画符合目标 viewmodel 接口、最终 VPK 能在游戏中被实际挂载。
+目标不是让一个现成的手臂模型改个名能加载，而是同时做到三件事：
 
-本文把可迁移规则与 Karin 项目实测值分开。标有“项目实测”的骨数、三角数、阈值、缩放、哈希和文件数不得复制到其他角色。
+- 看得见的几何确实来自用户源模型；
+- 骨架和动画符合目标 viewmodel 的接口；
+- 最终 VPK 在游戏里真的被挂载。
 
-## 1. 先拆开六种来源职责
+文中标「Karin」的骨数、三角数、阈值、缩放和偏移，都是 Karin_PT 替换 Rochelle（项目 `Karin_PT_L4D2`，
+源模型 `Karin_PT_Unified_Atlas.blend`）的个案值（`case-derived`），不要套到别的角色。
+案例全貌见 [Karin 案例](11-karin-case-study.md)。
 
-第一人称手臂不是世界模型的简单裁剪版，也不是参考 Mod 的二进制改名版。每个候选都应显式记录以下来源：
+## 1. 六种来源分开记
 
-| 字段 | 应负责的内容 | 不应被推断出的内容 |
+第一人称手臂不是世界模型的简单裁剪版，也不是参考 Mod 的二进制改名版。每个候选都显式记下六种来源：
+
+| 字段 | 负责什么 | 不能由它推断什么 |
 | --- | --- | --- |
-| `visible_geometry_source` | 皮肤、手指、袖子、腕饰、拓扑、UV、法线 | viewmodel 骨架接口 |
-| `geometry_selection_source` | 哪些源三角面进入手臂及其 polygon manifest | 编译后的动画兼容性 |
-| `viewmodel_abi_source` | 节点表、父级、rest、definebone、bonemerge、idle/proportion | 最终可见网格血缘 |
-| `slot_interface_source` | 目标文件路径、目标 survivor 接口、companion 组合 | 角色比例和作者材质 |
-| `weight_guidance_source` | 前臂扭转、手腕和手指在 view rest 中的权重分布 | 源模型位置、UV、材质 |
-| `material_source` | 允许的材质 token、VMT/VTF namespace | 可用哪个参考网格 |
+| `visible_geometry_source` | 皮肤、手指、袖子、腕饰的拓扑、UV、法线 | viewmodel 骨架接口 |
+| `geometry_selection_source` | 哪些源三角面进入手臂，及其 polygon manifest | 编译后的动画兼容性 |
+| `viewmodel_abi_source` | 节点表、父级、rest、definebone、bonemerge、idle / 比例动画 | 最终可见网格的来源 |
+| `slot_interface_source` | 目标文件路径、目标幸存者接口、配套文件组合 | 角色比例和作者材质 |
+| `weight_guidance_source` | 前臂扭转、手腕、手指在 view rest 中的权重分布 | 源模型的位置、UV、材质 |
+| `material_source` | 允许的材质名、VMT / VTF 命名空间 | 可以用哪个参考网格 |
 
-推荐职责分工：
+推荐分工：
 
-- 用户提供的 Blend/VRM 是可见几何与材质意图的唯一源头。
-- 已验收世界模型构建提供已经烘焙的 Basis、单位、world bind、法线、UV、权重和三角顺序。
-- 同角色成熟手臂参考可以提供 viewmodel ABI、比例动画和 rest-space 权重样本指导，但不自动拥有可见网格。
-- 当前游戏的原生目标手臂提供目标路径和分支兼容性控制组。
+- 用户提供的 Blend / VRM 是可见几何和材质意图的唯一来源。
+- 已验收的世界模型构建提供已烘焙的 Basis、单位、world bind、法线、UV、权重和三角顺序。
+- 同角色成熟手臂参考可以提供 viewmodel 接口、比例动画和 rest 空间的权重样本，但不因此拥有可见网格。
+- 当前游戏的原生目标手臂提供目标路径，并作分支兼容性的对照组。
 
-只有用户明确授权复用参考可见资产时，参考网格才可以成为 `visible_geometry_source`。骨数相同、能被 StudioMDL 编译或能在 HLMV 加载，都不能替代血缘证明。
+只有用户明确允许复用参考的可见资产时，参考网格才能当 `visible_geometry_source`。骨数相同、
+StudioMDL 能编、HLMV 能开，都证明不了几何来自哪里。
 
 ## 2. 阶段 A：锁定输入与目标接口
 
-开始建模前保存：
+开工前记下：
 
-- 用户源 Blend/VRM/贴图的路径、大小和 SHA-256；
-- 已验收 world Blend、world SMD 和导出报告的哈希；
-- 目标原生 arms 的 MDL/VVD/VTX 及解编译接口；
-- 参考 arms 的 MDL/VVD/VTX、QC、SMD 和材质闭包；
-- L4D2 build、StudioMDL、HLMV、VPK 工具路径和哈希；
+- 用户源 Blend / VRM / 贴图的路径、大小和哈希；
+- 已验收的世界模型 Blend、world SMD 和导出报告的哈希；
+- 目标原生 arms 的 MDL / VVD / VTX，及反编译出的接口；
+- 参考 arms 的 MDL / VVD / VTX、QC、SMD 和材质闭包；
+- L4D2 build，StudioMDL、HLMV、VPK 工具的路径和哈希；
 - 正式目标路径，例如 Rochelle 的 `models/weapons/arms/v_arms_producer_new.*`。
 
-原始输入保持只读。每次选面、坐标转换、权重转移、QC 生成和编译都写到新目录，并输出 JSON 报告。不要从“最新文件”或修改时间猜当前输入。
+原始输入只读。选面、坐标转换、权重转移、QC 生成、编译，每一步都写到新目录并输出 JSON 报告。
+当前输入从锁定记录读，不要按「最新文件」或修改时间猜。
 
-退出门槛：来源职责已分开；源和参考均有哈希；目标三件 companion 路径已经从当前游戏资源验证。
+完成标准：六种来源已分开；源和参考都有哈希；目标的三件配套文件路径已在当前游戏资源里核实。
 
-## 3. 阶段 B：在不可变源模型上选择可见三角面
+## 3. 阶段 B：在源模型上选三角面
 
-### 3.1 优先使用语义，不按包围盒粗裁
+### 3.1 按语义选，不按包围盒裁
 
-稳健的选面信号包括：
+可靠的选面依据：
 
-- 手臂隐藏/显示 shape key 的非零顶点并集；
-- 原始角色骨组的 Shoulder、UpperArm、LowerArm、Hand 和五指权重；
-- 按共享完整 mesh edge 计算的 face connected component；
-- 源材质槽和明确的服装/腕饰对象；
-- 侧向、最小高度和平均臂权重，只作为组件级复核条件。
+- 手臂隐藏 / 显示 shape key 的非零顶点并集；
+- 原角色骨组里 Shoulder、UpperArm、LowerArm、Hand 和五指的权重；
+- 按共享完整边计算的面连通块；
+- 源材质槽，以及明确的服装 / 腕饰对象；
+- 侧向、最小高度和平均臂权重，只用于连通块级别的复核。
 
-不要只按 X/Y/Z 长方体裁剪。宽袖、腕环、飘带和衣服主体常在空间上重叠；坐标裁剪很容易漏掉袖套，或把胸腹、裙摆和装饰线带入第一人称。
+不要只按 X / Y / Z 长方体裁。宽袖、腕环、飘带和衣服主体常在空间上重叠，坐标裁剪容易漏掉袖套，
+或者把胸腹、裙摆和装饰线带进第一人称。
 
-连通关系必须以“共享完整边”定义。只共享一个顶点的部件在 Blender 数据中可能互相接触，但不应因此被合成一个面区域。
+连通关系按「共享完整边」定义。只共享一个顶点的部件在 Blender 里可能贴在一起，但不应合成一块。
 
-### 3.2 选面结果必须成为 polygon-index manifest
+### 3.2 选面结果写成 polygon 索引 manifest
 
 manifest 至少记录：
 
 ```text
-source Blend path + SHA-256
-object name
-vertex/edge/polygon counts
-topology hash or ordered polygon-vertex contract
-selection rule and parameters
-sorted unique polygon indices
-triangle count and material token
-component-level bounds/weight statistics
+源 Blend 路径 + 哈希
+对象名
+顶点 / 边 / polygon 数
+拓扑哈希，或有序的 polygon-顶点合同
+选面规则和参数
+排序去重后的 polygon 索引
+三角数和材质名
+各连通块的 bounds 和权重统计
 ```
 
-权重阈值只能在锁定的原始骨组上计算。世界模型重绑定后，即使拓扑没变，权重分布也可能改变；在派生 Blend 上重新跑相同阈值会得到不同区域。正确流程是先在不可变源上生成 polygon indices，再证明派生对象的顶点、边、polygon 顺序和 topology hash 完全一致，最后复用 indices。
+权重阈值只在锁定的原始骨组上算。世界模型重新绑定后，即使拓扑没变，权重分布也可能变；在派生 Blend
+上跑同样的阈值会选出不同的区域。正确顺序：先在原始源上生成 polygon 索引，再证明派生对象的顶点、边、
+polygon 顺序和拓扑哈希完全一致，最后复用这些索引。
 
-拓扑合同不一致时立即停止并重建 manifest。不得退回坐标近邻去猜 polygon 对应关系。
+拓扑对不上就停下来重建 manifest，不要退回按坐标近邻去猜 polygon 对应。
 
-### 3.3 肩口与脱离腕饰
+### 3.3 肩口和脱离的腕饰
 
-裁掉胸腹后，肩根通常会留下开口。这不是自动失败：成熟 view arms 本来也常保留相机外的上臂 stub。应在 HLMV 和游戏极限动作中检查它是否可见；若可见，只扩一圈切边或封闭切环，不要把整个躯干主体并入 viewmodel。
+裁掉胸腹后，肩根通常会留下开口。这不算失败：成熟的 view arms 本来也常保留镜头外的上臂残段。
+要在 HLMV 和游戏的极限动作里看它会不会露出来；会露的话，只外扩一圈切边或封住切口环，
+不要把整个躯干并进 viewmodel。
 
-脱离式腕环、管线或袖口部件要按独立 edge component 保留。不要用某次审计产生的 component 序号作为长期 ID；应保存首面、面数、bounds、权重和 topology 签名。
+脱离式的腕环、管线或袖口按独立的边连通块保留。不要拿某次审计产生的连通块序号当长期 ID，
+要保存首面、面数、bounds、权重和拓扑签名。
 
-最终正权重闭包还应设置语义硬排除。Karin 的 `Outer*` 属于腰/裙摆，`Code*` 属于耳机线，`Pocket_String*` 与 `Back_Ribbon*` 也不是手模附件；任一出现在最终 arms 正权重闭包中即失败。源臂链除 fingers 外没有必须新增到 view ABI 的自定义附件骨，脱离腕环/管件仍由标准 arm 加少量 Chest/Spine 权重驱动。
+最终的正权重闭包还要设语义硬排除。Karin 的 `Outer*` 属于腰和裙摆，`Code*` 是耳机线，
+`Pocket_String*` 和 `Back_Ribbon*` 也不是手臂附件，任何一个出现在最终 arms 的正权重闭包里就判失败。
+Karin 源模型的手臂链除手指外，没有需要新增到 view 接口的自定义附件骨；脱离的腕环和管件由标准手臂骨
+加少量 Chest / Spine 权重驱动。
 
-### 3.4 Karin 项目实测闭包
+### 3.4 Karin 实测
 
-锁定源 Blend SHA-256：
+三个对象的拓扑：
 
-```text
-43B1A8DBE7990B9AB6547369B93C6EFE30777B4E714B266370AE1CF64F545C41
-```
+| 对象 | 顶点 / 边 / polygon |
+| --- | --- |
+| `Body.001` | 12794 / 36680 / 24044 |
+| `Body.003` | 11895 / 35102 / 23228 |
+| `Body.006` | 10950 / 31390 / 20464 |
 
-逐对象拓扑证据：
+shape key 的名字本身不算语义证据。七个 OFF key 在三个对象上都同名存在，只有 `Body.003` 有实际位移：
 
-| 对象 | vertices/edges/polygons | topology SHA-256 | edge SHA-256 |
-| --- | --- | --- | --- |
-| `Body.001` | `12794/36680/24044` | `ABBF6BBFD3BC7C6C8B0F2381F8A72458B78439978452638629E29D8F391FFCEE` | `B7D87719D4EF010419AE1959889933D0F3CDEC6B7AC9F8830A0847F9A5182F26` |
-| `Body.003` | `11895/35102/23228` | `BA977CBCF976301A9A85783162B7605B11F683416459BA4891A65B7E325C786E` | `6143EE66DDA813CC7713B960B33A3133121526E39A7EA4ACB6ED77155ADB4597` |
-| `Body.006` | `10950/31390/20464` | `FF88B369A4F3ABFAED59FDF47B8950C1EABB0E408824B63DFBC6AAE8583C2B1B` | `8EDE6A5C56687A3D192B98473B09D426E632A8C19B096AB99FA55B5C659028EE` |
-
-shape key 名称本身不是语义证据。七个 OFF key 虽在三个对象上同名存在，只有 `Body.003` 有实际 delta：
-
-| key | 非零顶点 | 最小正 delta |
+| key | 非零顶点 | 最小正位移 |
 | --- | ---: | ---: |
 | `Shoulder_OFF` | 332 | `0.0155216691` |
 | `UpperArm_OFF` | 160 | `0.0207138371` |
@@ -112,152 +123,180 @@ shape key 名称本身不是语义证据。七个 OFF key 虽在三个对象上�
 | `Hand_OFF` | 906 | `0.0050209208` |
 | `Finger_OFF` | 3,106 | `0.0001368093` |
 
-这些计数从 epsilon `0` 到 `1e-5` 均稳定；`Body.001` 与 `Body.006` 的同名七 key 全部为零。后续项目必须逐对象计算实际 delta，不能见到 `Hand_OFF` 名称就直接选面。
+这些计数在 epsilon 从 `0` 到 `1e-5` 之间都稳定；`Body.001` 和 `Body.006` 上同名的七个 key 位移全为零。
+所以要逐对象算实际位移，不能见到 `Hand_OFF` 这个名字就直接选面。
 
-| 可见部分 | 源语义选择 | 结果 |
+| 可见部分 | 选法 | 结果 |
 | --- | --- | ---: |
-| `Body.003` / `Body` | 七个手臂 OFF shape key 的非零顶点并集，三角面三个顶点都必须命中 | 9,636 tris |
-| `Body.006` / `ClothA_Blue` | 四个经 edge component、空间和臂权重共同确认的组件 | 2,064 tris |
-| `Body.001` 主袖 | 在主体组件中按 19 个对应侧源骨权重中位数选面，再取最大 edge-connected 区域 | 左右各 2,213 tris |
-| `Body.001` 脱离腕饰 | 排除主体后按 edge component、侧向、高度和平均臂权重复核 | 左右各 958 tris |
+| `Body.003` / `Body` | 七个手臂 OFF key 的非零顶点并集，三角面的三个顶点都要命中 | 9,636 tris |
+| `Body.006` / `ClothA_Blue` | 四个连通块，经边连通、空间位置和臂权重共同确认 | 2,064 tris |
+| `Body.001` 主袖 | 在主体连通块内按 19 根同侧源骨权重的中位数选面，再取最大的边连通区域 | 左右各 2,213 tris |
+| `Body.001` 脱离腕饰 | 排除主体后，按边连通块、侧向、高度和平均臂权重复核 | 左右各 958 tris |
 
-最终为 `Body=9636`、`ClothA_Blue=2064`、`ClothB_Blue=6342`，合计 18,042 tris。精确阈值和 polygon indices 保存在 `Karin_PT_L4D2/work/arms_from_source/source_selection_contract.json`；逐对象 counts/topology hash 由 `work/arms_from_source/arm_selection_subagent_audit.json` 另行证明。当前两份报告共同构成合同，未来构建器应把 topology 直接写入主 manifest。这些数字只对该源哈希有效。
+合计 `Body=9636`、`ClothA_Blue=2064`、`ClothB_Blue=6342`，共 18,042 tris。这些数只对那一份源文件有效。
 
-## 4. 阶段 C：保存当前 Basis，优先从已验收 world SMD 抽取
+Karin 的选面合同分在两份报告里：精确阈值和 polygon 索引一份，逐对象的计数和拓扑哈希由另一份审计证明，
+而且两份都在工作目录 `work/` 下，清理时证据会丢。以后的构建器应把拓扑直接写进主 manifest，
+合并后放进 `reports/`，由发布 manifest 记录路径和哈希。
 
-### 4.1 Blender 的 Basis 清除陷阱
+## 4. 阶段 C：保住当前 Basis，优先从已验收的 world SMD 抽取
 
-复制 mesh 后直接删除 shape keys，可能丢失派生 Blend 当前 `Basis` 中已经写入的比例/姿态变换。安全顺序是：
+### 4.1 Blender 清 shape key 的陷阱
+
+复制网格后直接删掉 shape key，可能丢掉派生 Blend 当前 `Basis` 里已经写入的比例 / 姿势变换。安全顺序：
 
 ```text
-snapshot key_blocks["Basis"].data[].co
-  -> clear/remove shape keys
-  -> write snapshot back to mesh.vertices[].co
-  -> update mesh
-  -> delete unselected faces
+记下 key_blocks["Basis"].data[].co
+  -> 清除 shape key
+  -> 把记下的坐标写回 mesh.vertices[].co
+  -> 更新网格
+  -> 删除未选中的面
 ```
 
-Karin 的失败候选正是先 clear keys、未写回 Basis。它保留了派生骨架和权重，却导出了旧坐标；随后正确的 bind 公式也会把错误输入放大成缩臂、错位和长刺。
+Karin 的一个失败候选就是先清了 key、没写回 Basis：它保留了派生骨架和权重，导出的却是旧坐标。
+之后再正确的 bind 公式，也只会把错误输入放大成缩臂、错位和长刺。
 
-### 4.2 已验收 world SMD 是更稳定的黄金输入
+### 4.2 已验收的 world SMD 是更稳的输入
 
-若 world SMD 的导出报告证明：
+如果 world SMD 的导出报告能证明：
 
-- 已应用最终 Basis、单位和 world bind；
-- mesh 已三角化；
-- SMD triangle 顺序等于 Blender polygon 顺序；
-- 材质、法线、UV 和权重已通过世界模型验收；
+- 最终 Basis、单位和 world bind 已经应用；
+- 网格已三角化；
+- SMD 三角顺序等于 Blender polygon 顺序；
+- 材质、法线、UV 和权重已随世界模型验收；
 
-则可直接按 manifest 的 polygon index，从 world SMD 原样复制每个 triangle block。这样 position、normal、UV、material、weight ID/value 和 SMD header 都来自同一个已验收 source-of-truth，避免临时裁剪 Blend 引入新的隐式状态。
+就可以按 manifest 的 polygon 索引，从 world SMD 原样复制每个三角块。位置、法线、UV、材质、
+权重骨 ID 和权重值、SMD 头都来自同一个已验收的来源，不会因为临时裁剪的 Blend 带进新的隐藏状态。
 
-SMD corner 行首的 bone ID 是旧格式 fallback/父骨字段，不是 Blender vertex 或 polygon index。只有导出阶段保存的顺序合同能把 polygon manifest 映射到 SMD。Karin 当时的 world export report 没有直接保存 polygon-to-triangle hash；最终可信度来自抽取报告对全部 54,126 corners 的 position/material/parent/UV/weight 回归和 exact copied-block 断言。未来 exporter 应直接输出 mapping/hash。
+SMD 顶点行开头的骨 ID 是旧格式的后备 / 父骨字段，不是 Blender 的顶点或 polygon 索引。
+只有导出时保存的顺序合同能把 polygon manifest 对应到 SMD。Karin 当时的 world 导出报告没有直接保存
+polygon 到三角的映射哈希；最终的可信度来自抽取报告：对全部 54,126 个顶点角逐项回归位置、材质、父骨、
+UV 和权重，并断言三角块是原样复制。以后的导出器应直接输出这份映射和哈希。
 
-Karin 黄金抽取输出：
+Karin 的抽取结果：`Body` 9,636、`ClothA_Blue` 2,064、`ClothB_Blue` 6,342 个三角面；位置最大误差不超过
+`7.51e-6` Source 单位，材质、UV、权重骨 ID 和权重值零不一致。
 
-| 材质 | 三角面 | SHA-256 |
-| --- | ---: | --- |
-| `Body` | 9,636 | `B2CE0DB3C3828510FD6135BC773F07EC92347EECE5339D50E71BC1336A2C02DF` |
-| `ClothA_Blue` | 2,064 | `98CD1360FE5A6AC406BE0DE8BB8C0BB26919FBC17F6FC74A9DAE7C3C0BAC4D8A` |
-| `ClothB_Blue` | 6,342 | `1690ADE291D5FCBDD54087C8B21E0114696695DFF49340E5416A939833832402` |
+完成标准：三角闭包等于 manifest；Basis 已明确烘焙；抽取结果与 world SMD 的原始三角块逐项一致。
 
-报告 `reports/arms_hud/source-first-person-arms-world-smd-extract.json` 证明 position 最大误差不超过 `7.51e-6` Source units，材质、UV、weight bone ID 和 weight value 零不一致。
+## 5. 阶段 D：把世界模型几何放进 view rest 空间
 
-退出门槛：三角闭包等于 manifest；Basis 已明确烘焙；黄金抽取与 world SMD 的 triangle raw blocks 可逐项证明一致。
+### 5.1 逐影响骨换算只是候选
 
-## 5. 阶段 D：把 world 几何放入 view rest space
-
-### 5.1 逐 influence bind conversion 是候选，不是免检真理
-
-在线性蒙皮假设下，将 world 骨 `s` 的 bind 顶点转到 view 骨 `m(s)` 可写为：
+线性蒙皮假设下，把 world 骨 `s` 的 bind 顶点换到 view 骨 `m(s)`：
 
 ```text
 p_view = sum_s w_s * B_view[m(s)] * inverse(B_world[s]) * p_world
 ```
 
-法线使用对应逆转置线性部分并重新单位化；映射到同一目标骨的权重先合并，再裁到引擎支持的最大影响数并归一化。
+法线用对应线性部分的逆转置，再重新归一化。映射到同一目标骨的权重先合并，再裁到引擎允许的最大影响数并归一化。
 
-公式本身可以正确，但离散的骨映射仍可能不连续。相邻顶点若分别落到 `VRD`、`Forearm_driven`、`Driven_ulna` 和 `Hand` 的不同空间分支，会在腕口产生长刺或拉片。Karin 的失败演进为：未烘 Basis 的 legacy 候选有 202 tris / 268 edges 超过 10 倍、最大 `44.7794x`；烘好 Basis/改用黄金 world 输入后，逐 influence 路径仍有 17 tris / 28 edges 超过 10 倍、最大 `26.5340x`；最终 uniform similarity 才把局部非均匀 stretch 降为 0。因此 Basis 修复和 helper 连续性是两个独立门。
+公式没错，离散的骨映射却可能不连续：相邻顶点分别落到 `VRD`、`Forearm_driven`、`Driven_ulna`、`Hand`
+的不同空间分支，腕口就会出现长刺或拉片。Karin 的演进：
 
-### 5.2 必须测量三角边长
+| 候选 | 边长比超过 10 倍 | 最大比 |
+| --- | --- | --- |
+| 旧候选（未烘 Basis） | 202 tris / 268 edges | `44.7794x` |
+| 烘好 Basis、改用 world SMD 输入，仍逐影响骨换算 | 17 tris / 28 edges | `26.5340x` |
+| 统一相似变换 | 局部非均匀拉伸为 0 | — |
 
-对每条源三角边 `e=(i,j)` 计算：
+所以 Basis 修复和辅助骨映射的连续性是两道独立的检查。
+
+### 5.2 量三角边长
+
+对每条源三角边 `e=(i,j)`：
 
 ```text
 r_e = length(p'_i - p'_j) / length(p_i - p_j)
 ```
 
-全局 uniform similarity 允许所有 `r_e` 等于同一个缩放值；局部比率出现大幅离群则说明拓扑被非均匀拉伸。至少报告 min、median、p99、max，以及 `>2x`、`>5x`、`>10x` 计数。视觉上“最大的竖刺消失”不代表这个门已通过。
+统一相似变换下所有 `r_e` 都等于同一个缩放值；局部比值大幅离群，说明拓扑被非均匀拉伸了。
+至少报告 min、median、p99、max，以及 `>2x`、`>5x`、`>10x` 的计数。最显眼的竖刺消失，
+不代表这一项通过。
 
-### 5.3 保形 similarity + 同角色最近点权重转移
+### 5.3 保形相似变换 + 同角色最近点权重转移
 
-当存在同角色成熟 view arms，可将职责进一步拆开：
+有同角色成熟 view arms 时，职责再拆开：
 
-1. 对 source-derived positions/normals 应用一个全局 uniform similarity，使它进入参考 view rest space；
-2. 源 topology、UV、material 和法线血缘保持不变；
-3. 只从参考 rest-space 点样本复制 view 骨权重；
-4. 沿源 topology 邻接平滑权重；
-5. 平滑完成后一次性裁为最多三影响并归一化。
+1. 对源几何的位置和法线施加一个全局统一的相似变换（similarity），放进参考的 view rest 空间；
+2. 源拓扑、UV、材质和法线的来源保持不变；
+3. 只从参考 rest 空间的点样本复制 view 骨权重；
+4. 沿源拓扑邻接平滑权重；
+5. 平滑结束后一次性裁到最多三影响并归一化。
 
-Karin 正式 `transfer_reference_arm_weights.py` 的精确算法是：把参考 SMD corners 的 position 四舍五入到五位小数后去重；同位置重复 corner 的权重先平均/归一化；再对每个源 corner 以欧氏距离选择最近参考位置，并复制该点权重。它没有求最近三角面、没有 barycentric 插值，也没有材质/侧别约束。现有生成报告把它简称为 `nearest rest-space surface sample`，该标签不精确，应以脚本实现和本文为准。
+Karin 正式用的 `transfer_reference_arm_weights.py` 算法是：参考 SMD 各顶点角的位置四舍五入到五位小数后去重，
+同位置重复角的权重先平均再归一化；然后对每个源顶点角按欧氏距离找最近的参考位置，复制该点的权重。
+它不求最近三角面，不做重心插值，也没有材质或侧别约束。生成报告里把它简称为
+`nearest rest-space surface sample`，这个标签不准确，以脚本实现和本文为准。
 
-`transfer_reference_arm_surface_weights.py` 才是最近参考三角形/barycentric 的实验分支；它不是最终候选来源。不要因为“surface”听起来更成熟就静默替换算法，必须比较 reference distance、左右泄漏、same-position 和 triangle-corner 连续性后重新晋升候选。
+`transfer_reference_arm_surface_weights.py` 才是最近参考三角面 / 重心插值的实验分支，没有用于最终候选。
+不要因为「surface」听起来更成熟就悄悄换算法；要比较参考距离、左右泄漏、同位置一致性和三角内顶点角连续性，
+再重新确定正式候选。
 
-不要每轮平滑后都 top-3。提前剪枝会不断丢掉弱影响，制造新的硬边。nearest-point 权重未经连续性检查也不能成为最终权重；逐点硬转移常会在同一三角形内部跳变。
+不要每轮平滑后都裁到三影响。提前裁会不断丢掉弱影响，形成新的硬边。最近点权重没做连续性检查，
+也不能当最终权重：逐点硬转移常在同一个三角形内部跳变。
 
-Karin 最终项目实测：
+Karin 最终实测：
 
-- global scale `1.072`，offset `[0, 1.43, 0.14]` Source units；
-- 54,126 个 triangle-edge samples 的比率范围为 `1.071999999999585..1.072000000000341`；
-- local nonuniform stretch 为 0；
-- 最近点权重沿拓扑平滑 24 轮，self-weight `2.0`，最后一次 top-3；
-- final SMD SHA-256 `68267B6DC9DDDABA625F82EF7F3971716A3F3150C027F85B44941EF8B5276C28`；
-- 38 个实际加权骨，最多三影响；
-- 同坐标权重不一致 0，左右骨串泄漏 0，跨中线三角 0；
-- triangle-corner weight L1：p99 `0.647931`、p999 `0.783932`、max `0.973791`、`>1.0` 为 0。
+- 全局缩放 `1.072`，偏移 `[0, 1.43, 0.14]` Source 单位；
+- 54,126 个三角边样本的比值在 `1.071999999999585..1.072000000000341` 之间，局部非均匀拉伸为 0；
+- 最近点权重沿拓扑平滑 24 轮，自身权重 `2.0`，最后一次裁到三影响；
+- 实际带权骨 38 根，最多三影响；
+- 同坐标权重不一致 0，左右骨链泄漏 0，跨中线三角 0；
+- 三角内顶点角权重的 L1 差：p99 `0.647931`、p999 `0.783932`、max `0.973791`，`>1.0` 为 0。
 
-`serialized_zero_weight_links=256` 是六位文本序列化产生的极小影响清洁度记录；StudioMDL 编译后的最多三影响合同仍通过。新脚本应在写 SMD 前删除量化后为零的 link，但不要把此非阻断项误判成几何撕裂。
+`serialized_zero_weight_links=256` 是六位小数文本序列化留下的极小影响，属于清洁度记录；StudioMDL
+编译后最多三影响的要求仍然满足。新脚本应在写 SMD 前删掉量化后为零的链接；这一项不阻断，也不是几何撕裂。
 
-这些 placement 与 smoothing 参数只属于 Karin。当前 `source-first-person-arms-similarity-bonefit.json` 锁定了结果和参考距离（median `0.3442`、p90 `1.4114`、p99 `3.8680`、max `6.7367` Source units），但没有记录 `1.072/[0,1.43,0.14]` 的拟合目标、搜索过程、骨/表面锚点或 residual 接受阈值。这是复现链的已知缺口：未来 placement 报告必须保存拟合方法、输入锚点、objective、搜索边界和阈值。edge 保形只能证明没有撕裂，不能单独证明位置正确。
+放置参数只属于 Karin。放置报告锁定了结果和参考距离（median `0.3442`、p90 `1.4114`、p99 `3.8680`、
+max `6.7367` Source 单位），但没有记录 `1.072` / `[0,1.43,0.14]` 是怎么得来的：拟合目标、搜索过程、
+骨或表面锚点、残差接受阈值都没有。这是复现链上的已知缺口，以后的放置报告要保存拟合方法、输入锚点、
+目标函数、搜索边界和阈值。边长保形只能证明没有撕裂，证明不了位置对。
 
-## 6. 阶段 E：绑定 viewmodel ABI 与动画
+## 6. 阶段 E：绑定 viewmodel 接口与动画
 
-世界模型和第一人称手臂是两个独立编译目标。不要因为目标是 Rochelle 就直接把原生 Rochelle 66 骨 rest 强加给动漫角色手臂；这会把手掌、手指、锁骨和前臂比例压回原生体型。
+世界模型和第一人称手臂是两个独立的编译目标。不要因为目标是 Rochelle，就把原生 Rochelle 的 66 骨 rest
+直接套到动漫角色的手臂上，那会把手掌、手指、锁骨和前臂比例压回原生体型。
 
-从成熟参考继承 ABI 时，应逐项锁定：
+从成熟参考继承接口时，逐项锁定：
 
 - SMD `nodes` 的名称、索引、父级和 frame 0 rest；
-- QC `$definebone` 行数、顺序和数值；
-- `$bonemerge` 行数和顺序；
-- viewmodel 真正使用的 forearm helper 与 `thumbroot`；
-- `idle` 和 proportion 动画的 SMD、flags 与绝对/delta 语义；
+- QC `$definebone` 的行数、顺序和数值；
+- `$bonemerge` 的行数和顺序；
+- viewmodel 真正用到的前臂辅助骨和 `thumbroot`；
+- `idle` 和比例动画的 SMD、flags，以及绝对 / delta 语义；
 - bbox、illumposition、surfaceprop、contents 和 cdmaterials；
-- 正式 modelname 与唯一 preview alias。
+- 正式 modelname 和唯一的预览别名。
 
-Karin ABI 参考 SMD SHA-256 为 `C662E12C33B047CF9AAD1B24E235A1E8CBCA3A87A87065C6C2C50C38A24F6ED8`。关键 helper 身份如下，均以对应侧 `Forearm` 为 parent：
+Karin 参考接口里的关键辅助骨，父骨都是同侧的 `Forearm`：
 
-| side | `thumbroot` index | `Driven_ulna` index / local X | `Forearm_driven` index / local X |
+| 侧 | `thumbroot` 索引 | `Driven_ulna` 索引 / local X | `Forearm_driven` 索引 / local X |
 | --- | ---: | --- | --- |
 | L | 25 | `26 / 6.868280` | `27 / 3.358414` |
 | R | 47 | `48 / 6.694323` | `49 / 3.201679` |
 
-Karin 使用参考的 55 节点、55 行 definebone、49 行 bonemerge，并保留左右 `Forearm_driven`、`Driven_ulna` 和 `thumbroot`。最终 gate 要求节点索引/名称/父级/rest 与锁定参考一致，55 definebone 与 49 bonemerge 逐行一致；compiled sequence 只有 `idle` 与 `arml_proportions`，flags 分别为 `0` 与 `1289`。`arml_proportions` 是隐藏、实时、循环、autoplay 的绝对动画，不能套用世界模型的 delta proportion 配方。
+Karin 沿用参考的 55 节点、55 行 definebone、49 行 bonemerge，保留左右 `Forearm_driven`、`Driven_ulna`
+和 `thumbroot`。最终检查要求节点的索引、名称、父级、rest 与锁定参考一致，55 行 definebone 和 49 行
+bonemerge 逐行一致；编译后只有 `idle` 和 `arml_proportions` 两个序列，flags 分别为 `0` 和 `1289`。
+`arml_proportions` 是隐藏、实时、循环、自动播放的**绝对**动画，不能套用世界模型的 delta 比例做法。
 
-world 的 `VRD_L/R` 不属于该 55 骨 ABI。优先通过同角色最近点权重转移和拓扑平滑恢复 forearm helper 分布；只有无法重做时，才使用项目有证据的折叠比例。Karin 后备比例为：
+世界模型的 `VRD_L/R` 不属于这套 55 骨接口。优先靠同角色最近点权重转移加拓扑平滑，恢复前臂辅助骨的
+权重分布；实在重做不了，才用项目里有证据的折叠比例。Karin 的后备比例：
 
 ```text
 VRD_L -> 0.410034 L_Forearm_driven + 0.589966 L_Driven_ulna
 VRD_R -> 0.362251 R_Forearm_driven + 0.637749 R_Driven_ulna
 ```
 
-它们不是通用常量。
+这些不是通用常量。
 
-退出门槛：可见 SMD 与参考 SMD 哈希不同；节点/rest/QC/sequence 接口按合同一致；world-only helper 不进入 view ABI；最多三影响且无缺失骨。
+完成标准：可见 SMD 与参考 SMD 的哈希不同；节点、rest、QC、序列接口按合同一致；只属于世界模型的辅助骨
+没有进入 view 接口；最多三影响，没有缺失骨。
 
-## 7. 阶段 F：材质血缘与负面门
+## 7. 阶段 F：材质来源与拒收检查
 
-第一人称材质应复用本项目 atlas 或进入本项目专有 namespace。禁止为了省事把参考手臂的 VMT/VTF 闭包一起打包。
+第一人称材质复用本项目的图集，或放进本项目专有的命名空间。不要为了省事把参考手臂的 VMT / VTF 闭包一起打包。
 
-Karin 正面允许：
+Karin 允许的材质名和路径：
 
 ```text
 Body
@@ -266,138 +305,118 @@ ClothB_Blue
 models/survivors/karin_pt/
 ```
 
-Karin 旧参考 arms 的三件二进制必须作为负面哈希：
+拒收：
 
-| companion | 必须拒绝的 SHA-256 |
-| --- | --- |
-| MDL | `DFBAD4CE20FE13356375BC3034BAABB4574119D05CE6DBB5E759100FE5C892A1` |
-| VVD | `4D7757362316C334A85F57E9E0E9A4A694C46C9A2183710F825C863ED74E9864` |
-| DX90.VTX | `D4C0634282C57ACCB847F47AEB1915DFBE1C81E6018BC9FB9E3CDD73D9C5717F` |
+- 旧参考 arms 的 MDL、VVD、DX90.VTX 三件，按哈希列入拒收名单；
+- 与参考 VVD / VTX 逐字节相同的配套文件；
+- MDL 里出现 `mechanic`、`ko_komado_pt`、`clotha_pink`、`clothb_pink`；
+- 参考 Mod 原来的五个材质名；
+- 发布树里任何 `materials/ko_komado_pt/**`。
 
-同时拒绝：
+哈希、字符串、路径集合三种检查要同时做。只扫字符串会漏掉不含字符串的 VVD / VTX；只比哈希会漏掉
+轻微重编过、仍带着旧材质的候选。
 
-- MDL 中的 `mechanic`、`ko_komado_pt`、`clotha_pink`、`clothb_pink`；
-- release tree 中任何 `materials/ko_komado_pt/**`；
-- 参考 Mod 的旧五材质 token；
-- 与参考 VVD/VTX byte-identical 的 companion。
+## 8. 阶段 G：QC、StudioMDL 与编译结果
 
-哈希门、字符串门和路径集合门必须同时存在。只扫 token 会漏掉无字符串的 VVD/VTX，只比哈希会漏掉被轻微重编但仍携带旧材质的候选。
+QC 生成器可以从参考复制审计过的接口行，但下面几项要重写：
 
-## 8. 阶段 G：QC、StudioMDL 与 compiled 合同
-
-QC 生成器可从 ABI 参考复制经过审计的接口行，但必须重写：
-
-- `$modelname` 为目标正式路径；
-- `$bodygroup "arms" { studio "arms.smd" }` 为 source-derived SMD；
-- `$cdmaterials` 为本项目 namespace；
-- preview 版仅改变 `$modelname`，其他输入与正式 QC 同源。
+- `$modelname` 改成目标正式路径；
+- `$bodygroup "arms" { studio "arms.smd" }` 指向从源模型生成的 SMD；
+- `$cdmaterials` 改成本项目的命名空间；
+- 预览版只改 `$modelname`，其他输入与正式 QC 同源。
 
 每次 StudioMDL 编译后审计：
 
-- return code、warning/error 分类；
-- MDL/VVD/VTX 版本和共享 checksum；
-- compiled bone/material/sequence 数；
-- 每顶点最大影响；
-- 正式 companion SHA-256；
+- 返回码，warning / error 分类；
+- MDL / VVD / VTX 版本和共享 checksum；
+- 编译后的骨、材质、序列数；
+- 每顶点最大影响数；
+- 正式配套文件的哈希；
 - QC 输入哈希和工具哈希。
 
-Karin 正式 compiled arms：
+Karin 正式编译出 `v_arms_producer_new.mdl` / `.vvd` / `.dx90.vtx` 三件，checksum 一致。SourceIO 读回
+55 骨、11,620 个编译顶点、18,042 tris、三个项目材质、最多三影响。另做的只读二进制核对确认：49 根编译骨
+带 `0x40000 BONE_USED_BY_BONE_MERGE`，两个序列 flags 为 `0` 和 `1289`，两个动画都是一帧。
 
-| 文件 | bytes | SHA-256 |
-| --- | ---: | --- |
-| `v_arms_producer_new.mdl` | 26,492 | `8CA326BB03910BB919E489BFEE3B49161058DA3F6DDDEAEDD918F2DD34F3D65F` |
-| `v_arms_producer_new.vvd` | 743,744 | `9BBA6B0E747B6FD277B9981747EA62F2B6461EA9C2CDCB9368843B060D1CF2BD` |
-| `v_arms_producer_new.dx90.vtx` | 213,631 | `5F10FD88D66BB20BB05F73EB612FE6A1E509D602D78748B72D3B9C0B806E7D2C` |
+Karin 还缺一份机器可读的编译后接口合同，把编译后的节点顺序、父级、rest，49 个 merge 标志，序列和动画数
+及 flags 汇总到一起。QC JSON 里的 55 / 49 计数和 SourceIO 读回的 55 骨代替不了它。以后的项目要加专用的
+MDL 解析器，并让发布 manifest 记录这份合同的路径和哈希。
 
-三件共享 checksum 字节为 `BF4A8254`。SourceIO 回读为 55 bones、11,620 compiled vertices、18,042 tris、三个项目材质、最多三影响。独立只读二进制核对还确认 49 个 compiled bones 带 `0x40000 BONE_USED_BY_BONE_MERGE`，两个 sequence flags 为 `0` 与 `1289`，两个 animation 都是一帧。
+## 9. 阶段 H：HLMV 要证明加载的是谁
 
-当前项目尚缺一份把 compiled 节点顺序/父级/rest、49 个 merge flags、sequence/animation 数和 flags 汇总到一起的机器可读 `compiled-view-arms-abi-contract.json`。QC JSON 的 55/49 计数与 SourceIO 的 55 bones 不能替代这个门；后续项目应增加专用 MDL 解析器并让 release manifest 链接其 path+hash。
+正式路径可能被游戏的虚拟文件系统解析到原版或别的 addon。给预览单独编译一个唯一别名，从隔离的 game root
+加载；别名 QC 除 `$modelname` 外与正式 QC 同源。
 
-## 9. 阶段 H：HLMV 必须证明加载对象和关键视角
+至少保存这些视角：正面整体、斜侧面、左右腕口、掌心和手指、肩口切口或残段、宽袖和脱离腕饰，
+可用时还有 idle / 比例序列。
 
-正式路径可能被游戏 VFS 解析成原版或另一个 addon。为预览编译唯一 alias，并从隔离 game root 加载；alias QC 除 `$modelname` 外必须与正式 QC 同源。
+单张正面图证明不了没有漏袖、腕环重叠、掌心破面或混入参考几何。截图保留窗口标题或模型路径；
+必要时附上别名 QC 与正式 QC 的输入哈希差异。
 
-至少保存：
+Karin 最终只有正面和斜侧两张 HLMV 截图，能证明唯一别名静态加载、没有明显长刺；左右腕口、掌心手指、
+肩口切口、背面和比例序列都没覆盖，完整的视角矩阵仍是证据缺口。HLMV 静态通过也不等于各种武器动作通过。
 
-- 正面整体；
-- 斜侧面；
-- 左右腕口；
-- 掌心和手指；
-- 肩口 cut/stub；
-- 宽袖和脱离腕饰；
-- 可用时的 idle/proportion sequence。
+## 10. 阶段 I：组装、VPK 与运行时挂载
 
-单张正面图不能证明没有漏袖、腕环重叠、掌心破面或参考几何混入。截图应保留窗口标题/模型路径；必要时附 alias QC 与正式 QC 的输入哈希差异证明。
+arms 的 MDL / VVD / VTX 三件在同一轮里原子替换。以上一版已接受的散装文件树为基线时，只允许 manifest
+声明的路径变化；旧参考材质目录整个删掉，其他世界模型、HUD、材质文件哈希不变。
 
-Karin 最终预览证据：
+`vpk.exe l` 和逐文件的包内校验只能证明归档结构，证明不了这次游戏会话挂上了它。发布名用唯一、短的 ASCII 名，
+保守起见不超过 32 字符。完全退出游戏后再安装，移走旧的长名包和覆盖同路径的包，然后完整启动。
 
-```text
-reports/ui/hlmv-source-arms-final-smooth-front.png
-reports/ui/hlmv-source-arms-final-smooth-angle.png
-```
-
-这两张只覆盖 front/angle，可证明唯一 alias 静态加载且没有明显长刺；它们没有完整覆盖左右腕口、掌心/手指、肩口 cut、背面和 proportion sequence，因此 Karin 的完整 HLMV 视角矩阵仍是证据缺口。HLMV 静态通过也不等于所有武器动作通过。
-
-## 10. 阶段 I：原子组装、VPK 与运行时挂载
-
-arms 的 MDL/VVD/VTX 必须作为同一轮 companion 原子替换。以已接受的上一版 loose tree 为基线时，只允许 manifest 声明的路径变化；旧参考材质目录必须整体删除，其他 world/HUD/material 文件保持哈希不变。
-
-Karin final release closure：
-
-- 33 files；
-- 44,029,711 payload bytes；
-- VPK 44,031,174 bytes；
-- VPK SHA-256 `D59B4B001AC2B63BF1E61A0E136BC8E6E9326DAE5AC99B8A30CE05FD270AA0CA`；
-- 正式运行名 `KarinPT_Rochelle_SourceArms.vpk`。
-
-文件数和字节数只是该候选的项目实测门，不是 L4D2 arms 的固定标准。
-
-`vpk.exe l` 和 33/33 payload 校验只能证明归档结构，不证明本次游戏会话已经挂载。发布名使用唯一、短 ASCII stem，保守建议不超过 32 字符；完整退出游戏后安装，移走旧长名/同路径覆盖包，再完整启动。
-
-运行时用以下命令取证：
+运行时用这两条命令取证：
 
 ```text
 show_addon_load_order
 show_addon_metadata
 ```
 
-Add-ons 菜单复选框、磁盘文件存在和 `addonlist.txt` 静态内容都不是最终挂载证明。
+Add-ons 菜单的勾选框、磁盘上文件存在、`addonlist.txt` 的静态内容，都不是最终的挂载证明。
 
-Karin 曾出现“离线 VPK 完全正确，但游戏显示原版 Rochelle”。修复没有重编 payload，而是改用唯一短名、移走旧副本、在游戏关闭时预先启用并完整重启。用户在 2026-08-14 确认该候选已经生效。因为多项挂载变量同时修复，没有该故障会话的引擎 load-order 日志，所以不能把长文件名单独写成已证实唯一根因。
+Karin 的 SourceArms 包曾经离线完全正确、游戏里却显示原版 Rochelle，当时用的是 66 字符的长文件名。
+离线核对过：包内文件与散装树逐字节一致；世界模型 MDL / VVD / VTX / PHY 与之前已生效的 SelfIllum 版本相同；
+没有别的启用 VPK 提供同一 `survivor_producer` 路径；两次进图测试都发生在游戏把 SourceArms 条目写成
+enabled 之前。修复没有重编任何文件，只是在游戏关闭时改用唯一短名 `KarinPT_Rochelle_SourceArms.vpk`、
+移走旧的长名副本、在 `addonlist.txt` 里只启用一次并放在前面，然后完整重启。
+
+2026-08-14 用户实机确认生效（`runtime-confirmed`）：包已挂载，Rochelle 被替换，不再回退原版；
+源模型生成的手臂作为正式候选保留，不回退到参考 Mod 的二进制手臂。这次同时改了文件名、旧副本、启用状态、
+优先级和重启时序，又没有故障会话的 `show_addon_load_order` 输出，所以只能确认组合修复有效，
+不能把长文件名单独认定为根因。短 ASCII 名作为保守的发布规矩保留。
 
 ## 11. 实机测试顺序
 
-先把“是否挂载”和“动画是否正确”分开：
+先把「挂没挂上」和「动画对不对」分开：
 
 1. 角色替换是否出现，第一人称是否不再回到原版；
-2. 常用长枪、手枪/双枪、近战；
+2. 常用长枪、手枪 / 双枪、近战；
 3. idle、瞄准、射击、换弹、推击；
 4. 医疗包、药瓶、针、投掷物和携带物；
-5. 倒地、受伤及其他特殊 viewmodel 状态；
+5. 倒地、受伤和其他特殊 viewmodel 状态；
 6. 左右腕口、掌心、手指、肩口、袖子、腕饰与武器的穿插；
-7. 不同 FOV/分辨率下的构图。
+7. 不同 FOV / 分辨率下的构图。
 
-每个结果记录候选 SHA-256、地图、武器、动作、FOV、截图/录像和其他启用 addon。用户说“已经生效”只能升级挂载与替换状态；除非证据明确覆盖，不自动升级为“所有武器动作和极限裁口已通过”。
+每条结果记下候选的版本和哈希、地图、武器、动作、FOV、截图或录像，以及同时启用的其他 addon。
+实机确认只覆盖实际测到的武器、地图和动作：Karin 2026-08-14 的确认只证明挂载和替换，各武器、换弹、推击、
+药品、投掷物、倒地动作、FOV 和肩口极限姿势都没有逐项测过。
 
-## 12. 反面案例与根因索引
+## 12. 反面做法
 
-| 反面方案/现象 | 为什么失败 | 正确门槛 |
+| 做法 / 现象 | 为什么失败 | 应做的检查 |
 | --- | --- | --- |
-| 参考 MDL 内 `mechanic -> producer` 定长替换，VVD/VTX 原样搬运 | 只改变目标 token，可见网格和材质仍来自参考 Mod | 源 polygon manifest、world-SMD 血缘、旧哈希/namespace 负面门 |
-| 按坐标框裁手臂 | 漏宽袖/腕饰，或带入胸腹/裙摆 | shape key、源骨权重、完整 edge component |
-| 在派生 Valve 权重上重算源阈值 | 重绑定改变分数，选面数量漂移 | 源哈希上生成 indices，拓扑相同时映射 |
-| clear shape keys 前未写回 Basis | 导出旧坐标，骨架/权重与网格不在同一空间 | snapshot Basis -> clear -> write back，或黄金 world-SMD 抽取 |
-| 逐 influence 公式数值正确便直接发布 | helper/VRD 映射在相邻顶点间不连续 | triangle-edge ratio 和 HLMV 腕口门 |
-| 最近参考点权重逐点硬赋值 | 三角内部权重跳变，动作时撕裂 | topology smoothing、same-position、wrong-side、corner L1 |
-| 每轮平滑都 top-3 | 弱影响反复丢失，形成硬边 | 保留完整权重迭代，最后一次 top-3 |
-| 用原生 Rochelle rest 代替同角色 view ABI | 动漫手掌/手指/前臂比例被压回原生体型 | 分离 slot source 与 rest/ABI source |
-| 保留参考 `ko_komado_pt` 材质 | 可见外观和血缘仍属于参考包 | 只允许项目 atlas namespace，actual paths == manifest |
-| HLMV 打开正式同名路径 | 可能加载原版或其他 addon | 唯一 alias + 隔离 game root + 标题证据 |
-| VPK payload 通过便认定游戏已加载 | 归档正确与运行时挂载是不同层 | load order/metadata、唯一短名、完整重启 |
+| 在参考 MDL 里把 `mechanic` 定长替换成 `producer`，VVD / VTX 原样搬 | 只改了目标名，可见网格和材质仍来自参考 Mod | 源 polygon manifest、world SMD 来源链、旧哈希和命名空间拒收 |
+| 按坐标框裁手臂 | 漏掉宽袖和腕饰，或带进胸腹、裙摆 | shape key、源骨权重、完整边连通块 |
+| 在重新绑定后的 Valve 权重上重算源阈值 | 重绑定改变了权重，选面数量漂移 | 在原始源上生成索引，拓扑一致时映射 |
+| 清 shape key 前没写回 Basis | 导出旧坐标，骨架和权重与网格不在同一空间 | 记下 Basis → 清除 → 写回，或从 world SMD 抽取 |
+| 逐影响骨公式数值正确就直接发布 | 辅助骨 / VRD 映射在相邻顶点间不连续 | 三角边长比、HLMV 腕口检查 |
+| 最近参考点权重逐点硬赋值 | 三角内部权重跳变，动作时撕裂 | 拓扑平滑、同位置一致、侧别泄漏、顶点角 L1 |
+| 每轮平滑都裁到三影响 | 弱影响反复丢失，形成硬边 | 用完整权重迭代，最后一次才裁 |
+| 用原生 Rochelle rest 代替同角色 view 接口 | 动漫手掌、手指、前臂比例被压回原生体型 | 槽位来源和 rest / 接口来源分开 |
+| 保留参考的 `ko_komado_pt` 材质 | 外观和来源仍属于参考包 | 只允许项目图集命名空间，实际路径等于 manifest |
+| HLMV 打开正式同名路径 | 可能加载到原版或别的 addon | 唯一别名 + 隔离 game root + 带窗口标题的截图 |
+| VPK 包内校验通过就认为游戏已加载 | 归档正确和运行时挂载是两层 | load order / metadata、唯一短名、完整重启 |
 
-## 13. 最小报告集合
-
-一个可交接的 source-derived arms 构建至少保存：
+## 13. 交接时要保存的报告
 
 ```text
 source-lock.json
@@ -414,50 +433,29 @@ vpk-payload-validation.json
 runtime-test-report.md
 ```
 
-报告应允许后续 agent 回答四个问题：看见的三角面从哪里来、为什么这套 55/其他骨接口能驱动它、编译输出是否仍是本项目材质、游戏本次会话是否真的挂载了它。
+这些报告要能让接手的人回答四个问题：看到的三角面从哪来；为什么这套 55 骨（或别的）接口能驱动它；
+编译输出用的是否仍是本项目的材质；这次游戏会话是否真的挂载了它。
 
-## 14. Karin 证据地图
+## 14. 脚本与相关文档
 
-核心脚本和报告：
+Karin 各阶段用的脚本都在项目的 `src/scripts/` 下，职责见 [自动化脚本目录](12-automation-script-catalog.md)，
+命令见 [命令配方](14-command-recipes.md)：
 
-```text
-src/scripts/build_source_arm_selection_manifest.py
-src/scripts/audit_first_person_arm_components.py
-src/scripts/extract_source_first_person_arms_from_world_smd.py
-src/scripts/build_view_arms_rigid_alignment_smd.py
-src/scripts/transfer_reference_arm_weights.py
-src/scripts/transfer_reference_arm_surface_weights.py
-src/scripts/smooth_transferred_arm_weights.py
-src/scripts/audit_first_person_arms_surface_candidate.py
-src/scripts/generate_source_first_person_arms_qc.py
-src/scripts/assemble_source_arms_release.py
-src/scripts/validate_vpk_tree.py
-src/scripts/repair_runtime_mount_name.ps1
+| 阶段 | 脚本 |
+| --- | --- |
+| 选面 | `build_source_arm_selection_manifest.py`、`audit_first_person_arm_components.py` |
+| world SMD 抽取 | `extract_source_first_person_arms_from_world_smd.py` |
+| view 空间放置 | `build_view_arms_rigid_alignment_smd.py` |
+| 权重转移与平滑 | `transfer_reference_arm_weights.py`（正式）、`transfer_reference_arm_surface_weights.py`（实验）、`smooth_transferred_arm_weights.py` |
+| 候选审计 | `audit_first_person_arms_surface_candidate.py` |
+| QC | `generate_source_first_person_arms_qc.py` |
+| 组装与 VPK 校验 | `assemble_source_arms_release.py`、`validate_vpk_tree.py` |
+| 挂载修复 | `repair_runtime_mount_name.ps1` |
 
-work/arms_from_source/source_selection_contract.json  # SHA-256 D09E6A965DE9F39919E04539A787D559F22EDEF863DDB4BBCB491D972D848069
-work/arms_from_source/arm_selection_subagent_audit.json
-reports/arms_hud/source-first-person-arms-world-smd-extract.json
-reports/arms_hud/source-first-person-arms-similarity-bonefit.json
-reports/arms_hud/source-first-person-arms-similarity-bonefit-reference-weight-transfer.json
-reports/arms_hud/source-first-person-arms-similarity-reference-weight-smoothing-unpruned24.json
-reports/arms_hud/source-first-person-arms-qc-similarity-reference-weights-smooth-final.json
-reports/arms_hud/source-first-person-arms-similarity-reference-weights-smooth-final-sourceio-audit.json
-reports/compile/source-first-person-arms-similarity-reference-weights-smooth-final-studiomdl.json
-reports/ui/hlmv-source-arms-final-smooth-front.png
-reports/ui/hlmv-source-arms-final-smooth-angle.png
-reports/release/loose-tree-zoey-bile-selfillum-source-arms-smooth-final.json
-reports/release/vpk-validation-source-arms-short-name.json
-reports/runtime/source-arms-short-name-mount-repair.json
-```
-
-当前 selection/topology 证据仍有两份文件位于 `work/`，这是归档技术债。后续正式构建应把合并后的 source-arm selection contract 提升到 `reports/`，由 release manifest 记录 path+hash，避免清理工作目录时丢失证据。
-
-用户实机证据见 [Karin source-derived 第一人称手臂运行确认](evidence/karin-source-arms-runtime-confirmation-2026-08-14.md)。
-
-相关专项文档：
+相关文档：
 
 - [骨架、绑定与角色比例](03-rigging-retargeting-and-proportions.md)
 - [QC、编译与模型预览](07-qc-compile-and-hlmv.md)
 - [第一人称手臂、HUD、打包与发布](08-arms-hud-packaging-release.md)
 - [排障手册](09-debugging-playbook.md)
-- [自动化脚本目录](12-automation-script-catalog.md)
+- [Karin 案例](11-karin-case-study.md)

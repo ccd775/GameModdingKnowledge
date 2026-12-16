@@ -1,181 +1,152 @@
-# Evidence And Authority
+# 证据与权威
 
-> Status: active
-> Scope: reusable evidence model for RE4 Mod projects
-> Last verified: 2026-08-07
-> Applies to build: all; concrete resource facts remain build-sensitive
+本文是 RE4R mod 项目通用的证据规则，不绑定某个 build；文中举到的具体资源事实仍是 `build-sensitive`。
 
-## Why This Exists
+RE4 角色替换的很多失败拖得久，是因为一个正确的观察被推成了过宽的结论：把「能加载」当成外观确认，
+把某一个固定的可见性分组当成卡加载的原因，把旧的参考 PFB 当成当前 build 的依据。下面的规则让每条观察
+只停在它真正证明的范围内。
 
-RE4 character replacement failures often survive because a correct observation
-is promoted into an overbroad conclusion. Examples include treating a load pass
-as visual confirmation, treating one fixed visibility group as the cause of a
-hang, or treating an old donor PFB as current-build authority.
-
-The evidence model keeps observations narrow enough to remain useful.
-
-## Evidence Levels
+## 1. 证据等级
 
 ### `reference-inferred`
 
-Use when a claim comes from:
+结论来自以下任一来源时用：
 
-- a reference Mod;
-- a different character or prior project;
-- a source VRM/FBX/Blend semantic;
-- a community guide or tool description;
-- a current native resource whose consumer role has not yet been proven.
+- 参考 mod；
+- 别的角色或以前的项目；
+- 源 VRM / FBX / Blend 的语义；
+- 社区教程或工具说明；
+- 还没证明由谁读取的当前原生资源。
 
-Required record: source identity/hash, inferred claim, uncertainty, and the
-next test that can promote or reject it.
+要记录：来源的身份和哈希、推断出的结论、哪里不确定、下一步能把它晋级或否定的测试。
 
 ### `offline-accepted`
 
-First record the `claim_scope`, `artifact_kind`, and `applicable_gates`. Use
-`offline-accepted` only when every gate applicable to that scope passes. Typical
-resource/candidate gates include:
+先写明这条结论的范围（`claim_scope`）、产物类型（`artifact_kind`）和适用的闸门（`applicable_gates`），
+范围内适用的闸门全部通过才算。资源和候选常见的闸门：
 
-- correct magic/version and parser acceptance;
-- export/re-import semantic comparison;
-- numeric geometry, rig, weight, UV, topology, and material checks as applicable;
-- Chain/PFB semantic field checks as applicable;
-- complete path/size/SHA-256 manifest;
-- a relevant reproducibility check, such as two clean deterministic builds or
-  an independent extraction/verifier agreement;
-- explicit confirmation that no runtime test was performed when that is the
-  user's boundary.
+- magic / 版本正确，解析器能读；
+- 导出后再导入，语义一致；
+- 按需做几何、骨架、权重、UV、拓扑、材质的数值检查；
+- 按需做 Chain / PFB 的语义字段检查；
+- 完整的路径 / 大小 / SHA-256 清单；
+- 一项相应的可复现检查，例如两次干净的确定性构建，或独立提取与独立校验器结论一致；
+- 用户划定不做实机测试时，明确写出「没有做实机测试」。
 
-Package re-extraction is mandatory only when the claim scope is a deployable
-package. A phase-0 inventory or current-native extraction can be
-`offline-accepted` after its own declared gates pass even though no Mesh or ZIP
-exists. Offline acceptance proves internal consistency within its stated scope;
-it does not automatically prove deployability of a later phase, appearance,
-animation, IK, physics, lighting, or load behavior.
+只有范围是可部署的包时，才要求重新解压比对。阶段 0 的清点、当前原生资源的提取，在它自己声明的闸门通过后
+就可以是 `offline-accepted`，哪怕还没有 Mesh 或 ZIP。离线验收只证明声明范围内自洽，不自动证明后面的阶段能部署，
+也不证明外观、动画、IK、物理、光照或加载行为。
 
 ### `runtime-load-pass`
 
-Use when the user cold-starts a named candidate and reaches gameplay. Record:
+用户冷启动一个有名字的候选，并进入了游戏。要记录：
 
-- game build and platform;
-- candidate ID and archive or payload manifest digest;
-- exact route, chapter, costume, and entry point;
-- cold-start condition;
-- candidate identity proven by resource-hit logs or an equivalent exact
-  package/install-tree manifest and hash record;
-- whether appearance and physics were evaluated or remain unknown.
+- 游戏 build 和平台；
+- 候选 ID，以及包或 payload 清单的摘要；
+- 具体路线、章节、服装和进入方式；
+- 是否冷启动；
+- 运行的确实是这个候选：用资源命中日志，或等价的包 / 安装目录清单加哈希记录来证明；
+- 外观和物理有没有看过，没看过就写未知。
 
-A load pass disproves “this exact tested tree always blocks loading” but does not
-prove the Mod is visually correct.
+能加载只否定「这棵测过的树一定卡加载」，不证明 mod 外观正确。
 
 ### `runtime-rejected`
 
-Use when runtime evidence bound to an exact candidate finds a blocking defect.
-Record the same identity and scenario fields as `runtime-load-pass`, plus the
-blocking symptom, screenshot/log identity, positive observations that narrow
-the fault, and the next single-variable hypothesis if one exists.
+绑定到具体候选的实机证据发现了阻挡性缺陷。记录和 `runtime-load-pass` 相同的身份与场景字段，再加上：
+阻挡症状、截图 / 日志的身份、能缩小故障范围的正面观察、下一个单变量假设（如果有）。
 
-Runtime rejection is candidate-level and fail-closed: stop promotion even if
-the project SOP still says the candidate is waiting for a test. It does not
-erase independently accepted offline resource contracts. It also does not turn
-a narrow positive observation into full runtime confirmation. For example, one
-shop close-up may show coherent material pages and no skinning explosion while
-leaving other animations, routes, lighting, and IK untested.
+实机拒绝针对这个候选，并且立即生效：即使项目 SOP 还写着「等待测试」，也要停止晋级。它不抹掉已被单独验收的
+离线资源合同，也不把一个窄的正面观察升格成完整的实机确认。例如一张商店近景能说明材质页连贯、没有蒙皮爆炸，
+但其他动作、路线、光照和 IK 都还没测。
 
 ### `runtime-confirmed`
 
-Use only when user evidence is bound to:
+只在用户证据绑定到以下内容时用：
 
-- candidate ID and hashes;
-- current build;
-- all consumer routes and costumes required by the declared claim scope;
-- the actions, poses, cutscenes, lighting, wetness/dirt, and physics states in
-  that scope's test matrix;
-- a cold start after candidate switching;
-- screenshots, logs, or an explicit user observation record.
+- 候选 ID 和哈希；
+- 当前 build；
+- 这条结论的范围要求的全部读取路线和服装；
+- 这个范围的测试矩阵里的动作、姿势、过场、光照、湿身 / 污渍和物理状态；
+- 切换候选后冷启动；
+- 截图、日志，或明确的用户观察记录。
 
-Confirmation is scoped. “Default costume in chapter 7 looks correct” can confirm
-that declared component/scenario but does not confirm an alternate costume,
-Mercenaries route, cutscene, full package, or a different build.
+确认是有范围的。「第 7 章默认服装看起来正确」能确认这个组件和场景，不能确认替换服装、佣兵路线、过场、
+整个包，也不能确认别的 build。
 
-When the user explicitly accepts a package immediately after one unique handoff
-that named its path and SHA-256, the task context may bind that acceptance even
-if the user does not repeat the hash. Record the binding method and the missing
-hash repetition as a qualification. This can confirm the explicit package-
-acceptance scope, but route, action, cold-start, lighting, conflict, screenshot,
-and rollback fields remain `not-observed` unless the user actually reports them.
+**按上下文对应到包。** 交付了唯一一个包（给出路径和 SHA-256）之后，用户随即明确验收，即使没有复述哈希，
+也可以按上下文把这次验收对应到这个包。记下对应方式，并注明「用户没有复述哈希」这一限定。这样能确认
+「这个包被验收」这一范围；用户没有实际报告的路线、动作、冷启动、光照、冲突、截图和回滚字段仍记 `not-observed`。
 
-### `rejected`
+### 被否定的窄命题
 
-Use when evidence disproves either a candidate or a sufficiency claim. State the
-narrow proposition that failed:
+`rejected` 是结论分类，不是第六个证据等级。证据否定了一个候选，或否定了「某项改动单独就够」时，
+写清被否定的那条窄命题：
 
 ```text
-Rejected: disabling GpuCloth.Enabled alone fixes the Ashley load hang.
-Not rejected: GPU Cloth or another component may participate in the full issue.
+被否定：只关 GpuCloth.Enabled 就能修好 Ashley 卡加载。
+没被否定：GPU Cloth 或别的组件可能参与了整个问题。
 ```
 
-Preserve rejected hypotheses. They prevent future agents from cycling through
-the same unproductive candidate.
+被否定的假设要保留，免得后来的 agent 再绕回同一个没用的候选。候选在实机上被挡住时，候选的证据等级记
+`runtime-rejected`；每条被否定的「单独就够」结论另外标 `rejected`。这样后来的人能看清到底否定了什么，
+不会把失败扩大化。
 
-Use `runtime-rejected` as the candidate's evidence level when the blocker was
-observed at runtime. Keep `rejected` on each narrow sufficiency claim so later
-work knows exactly what was disproved without overgeneralizing the failure.
+## 2. 结论分类
 
-## Fact Classification
+证据等级说明测得多充分，结论分类说明能复用多远。
 
-Evidence level describes how well a claim is tested. Fact class describes how
-far it may be reused.
+| 分类 | 含义 | 复用方式 | 例子 |
+| --- | --- | --- | --- |
+| `invariant` | 不依赖某个 build 的工程规则 | 直接复用，除非格式或工具证据推翻 | 所有输入算哈希；生成的二进制要重新导入；离线证据不叫 runtime-confirmed |
+| `build-sensitive` | 依赖游戏 build、PAK 优先级、schema 或资源版本 | build 或工具变了就重新提取、重新验证 | 资源后缀、PFB 布局和偏移、PAK 优先级、读取组件的依赖闭包 |
+| `case-derived` | 在某个具体项目或候选里成功或失败过 | 当假设用，不当常量 | 某次替换的 `Group_0` 策略、一个透明度下限、一套 Chain 调参 |
+| `hypothesis` | 说得通，但还没验收 | 用单变量候选去测 | 验收前提出的挂点锚骨、材质排序改动 |
+| `rejected` | 某个具名候选否定了所声明的「单独就够」 | 保留否定结论和它的确切范围 | 一个在具名候选里失败的单变量结论 |
 
-| Class | Typical examples |
-| --- | --- |
-| `invariant` | Hash all inputs; re-import generated binaries; do not call offline evidence runtime-confirmed |
-| `build-sensitive` | Resource suffixes, PFB layout/offset, archive priority, consumer dependency closure |
-| `case-derived` | `Group_0` policy for one replacement, one transparency floor, one Chain tuning set |
-| `hypothesis` | A proposed attachment anchor or material sort change before acceptance |
-| `rejected` | A tested single-variable claim that failed in a named candidate |
+测得再充分的案例值也还是 `case-derived`，实机确认不会把某个角色专用的变换变成通用规则。路线名（如 `cha100`、
+`cha300`、`chi100`）、资源后缀、PFB 偏移、骨数、变换、透明度下限、Chain 参数、包哈希，除非有当前证据，
+都按 `build-sensitive` 或 `case-derived` 对待。
 
-A highly tested case value can still be `case-derived`. Runtime confirmation
-does not turn a character-specific transform into a universal rule.
+## 3. 以谁为准
 
-## Authority Order
+两件事分开排顺序。
 
-For authorization, scope, stop conditions, and selection of the current
-milestone:
+授权、范围、停止条件，以及选哪个里程碑作为当前状态：
 
-1. Current user instructions
-2. Current project `AGENTS.md` and latest non-superseded SOP milestone
-3. Shared contracts in this directory
+1. 用户当前的指示（权限、排除项、验收标准）
+2. 目标项目当前的 `AGENTS.md` 和最新一个没被取代的 SOP 里程碑
+3. 本目录的共享合同
 
-For concrete artifact facts within the selected milestone:
+选定里程碑之后，具体产物的事实（路径、数量、哈希、字段、二进制）：
 
-1. The exact candidate's SHA-bound machine reports
-2. The current installed build's official resources and dependency graph
-3. The source model/VRM for authored appearance and saved state
-4. The reference Mod within its documented donor/control role
-5. Case-study observations, community guidance, and memory
+1. 这个候选的、绑定了 SHA 的机器报告
+2. 当前安装 build 的官方资源和依赖图
+3. 源模型 / VRM：制作外观和保存状态
+4. 参考 mod：只在它被记录的参考 / 对照用途之内
+5. 案例观察、社区说法和记忆
 
-Project prose identifies which milestone and reports are current. Once selected,
-the bound report determines its paths, hashes, counts, and measurements. A
-reference Mod may connect source and target roles but replaces neither authority.
-A newer exact-candidate runtime rejection takes fail-closed precedence over an
-older prose status until that status is synchronized.
+项目里的文字负责指出哪个里程碑、哪些报告是当前的；选定之后，路径、哈希、数量和测量值以那些报告为准。
+参考 mod 可以把源和目标的角色对应起来，但两种依据它都替代不了。本库只教方法，从不替代当前项目的证据。
 
-## Required Evidence Record
+出现了更新的、绑定到具体候选的实机拒绝，而项目文字还没同步时，以拒绝为准：停止晋级，保留之前的离线证据和
+这份实机报告，先更新项目状态，再计划下一个候选。
 
-For any promoted candidate or important conclusion, record at least:
+## 4. 证据记录
+
+晋级的候选或重要结论至少记录这些字段：
 
 ```yaml
-claim_id: stable-project-local-id
+claim_id: 项目内稳定的 ID
 date_utc: ISO-8601
 claim_scope: inventory | extraction | resource | candidate | package | runtime
 artifact_kind: report | mesh | material | chain | pfb | tree | archive | observation
 applicable_gates: []
 fact_class: invariant | build-sensitive | case-derived | hypothesis | rejected
-evidence_level: reference-inferred | offline-accepted | runtime-load-pass | runtime-rejected | runtime-confirmed | rejected
-game_build_id: value-or-not-applicable
-tool_versions: exact versions and hashes
-candidate_id: value-or-not-applicable
-candidate_manifest_sha256: value-or-not-applicable
+evidence_level: reference-inferred | offline-accepted | runtime-load-pass | runtime-rejected | runtime-confirmed
+game_build_id: 值或 not-applicable
+tool_versions: 确切版本和哈希
+candidate_id: 值或 not-applicable
+candidate_manifest_sha256: 值或 not-applicable
 scope:
   routes: []
   costumes: []
@@ -190,136 +161,87 @@ outputs:
   - size
   - sha256
 checks:
-  - machine-readable check and result
-observation: concise result
-limitations: what this result does not prove
+  - 机器可读的检查项和结果
+observation: 简短结果
+limitations: 这个结果不能证明什么
 sources:
-  - script/report/screenshot/user-feedback path
-supersedes: prior claim id or null
+  - 脚本 / 报告 / 截图 / 用户反馈的路径
+supersedes: 之前的 claim_id 或 null
 ```
 
-Machine reports should be self-describing and bind both the inputs they audited
-and the outputs they accepted. A report that merely says `accepted=true` but
-does not identify the candidate bytes is not a durable gate.
+机器报告要能自我说明：同时绑定它审计的输入和它接受的输出。只写 `accepted=true`、说不清是哪份字节的报告，
+不能当长期有效的闸门。
 
-`accepted=true` is also insufficient when an applicable semantic gate was never
-implemented. Record the declared gate set and coverage counts so a report cannot
-silently accept zero comparisons or omit source-material, bind-space, or route
-closure while still appearing successful.
+适用的语义闸门根本没实现时，`accepted=true` 同样不够。要记下声明的闸门集合和覆盖数量，免得报告在零次比较、
+漏掉源材质 / 绑定空间 / 路线闭合的情况下仍然显示成功。
 
-## Supersession
+## 5. 取代关系
 
-Project SOPs are often cumulative and preserve old commands or hashes. Apply
-these rules:
+项目 SOP 往往是累积写的，会留着旧命令和旧哈希。规则：
 
-- New milestones state exactly which earlier fields they supersede.
-- Older values remain historical evidence and are not silently rewritten.
-- A current-state reader starts at the newest milestone, then follows its
-  retained dependencies backward.
-- “Current ZIP,” “current candidate,” and install-tree counts live only in the
-  target project, not in generic shared contracts.
-- If a case summary cites a current value, it includes the date, build, and
-  project evidence path.
-- A newer exact-candidate runtime rejection appends a superseding state record;
-  it does not rewrite or delete the offline reports that describe narrower
-  resource/package gates.
+- 新里程碑写清它取代了之前哪些字段。
+- 旧值是历史证据，不悄悄改写。
+- 读当前状态时从最新里程碑开始，再顺着它保留的依赖往回读。
+- 「当前 ZIP」「当前候选」和安装目录的文件数只写在目标项目里，不写进共享合同。
+- 案例摘要引用当前值时，带上日期、build 和项目里的证据位置。
+- 更新的实机拒绝追加一条取代记录，不改写、不删除那些描述较窄的资源 / 包闸门的离线报告。
 
-## Matched Baselines
+## 6. 配对基线
 
-A single-variable claim requires two trees that differ only in that variable.
-This is especially important for cumulative projects.
+单变量结论需要两棵只差这一个变量的树，累积式项目尤其如此。
 
-If a new high-heel candidate is compared against an old baseline that also lacks
-new visor and attachment fixes, the diff is not high-heel-only. The correct
-response is to build a matched baseline containing every cumulative change
-except the variable under test. A gate should fail when the baseline is stale.
+新的高跟候选如果拿去和一个同样缺少新面罩、新挂件修正的旧基线比，差异就不只是高跟。正确做法是建一个包含
+除被测变量外所有累积改动的配对基线；基线过时的话，闸门应当失败。
 
-Assert both sides of the diff: the exact changed path set and the complete
-unchanged path/size/hash set. This catches incidental rebuild drift even when
-the declared variable and its intended outputs are correct. The DR03 Merchant
-backpack fix is the reference case: two body-route Chain resources changed while
-21 other runtime resources were required to remain byte-identical.
+差异两边都要断言：变了的确切路径集合，以及完整的未变路径 / 大小 / 哈希集合。这样即使声明的变量和它的预期输出
+都对，也能抓到重建时的无意漂移。参考案例是 DR03 Merchant 的背包修复：两个身体路线的 Chain 资源改变，
+另外 21 个运行时资源要求逐字节不变。
 
-## Runtime Reports And User Feedback
+## 7. 实机反馈怎么记
 
-Translate user feedback into a record before changing files:
+改文件之前，先把用户反馈整理成记录：
 
-1. Name the tested package/candidate and hash.
-2. Record route, costume, chapter, pose/action, camera view, and cold start.
-3. Separate distinct symptoms by layer: static geometry, dynamic physics,
-   transparency, draw order, routing, or load behavior.
-4. Preserve screenshots and logs under the project evidence directory.
-5. Form one or more narrow hypotheses and build isolated candidates.
+1. 写明测的是哪个包 / 候选和它的哈希。
+2. 记下路线、服装、章节、姿势 / 动作、镜头视角、是否冷启动。
+3. 不同症状按层分开：静态几何、动态物理、透明、绘制顺序、路由、加载。
+4. 截图和日志存进项目的证据目录。
+5. 形成一个或几个窄假设，分别建隔离候选。
 
-A runtime-rejected candidate can still contain a newly proven narrow positive
-observation. When an exact candidate advances past a former crash boundary but
-then exposes a new blocking visual or behavioral defect, preserve the advanced
-boundary as positive evidence and reject the candidate for the new blocker.
-Do not flatten the sequence into either “the fix failed completely” or “the
-candidate passed.” Trace the repaired value into its next consumer; symptom
-progression can establish that a prior change was active without proving the
-whole dependency closure.
+记录时的规则：
 
-Before treating a native-character screenshot as a payload rejection, record
-whether the Mod Manager actually deployed a non-zero file set and whether the
-expected target paths/hashes were present. An enabled entry with zero installed
-files is a deployment incident. It can reject that installation attempt, but it
-does not reject the packaged Mesh, PFB, materials, or Chain.
+- **一个阻挡变成另一个阻挡。** 被实机拒绝的候选仍可能带有新证明的窄正面观察。候选越过了之前的崩溃点、
+  却暴露出新的阻挡性视觉或行为缺陷时，把「越过崩溃点」记为正面证据，再因为新阻挡拒绝这个候选。
+  不要压平成「修复完全失败」或「候选通过」。把修好的值追到它的下一个读取方：症状推进能说明之前的改动生效了，
+  但不能证明整个依赖闭包。
+- **先确认真的部署了文件。** 把「截图里还是原生角色」当成对包的拒绝之前，先确认 Mod 管理器实际部署了非零个文件，
+  预期的目标路径和哈希都在。启用的条目部署了零个文件，属于部署事故：它能否定这次安装，不能否定包里的 Mesh、
+  PFB、材质或 Chain（Ada / Nyako R5）。
+- **画面方位和实现身份分开。** 用户能可靠地看出某一侧被压扁、鼓起或看似穿过身体，但这不能证明是哪条
+  带名字的镜像源骨分支动了。画面上的方位（左、右、越过身体）只当观察记下；要晋级「某个方向的源分支」结论，
+  先用显式的分支成员测试和配对候选确认。后来的证据如果只纠正了这层解读、而更大的因果层仍成立，
+  只取代那条窄结论，不丢掉有效的诊断（Luis / Wasakura r4）。
+- **验收之后。** 用户明确验收后，同样建一条绑定到候选的记录，并立即更新项目 SOP。用户没列举的场景字段
+  保留为 `not-observed`，验收不等于可以补写一个理想化的测试矩阵。
+- **只读的安装目录快照。** 获准只读检查游戏目录时，在反馈报告里逐路径保存预期 / 实际的大小和 SHA-256。
+  只写一个 `N/N` 汇总能作旁证，但用户管理的目录之后一变，就证明不了当时查过哪些路径。快照只代表那个时间点：
+  不证明更早的部署步骤，也不授权之后的安装或移除。这是 `invariant` 的记录规则，来自 Krauser r9 只有汇总观察、
+  r11 逐路径保存快照这两次的对比。
+- **一次交了几个包。** 不要把一句简短的验收默认对应到所有包。只有连续的缺陷—复测上下文能清楚指向其中一个变体时，
+  才按上下文对应，写明这一限定，其他包记 `not-observed`。否则把验收记为「候选身份未确定」，晋级前先问清楚。
+- **测过的包不再改。** 不要为了写入运行时状态而改写、重新打包测过的包，那会得到一个没有实机证据的新哈希。
+  实机报告和 SOP 的取代记录都放在测过的包之外，测过的 ZIP 字节保持不变。
+- **没看到的就记没看到。** 没观察到的冷启动、安装冲突、路线或进程状态记 `not-observed`，不要从截图推断。
+  看得见的阻挡缺陷仍然能拒绝这个候选，但正面结论只限于观察真正显示的内容。同理，离线的局部几何预览能证明
+  脚和鞋贴合，证明不了和运行时世界地面的接触。
+- **说不清测的是哪个包。** 把观察记为「有用的实机反馈，候选身份未确定」，不晋级成 `runtime-confirmed` 基线。
 
-Keep observation vocabulary separate from implementation identity. A user can
-reliably report that a visual side is compressed, inflated, or appears to cross
-the body without proving which named mirrored source-bone branch moved. Record
-the camera/view wording verbatim, then use explicit branch membership and a
-matched candidate before promoting a directional source-branch claim. If later
-evidence corrects only that interpretation while preserving the broader causal
-layer, supersede the narrow claim rather than discarding the valid diagnosis.
+## 8. 许可与隐私
 
-After an explicit acceptance, create the same candidate-bound record and update
-the project SOP immediately. Preserve scenario fields the user did not enumerate
-as `not-observed`; acceptance is not permission to backfill an idealized test
-matrix.
+锁定输入时一并记录授权限制：
 
-When live-tree inspection is authorized as read-only evidence, persist the
-per-path expected/actual size and SHA-256 rows in the feedback report. An
-aggregate `N/N` statement is useful corroboration but cannot later prove which
-paths were checked after the user-managed tree changes. The snapshot remains
-point-in-time evidence and does not authorize installation or removal. This is
-an `invariant` recording rule derived from the contrast between the Krauser r9
-aggregate observation and the r11
-[`acceptance recorder`](../../SOURCE_REFERENCES.md#local-only),
-[`machine report`](../../SOURCE_REFERENCES.md#local-only),
-and [project snapshot](../../SOURCE_REFERENCES.md#local-only).
+- 模型 / VRM 的许可元数据和允许的用途；
+- 是否允许再分发、商用、暴力内容和修改；
+- 参考 mod 的来源，以及它只在本地使用；
+- 足以证明用的是哪份私有输入的哈希。
 
-If several archives were handed off together, do not silently bind a short
-acceptance to all of them. Use the continuous defect/retest context to scope the
-binding only when it identifies one variant clearly, document that
-qualification, and leave the other archives `not-observed`. Otherwise record
-the acceptance with unresolved candidate identity and request clarification
-before promotion.
-
-Do not rewrite and repackage the tested archive to embed its new runtime status.
-That produces a different hash with no runtime evidence. Runtime reports and SOP
-supersession records remain external to the immutable tested package.
-
-Record unobserved cold-start, install-conflict, route, or process state as
-`not observed`; do not infer it from a screenshot. A visible blocking defect can
-still reject the exact candidate, but positive conclusions must remain scoped
-to what the observation actually shows. Likewise, an offline local-geometry
-preview can prove foot-to-shoe fit without proving contact against the runtime
-world floor.
-
-If the user cannot identify the exact package, classify the observation as
-useful runtime feedback with unresolved candidate identity, not as a promoted
-runtime-confirmed baseline.
-
-## Licensing And Privacy Evidence
-
-Input locking also records authorization constraints. Keep:
-
-- model/VRM license metadata and permitted use;
-- whether redistribution, commercial use, violence, or modification is allowed;
-- reference-Mod source and local-only status;
-- hashes sufficient to prove which private input was used.
-
-Do not move private payloads into SharedKnowledge. A shared lesson needs only a
-description and a link to the authorized project-local evidence.
+私有 payload 不进 SharedKnowledge。共享的教训只需要描述，必要时注明项目本地证据的位置。

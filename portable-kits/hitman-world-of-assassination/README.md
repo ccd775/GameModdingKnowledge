@@ -1,6 +1,6 @@
 # 杀手 WOA 便携包
 
-先读 [工具链](../../games/hitman-world-of-assassination/TOOLCHAIN.md) 和 [项目历史](../../games/hitman-world-of-assassination/PROJECT_HISTORY.md) 后段的固定流程。历史早期 S3 男性骨架计划被后来的 235-joint 女性 carrier 取代。
+先读 [工具链](../../games/hitman-world-of-assassination/TOOLCHAIN.md) 和 [角色替换](../../games/hitman-world-of-assassination/CHARACTER_REPLACEMENT.md) 里的固定流程。最终骨架是参考 Mod 可见载体的 235 关节女性骨架；早期以 Agent 47 的 S3 男性骨架为最终骨架的计划已放弃，经过见 [案例](../../games/hitman-world-of-assassination/cases/SIGNATURE_SUIT.md)。
 
 ```powershell
 python portable-kits/hitman-world-of-assassination/scripts/validate_prim_glb.py ../MyMod/Work/0000000000000001.PRIM.glb --carrier ../MyMod/Ref/carrier.glb --joint-policy exact --json-out ../MyMod/Work/prim-check.json

@@ -22,16 +22,13 @@ def export(game, destination):
     roots = [f'games/{game}', f'portable-kits/{game}', 'portable-kits/common', 'references', 'templates']
     for rel in roots:
         shutil.copytree(ROOT/rel, destination/rel, ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
-    for rel in ('PLAYBOOK.md','NOTICE.md','requirements.txt','SOURCE_REFERENCES.md','SOURCE_REFERENCES.json',
+    for rel in ('PLAYBOOK.md','NOTICE.md','requirements.txt','SOURCE_REFERENCES.md',
                 'portable-kits/VALIDATION.md','tools/check_repository.py','tests/test_portable_tools.py'):
         (destination/rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT/rel, destination/rel)
     provenance = json.loads((ROOT/'portable-kits/PROVENANCE.json').read_text(encoding='utf-8-sig'))
     filtered = [r for r in provenance if f'/{game}/' in r['path'] or '/common/' in r['path']]
     (destination/'portable-kits/PROVENANCE.json').write_text(json.dumps(filtered, indent=2)+'\n', encoding='utf-8')
-    refs = json.loads((ROOT/'SOURCE_REFERENCES.json').read_text(encoding='utf-8'))
-    refs = [r for r in refs if r['document'].startswith(f'games/{game}/')]
-    (destination/'SOURCE_REFERENCES.json').write_text(json.dumps(refs, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     (destination/'references/TOOLCHAIN_AND_SCRIPTS.md').write_text(
         f'# Selected Toolchain\n\n[Commands](../portable-kits/{game}/README.md)\n\n'
         '[Common tools](../portable-kits/common/README.md)\n\n[External tools](TOOL_SOURCES.md)\n', encoding='utf-8')

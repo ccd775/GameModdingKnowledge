@@ -1,488 +1,266 @@
-# Case Study: Karin Nyako Replaces Ada
+# 案例：Karin Nyako × Ada（2026-08-06）
 
-> Status: current R9 package snapshot; Thin runtime confirmed for the scoped
-> task context, Normal runtime pending
-> Project: `RE4/Karin_Nyako_Replace_Ada`
-> Snapshot date: `2026-08-06`
-> Game build: Steam `22377325`
-> Evidence level: R9 package/resource gates are `offline-accepted`; R9 Thin is
-> `runtime-confirmed-scoped` for the user-observed flat-sole task context; R9
-> Normal and unreported scenarios remain `not-observed`
-> Reuse class: mixed `invariant`, `case-derived`, `build-sensitive`, and
-> `rejected`. Every concrete route, slot, field, object value, count, bone or
-> group ID, transform, angle, threshold, version, path, and hash in this
-> snapshot is both `case-derived` and `build-sensitive` unless explicitly
-> classified otherwise. Re-measure and re-extract them for another source,
-> target, game build, or toolchain.
+游戏 build：Steam `22377325`。项目目录 `RE4/Karin_Nyako_Replace_Ada`，当前状态以项目里的 `SOP.md` 为准。
+源模型：用户提供的 Karin Nyako Normal 和 Thin 两份优化过的 Blend，可见几何和保存的形态键状态以它们为准；
+旁边的 VRM 提供二级运动（spring）的语义。参考 mod 是一个私有的 Ada 替换 mod，只用来探路线和做对照，
+不作为当前 build 的二进制依据。主线（Campaign）、画廊（Figure）、佣兵（Mercenaries）三条路线的依据是当前 build 的 Ada 资源。
 
-## Scope And Current Result
+交付是两个互相独立的 Ada 替换包，Normal 和 Thin 二选一，不能同时启用。脸是静态的，没有 Ada 原生的表情动画。
+当前候选 `R9_FLAT_SOLE_CONTACT`，包版本 `1.0.8`：
 
-This project built two independent Ada replacements from the supplied Karin
-Nyako Normal and Thin authoring sources. The current-build Ada resources own
-the Campaign, Figure, and Mercenaries runtime contracts. The optimized Blend
-files own visible source geometry and saved shape state; the adjacent VRMs
-supply secondary-motion semantics. The private reference Mod was used only as
-a route and control probe, never as current-build binary authority.
+- `Karin_Nyako_Normal_Replace_Ada_RE4R_build22377325_R9_FLAT_SOLE_CONTACT.zip`
+- `Karin_Nyako_Thin_Replace_Ada_RE4R_build22377325_R9_FLAT_SOLE_CONTACT.zip`
 
-The current candidate is `R9_FLAT_SOLE_CONTACT`, package version `1.0.8`
-(`case-derived`, `build-sensitive`). Both packages passed deterministic build,
-semantic re-import, manifest closure, clean ZIP re-extraction, and repeated ZIP
-identity. Both remain `offline-accepted` at the package/resource layer; no R9
-user report provides a complete route matrix. The later explicit acceptance is
-bound by continuous task context to the Thin archive and confirms that the
-blocking flat-sole stance was resolved sufficiently for acceptance. It does not
-confirm Normal, tail settling, Figure, Mercenaries, cold start, or other
-unreported scenarios.
+两个包的包层和资源层都是 `offline-accepted`：确定性构建、语义回读、清单闭包、干净解压比对、两次打包 ZIP 一致。
+R9 Thin 经用户实机验收，挡住验收的平底站姿问题已修复，按 `runtime-confirmed` 记，范围只到这一项。Normal 没有实机测试。
 
-Current project-local archives (`case-derived`, `build-sensitive`):
+下文所有路线、槽位、字段、对象值、数量、骨和组 ID、变换、角度、阈值、版本、路径都是 `case-derived` 加 `build-sensitive`。
+换源模型、目标角色、游戏 build 或工具链，都要重新提取、重新测量。
 
-```text
-Output/Karin_Nyako_Normal_Replace_Ada_RE4R_build22377325_R9_FLAT_SOLE_CONTACT.zip
-SHA-256 5B196E7BAC25914A6C31FAAF96560A7803DA0053F40A37FE816DFC2E59039C8D
+构建和审计脚本留在项目目录：PFB 补丁 `patch_ada_pfbs.py`，关闭 JointConstraints `disable_ada_joint_constraints.py`，
+网格 `build_karin_nyako_ada_meshes.py`，Chain `build_karin_nyako_ada_chains.py` / `audit_karin_nyako_ada_chains.py`，
+打包 `build_ada_package.py`，袖子与绳子审计 `audit_r7_sleeve_bodyrope.py`，平底与尾巴审计 `audit_r9_flat_sole_tail.py`。
 
-Output/Karin_Nyako_Thin_Replace_Ada_RE4R_build22377325_R9_FLAT_SOLE_CONTACT.zip
-SHA-256 A0C8F3439819C796166D5DEFF5A58BD909F42F1F572E19A222E0C917C0766F0B
-```
+## 1. 版本轨迹
 
-The face is static and does not provide native Ada facial animation. Normal and
-Thin are alternatives and must not be enabled together. Authoritative current
-state is in the project [`SOP.md`](../../../SOURCE_REFERENCES.md#local-only), not
-in this snapshot.
-
-## Candidate And Evidence Timeline
-
-Candidate identifiers and every concrete value in this table are
-`case-derived` and `build-sensitive`.
-
-| Candidate | Evidence | Narrow conclusion |
+| 版本 | 改动 | 结果 |
 | --- | --- | --- |
-| R1 | Both variants `runtime-rejected`: the character was invisible and only a tiny cube-like object was visible | Custom payload access did not prove that the consumed skeleton and route families matched the instantiated PFB |
-| R2 | `runtime-rejected` in Figure `00-080`: body, face, and hair stayed invisible while separated prop geometry remained visible | Updating the PFB resource table while leaving RSZ component fields native was insufficient |
-| R3 | Normal `runtime-rejected`, but body, face, hair, clothing, and materials became visible | Equal-length dual-layer PFB routing was a positive runtime result; arm twist, chest twitch, unwanted source objects, and floor penetration still rejected the candidate |
-| R4 | Offline-superseded before runtime | The candidate predated the clarified clothing intent |
-| R5 | Offline-superseded; Thin showed native Ada during a zero-file Fluffy deployment | The screenshot did not establish a binary runtime result because no candidate payload had been deployed |
-| R6 | Thin `runtime-rejected`; Normal offline-superseded | Thin `BodyRope` geometry remained present but was baked inside the body; sleeve geometry and physical bones used incoherent rest frames |
-| R7 | Thin `runtime-rejected`; Normal offline-superseded | The custom model remained visible, but the idle foot stayed on tiptoe and the tail failed to settle and tangled after lateral motion |
-| R8 | Thin `runtime-rejected`; Normal offline-superseded | A scalar `Foot -> Toe` angle was not a valid flat-sole contact contract; the feedback supplied no new tail observation |
-| R9 | Thin `runtime-confirmed-scoped`; Normal `offline-accepted-runtime-pending` | Direct authoring audits prove a nearly horizontal fitted sole plane; the later Thin-focused acceptance confirms the blocking flat-sole correction for the task-context scope, while tail solver quality and unreported routes remain not observed |
+| R1 | 首版自定义资源 | 两个变体都 `runtime-rejected`：角色不可见，只看到一个很小的方块状物体。能读到自定义资源，不代表实际读取的骨架和路线族与实例化的 PFB 对得上 |
+| R2 | 只改 PFB 资源表，RSZ 组件字段保持原生 | Figure `00-080` `runtime-rejected`：身体、脸、头发不可见，分离出来的道具几何可见 |
+| R3 | 资源表和 RSZ 字段两层同步完整的 Mesh、MDF、Chain 路径，用等长别名 `nyakon` / `nyakot` | Normal `runtime-rejected`，但身体、脸、头发、衣服、材质都出现了，路线修复本身是正结果。拒绝原因：手臂和前臂严重扭曲、像反折；右胸动态区域持续抽动；多出不想要的源对象；穿地 |
+| R4 | 按当时的理解删源对象 | 实机前就离线作废：早于用户澄清服装意图 |
+| R5 | 继续调整源对象（`Top` 移除） | 离线作废。Thin 的截图显示原生 Ada，但当时 Fluffy 部署的是零文件，截图不构成对候选内容的实机结论（见 §8） |
+| R6 | — | Thin `runtime-rejected`，Normal 离线作废：Thin 的 `BodyRope` 几何还在，但被包进了身体里；袖子的物理骨和几何用了不一致的 rest 坐标系，前臂袖子几乎垂直于手臂 |
+| R7 | 形态键按变体分别求值，加拓扑保留闸门；袖子按上臂 / 前臂分段，每段一个坐标系 | Thin `runtime-rejected`，Normal 离线作废：模型可见，但待机时脚踮着；尾巴只随角色运动，停不下来，短距离横移后缠绕 |
+| R8 | `Foot -> Toe` 的向下角度从约 30.9405° 强制到 45.8°；尾巴末端追加零权重终端辅助骨 | Thin `runtime-rejected`，Normal 离线作废：平底鞋仍然踮脚。这次反馈没有观察尾巴 |
+| R9 | 拟合 `Shoe` 的低接触平面来定鞋的坐标系；之后做膝盖固定的小腿缩短地面修正 | Thin 经用户实机验收：平底站姿已修复。Normal `offline-accepted`，实机未测。尾巴求解效果没有被观察 |
 
-Evidence must remain component-scoped. R3's visibility repair survives as a
-positive route result even though R3 is rejected overall. R5's deployment
-diagnosis does not reject its packaged Mesh/PFB bytes. R8's foot rejection does
-not reject or confirm its tail change because the user did not observe the tail
-in that report.
+证据按部件分开记：
 
-Evidence:
+- R3 整体被拒，但它的可见性修复作为正结果保留。
+- R5 的部署诊断不否定它包里的 Mesh / PFB 字节。
+- R8 因为脚被拒，这不否定也不证实它对尾巴的改动：那次反馈没有看尾巴。
 
-- [`runtime-feedback-r1.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r2.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r3.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r5-thin-deployment.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r6-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r7-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r8-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r9-thin-accepted.json`](../../../SOURCE_REFERENCES.md#local-only)
+## 2. PFB 可见性：资源表和 RSZ 字段是同一份依赖
 
-## Consumer And PFB Visibility Contract
+`invariant`（R2 / R3 证明）：PFB 在顶层资源表和实例化的 RSZ 组件字段里都存了资源路径时，两层是同一份依赖。
+资源表里预加载的资源，不一定是 `via.render.Mesh`、`via.render.ComputeSkinning`、`via.motion.Chain` 实际实例化的资源。
+两层的语义路径都要校验，依赖集合要一致。
 
-`invariant` lesson demonstrated by R2/R3: for a PFB schema that stores resource
-paths in both a top-level resource table and instantiated RSZ component fields,
-the two layers form one dependency contract. A resource preloaded from the
-table is not necessarily the resource instantiated by `via.render.Mesh`,
-`via.render.ComputeSkinning`, or `via.motion.Chain`. Validate semantic paths in
-both layers and require their dependency sets to agree.
+R2 只改了资源表，RSZ 字段仍在请求原生 Ada 资源，所以自定义资源能加载，却没有成为被渲染的角色。
+R3 在两层同步完整的 Mesh、MDF、Chain 路径，用等长别名 `nyakon`、`nyakot`。它们是 6 个 ASCII / UTF-16 码元，
+对锁定的输入保持文件大小和 RSZ 绝对对齐不变。换 build 或 schema 后，别名拼写、长度、字段偏移、出现次数、
+路线列表和资源后缀都要重新推导。
 
-The accepted project snapshot covers three current-build route families and
-thirteen PFB consumers per variant (`case-derived`, `build-sensitive`):
-Campaign `cha200`, gallery `Figure00_080`, and Mercenaries `cha800`. Current
-official PFBs, not reference-PFB copies, are the patch inputs. Campaign PFBs
-stay paired with Campaign-authored Mesh/MDF/Chain resources; Mercenaries PFBs
-stay paired with Mercenaries-authored resources.
+覆盖范围：三条当前 build 路线族，每个变体 13 个读取这些资源的 PFB。
+主线 `cha200`、画廊 `Figure00_080`、佣兵 `cha800`。补丁的输入是当前官方 PFB，不是参考 mod 的 PFB 副本。
+主线 PFB 只配主线制作的 Mesh / MDF / Chain，佣兵 PFB 只配佣兵制作的资源。
 
-R2 changed only the resource table. Its RSZ fields still requested native Ada
-resources, so the custom resources could load without becoming the rendered
-character. R3 synchronized full Mesh, MDF, and Chain paths in both layers with
-the equal-length aliases `nyakon` and `nyakot`. Those aliases are six
-ASCII/UTF-16 code units (`case-derived`, `build-sensitive`), preserving file
-size and RSZ absolute alignment for the locked inputs. Alias spelling, length,
-field offsets, occurrence counts, route list, and resource suffixes must all be
-derived again after a build or schema change.
+最后一遍 PFB 补丁另外关掉每个变体 6 个已证实的 `via.motion.JointConstraints.v0_Enabled` 字段。
+同路线的原生 JMAP 路径保留，不打包自定义 JCNS / JMAP。包里部署的是 Mesh 报告点名的、与当前原生完全一致的角色级 FBXSKEL，
+不是放在推测出来的 `.skeleton.5` 别名下的生成骨架。
 
-The final PFB pass separately disables six proven
-`via.motion.JointConstraints.v0_Enabled` fields per variant
-(`case-derived`, `build-sensitive`). It preserves same-route native JMAP paths
-and packages no custom JCNS/JMAP files. The package also deploys the exact
-current-native character-scoped FBXSKEL payloads named by the Mesh reports,
-instead of a generated skeleton at speculative `.skeleton.5` aliases.
+阻塞性的离线检查：语义解析到 EOF；字段差分只允许落在预定字段上；资源表与 RSZ 一致；输入哈希是当前 build；
+二进制形状和对齐不变；隔离环境下的第二次构建一致。R9 每个变体有 13 个确定性 PFB 输出、22 个闭合的自定义 PFB 依赖。
+这些检查只解释可见性路由，不证明动画和外观。
 
-Blocking offline checks require semantic EOF parsing, an exact allowed-field
-diff, resource-table/RSZ equality, current-build input hashes, preserved binary
-shape/alignment, and an isolated second build. R9 has thirteen deterministic
-PFB outputs and twenty-two closed custom PFB dependencies per variant
-(`case-derived`, `build-sensitive`). These checks explain visibility routing;
-they do not prove runtime animation or appearance.
+## 3. 源对象取舍与保存的形态键
 
-Evidence:
+`invariant`：构建前检查当前正式的 Blend，和备份对比，按大小写记下对象清单。旁边的 `.blend1` 是保存时的备份，
+不等于用户想要的源。本案里旧的 Normal 备份把用户删掉的对象又带了回来。
 
-- [`consumer-matrix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`pfb-r3-determinism.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-pfb-determinism-normal.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-pfb-determinism-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`patch_ada_pfbs.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`disable_ada_joint_constraints.py`](../../../SOURCE_REFERENCES.md#local-only)
+最终的对象清单按源分别定：
 
-## Source Object Intent And Saved Shape State
+| 变体 | 保留 | 物理上不存在 |
+| --- | --- | --- |
+| Normal | `Top`、`Panty`、`Obi`、`Skirt`、大写 `Shoe`、大写 `Sock` | `Fuda`、小写 `shoes`、小写 `socks` |
+| Thin | `Fuda`、大写 `Shoe`、大写 `Sock` | `Top`、`Panty`、`Obi`、`Skirt`、小写 `shoes`、小写 `socks` |
 
-`invariant` lesson: inspect the current canonical authoring file, compare it
-with backups, and record a case-sensitive object inventory before building.
-An adjacent `.blend1` is a save-state backup, not automatically the intended
-source. In this case the old Normal backup reintroduced objects the user had
-deleted.
+对象名的大小写有含义：删小写 `shoes` / `socks` 时不能连带删掉大写 `Shoe` / `Sock`。
+清单跟随当前正式 Blend 的内容，并在生成的 Mesh 资源和最终包上再核对一次。
 
-The final object contract is source-specific:
+`invariant`：删形态键之前，先求值并记录所有非零值。`Basis` 不一定是作者保存时的外观。
+形态状态、对象取舍、脚与鞋的贴合、鞋与地面的接触，是四件独立的事。
 
-| Variant | Retain | Physically absent | Classification |
-| --- | --- | --- | --- |
-| Normal | `Top`, `Panty`, `Obi`, `Skirt`, uppercase `Shoe`, uppercase `Sock` | `Fuda`, lowercase `shoes`, lowercase `socks` | `case-derived`, `build-sensitive` |
-| Thin | `Fuda`, uppercase `Shoe`, uppercase `Sock` | `Top`, `Panty`, `Obi`, `Skirt`, lowercase `shoes`, lowercase `socks` | `case-derived`, `build-sensitive` |
+Nyako 的值：
 
-Object-name case is semantic here. Removing lowercase `shoes`/`socks` must not
-remove the intended uppercase `Shoe`/`Sock`. The contract follows the current
-canonical Blend bytes and is asserted again against generated Mesh resources
-and the final package.
+- 两个变体删键前都烘焙 `Body_base:Foot_HighHeel=1.0`；
+- Normal 的 `BodyRope` 烘焙 `WithSkirt=1`、`WithObi=1`、`Breasts_small=0.75`；
+- Thin 的 `BodyRope` 只烘焙 `Breasts_small=0.75`，不能继承 Normal 专用的 `WithSkirt` / `WithObi`。
 
-`invariant` saved-state rule: evaluate and record nonzero Shape Key values
-before deleting keys. `Basis` does not necessarily represent the appearance
-the author saved. Shape-state, object inclusion, foot-to-shoe fit, and
-shoe-to-world contact are separate contracts.
+R6 Thin 的 `BodyRope` 保留了全部 17,614 个顶点、35,184 个三角形，腹部绳子看不见不是拓扑被误删，
+而是 Normal 专用的形态烘焙把完整的绳子移进了皮肤里。R7 改成按变体求值，并加了拓扑保留闸门。
+源对象看不见时，先测量求值后的形态状态和它与皮肤的穿插，不要靠删顶点去「修」。
 
-Nyako values (`case-derived`, `build-sensitive`):
+## 4. 手臂与分段袖子的坐标系
 
-- both variants bake `Body_base:Foot_HighHeel=1.0` before key removal;
-- Normal `BodyRope` bakes `WithSkirt=1`, `WithObi=1`, and
-  `Breasts_small=0.75`;
-- Thin `BodyRope` bakes only `Breasts_small=0.75`; it must not inherit the
-  Normal-only `WithSkirt` or `WithObi` states.
+R3 的手臂和前臂严重扭曲，看起来像反折。现在的 Mesh 做法：
 
-R6 Thin retained all `17,614` `BodyRope` vertices and `35,184` triangles
-(`case-derived`, `build-sensitive`). Its missing abdomen rope was therefore not
-an accidental topology deletion. The Normal-only shape bake moved the intact
-rope inside the skin. R7 corrected the variant-specific evaluation and added a
-topology-preservation gate. A hidden source object should not be "fixed" by
-deleting vertices until evaluated shape state and skin intersection are
-measured.
+- 所有动画核心骨保持当前 Ada 的 rest 不变；
+- 所有可见槽位共用一个身体包络缩放；
+- 部署与当前原生逐字节一致的 FBXSKEL 模板；
+- 源几何和保留下来的物理骨 rest 用同一个声明的方向变换（项目里叫 `donor-directional`）。
 
-Evidence:
+这套排布只有离线证据，R9 的实机验收没有单独覆盖它。
 
-- [`source-object-deletion-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`source-object-top-removal-r5.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`source-object-intent-r6.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r7-sleeve-bodyrope-thin-campaign.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r7-sleeve-bodyrope-thin-mercenaries.json`](../../../SOURCE_REFERENCES.md#local-only)
+R6 暴露了另一个相关的坐标系问题：袖子的物理骨用了方向 rest 变换，而按 KNB 权重蒙皮的袖子几何跟着另一套生成的坐标系走，
+结果前臂袖子几乎垂直于手臂。物理骨放对了，带权几何并不会自动跟着对。
 
-## Core Arms And Segmented Sleeve Frames
+R7 把相连的袖子按语义拆成左右上臂、左右前臂四段。每段只有一个源到目标的坐标系，同时用于：
 
-R3's arms and forearms were severely twisted and appeared reverse-bent. The
-current Mesh contract keeps every animation-core bone at the exact current Ada
-donor rest, applies one shared body-envelope scale to all visible slots, and
-deploys byte-identical current-native FBXSKEL templates. Source geometry and
-retained physical rest bones receive the same declared directional transfer.
-This `donor-directional` arrangement is `case-derived` and `build-sensitive`;
-its offline closure still needs runtime confirmation for R9.
+- 这段的带权几何；
+- 这段里每根保留物理骨的 rest 矩阵；
+- 这段根部的放置，以及它对应的目标动画锚点。
 
-R6 exposed a different but related frame bug. Sleeve physical bones received
-directional rest transforms while KNB-weighted sleeve geometry followed
-unmatched generated frames. The result was a forearm sleeve nearly
-perpendicular to the arm. Correct physical-bone placement alone did not make
-the weighted geometry coherent.
+跨肘部的顶点保留原来上臂 / 前臂的权重混合，袖子没有被压成一个刚性的前臂整体。
+本案每个前臂段保留 22 根物理骨、20 个正向传递；每个上臂段 2 根骨、1 个正向传递。
+离线测得的袖口平面误差约 2.15°，项目闸门是 10°。这些数量和阈值只对这个网格有效；
+可复用的是：一段相连的变形区域只归一个坐标系管。
 
-R7 partitions the connected sleeves into semantic left/right upper-arm and
-forearm segments. Each segment owns one source-to-target frame used for all of
-the following:
+## 5. 平底鞋：量鞋底平面，不量脚骨角度
 
-- the segment's weighted geometry;
-- every retained physical-bone rest matrix in the segment;
-- the segment-root placement and its target animation anchor.
-
-Vertices spanning the elbow keep their original upper-arm/forearm weighted
-blend; the sleeve is not collapsed into one rigid forearm package. The case
-snapshot has four semantic segments, with twenty-two retained physical bones
-and twenty positive transfers in each forearm segment, and two bones plus one
-positive transfer in each upper-arm segment (`case-derived`,
-`build-sensitive`). The offline cuff-plane error is about `2.15` degrees
-against a `10` degree project gate (`case-derived`, `build-sensitive`). These
-counts and thresholds are evidence for this mesh only; the reusable rule is
-coherent segment ownership and one frame per connected deformation region.
-
-Evidence:
-
-- [`runtime-feedback-r3.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r6-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r7-sleeve-bodyrope-normal-campaign.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r7-sleeve-bodyrope-normal-mercenaries.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r7-sleeve-bodyrope-thin-campaign.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r7-sleeve-bodyrope-thin-mercenaries.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`audit_r7_sleeve_bodyrope.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-mesh-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Flat Sole Plane, Not Foot-Bone Angle
-
-`invariant` separation demonstrated by R8's rejection:
+R8 被拒说明这三件事要分开（`invariant`）：
 
 ```text
-saved high-heel shape -> foot-to-shoe fit
-shoe contact plane   -> footwear orientation
-target floor         -> world-height correction
+保存的高跟形态键 -> 脚与鞋的贴合
+鞋的接触平面     -> 鞋的朝向
+目标地面         -> 世界高度修正
 ```
 
-None of these contracts proves either of the others. R8 forced the downward
-`Foot -> Toe` direction from about `30.9405` degrees to `45.8` degrees,
-introducing about `14.8595` degrees of extra pitch and about `58.34 mm` of
-front-to-back sole height difference (`case-derived`, `build-sensitive`). The
-user's runtime screenshot still showed the flat shoe standing on its toes.
-That rejects the proposition that a humanoid foot-bone angle is a sufficient
-proxy for this shoe's contact plane.
+任何一项都证明不了另外两项。R8 把向下的 `Foot -> Toe` 方向从约 30.9405° 强制到 45.8°，
+多出约 14.8595° 俯仰，鞋底前后高度差约 58.34 mm。用户的实机截图里，平底鞋仍然是踮着脚尖站的。
+这否定了「人形脚骨的角度可以代表这双鞋的接触平面」。
 
-R9 instead fits the low-contact plane of source object `Shoe`. For each side it
-constructs the source frame from the fitted plane normal and the projected
-`Foot -> Toe` direction. The target frame uses world vertical and the matching
-Ada donor's XY-forward projection. One matrix per side is then applied to both
-static weighted geometry and all descendant physical-bone rest placement.
+R9 改为拟合源对象 `Shoe` 的低接触平面。每一侧用拟合平面的法线和投影后的 `Foot -> Toe` 方向构造源坐标系；
+目标坐标系用世界竖直方向和对应 Ada 骨架在 XY 平面上的前向投影。每侧一个矩阵，同时作用于静态带权几何和所有下级物理骨的 rest。
 
-Direct measurements across the four Normal/Thin Campaign/Mercenaries authoring
-Blends (`case-derived`, `build-sensitive`) found:
+在 Normal / Thin × 主线 / 佣兵 四份制作用 Blend 上直接测得：
 
-- fitted sole tilt `0.00425-0.00451` degrees;
-- maximum front-to-back fitted height delta `5.384e-6 m`;
-- maximum plane-fit RMS `2.525e-5 m`;
-- maximum absolute animation-donor floor delta `1.183e-4 m`.
+| 量 | 实测 | 项目闸门 |
+| --- | --- | --- |
+| 拟合鞋底倾角 | 0.00425–0.00451° | 0.25° |
+| 拟合平面前后最大高度差 | 5.384e-6 m | 0.001 m |
+| 平面拟合最大 RMS | 2.525e-5 m | 0.0005 m |
+| 与 Ada 动画骨架地面的最大绝对偏差 | 1.183e-4 m | 0.001 m |
 
-The corresponding project gates are `0.25` degrees, `0.001 m`, `0.0005 m`, and
-`0.001 m` (`case-derived`, `build-sensitive`). A global-minimum floor gate is
-not sufficient: one toe point can touch the floor while the rest of a pitched
-sole remains elevated. Measure plane tilt, front/back delta, fit residual, and
-floor offset independently.
+只看全局最低点不够：一个脚尖点碰到地面，倾斜鞋底的其余部分仍可能悬空。平面倾角、前后高度差、拟合残差、地面偏移要分别测。
 
-R9's direct audit is `offline-accepted`. The user's later explicit acceptance,
-recorded in `runtime-feedback-r9-thin-accepted.json`, promotes the Thin
-flat-sole correction to `runtime-confirmed-scoped` for the continuous task
-context. Normal and every unreported route/scenario remain pending or
-`not-observed`; the acceptance does not turn the numeric frame/offset values
-into shared constants.
+R9 的直接审计是 `offline-accepted`；之后用户对 Thin 的实机验收把平底修正提升为 `runtime-confirmed`，范围只到 Thin 的这次复测。
+这些坐标系和偏移数值不因此变成通用常量。
 
-Evidence:
+## 6. 先定朝向，再做地面修正
 
-- [`runtime-feedback-r8-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r9-thin-accepted.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-flat-sole-tail-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`audit_r9_flat_sole_tail.py`](../../../SOURCE_REFERENCES.md#local-only)
+鞋底平面变换和竖直地面修正是两步，有先后。R9 定好鞋的坐标系之后，再做 Nyako 专用的
+`knee-fixed-lower-leg-shortening` 修正：
 
-## Ground Correction After Orientation
+- `Shoe`、`Sock`、`ankle_ribbon` 整体刚性移动；
+- `Body_base` 和 `leg_ribbon` 的位移从脚踝处的全量线性递减到固定膝盖处的零；
+- 膝盖以上的几何不动。
 
-The sole-plane transform and the vertical floor correction are ordered,
-separate operations. After R9 establishes the shoe frame, it applies a
-Nyako-specific `knee-fixed-lower-leg-shortening` correction. `Shoe`, `Sock`,
-and `ankle_ribbon` move rigidly. `Body_base` and `leg_ribbon` receive a
-piecewise-linear displacement from the ankle to zero at the fixed knee.
-Geometry above the knee remains fixed.
+最终偏移 `0.0316411698004231 m`，过渡区从脚踝 Z `0.1491939276456833 m` 到膝盖 Z `0.5272403955459595 m`。
+这些是 Nyako / Ada 的实测值。方法参考了 [Riptide / Luis 案例](LUIS_KARIN_RIPTIDE.md)，但没有沿用那边的任何数值。
 
-The final offset is `0.0316411698004231 m`, with the transition measured from
-ankle Z `0.1491939276456833 m` to knee Z `0.5272403955459595 m`
-(`case-derived`, `build-sensitive`). These are Nyako/Ada measurements. The
-method pattern was informed by the Riptide/Luis case, but none of that case's
-numeric values were reused.
+可复用的原则：鞋和饰品这类刚性美术件整体移动，只对身体做补偿，并让补偿在一个稳定的解剖边界处衰减到零。
+附着几何动了，专用物理骨的 rest 也要做同样的有界修正。要验三角形朝向、退化三角形、刚性部件是否保形、
+与目标地面的误差、变形姿势。离线用的 Ada 骨架地面只是离线参考，不证明与运行时每一种地表的碰撞。
 
-The reusable principle is to preserve rigid footwear/accessory artwork while
-fading body-only compensation to a stable anatomical boundary. Apply the same
-bounded correction to dedicated physical rests when their attached geometry
-moves. Validate triangle orientation, degeneracy, rigid-part preservation,
-target-floor error, and deformation poses. An offline donor floor remains an
-offline reference, not proof of collision with every runtime surface.
+## 7. 胸部静态回退与尾巴终端
 
-Evidence:
+R3 报告右胸动态区域持续抽动。本案的处理：VRM 里对称的两个胸部 spring 组 `61` 和 `62` 都改成静态，Mesh 里的骨保留。
+两侧一起处理，避免出现左右不对称的求解设置。这只证明序列化后的资源里没有胸部 Chain 求解，不证明 R9 实机里的胸部外观。
 
-- [`r9-mesh-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-flat-sole-tail-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`build_karin_nyako_ada_meshes.py`](../../../SOURCE_REFERENCES.md#local-only)
+R7 报告尾巴只随角色运动、停不下来，短距离横移后缠绕。R8 / R9 在 `Tail_005` 之后追加一根共线、零权重、不参与变形的终端辅助骨。
+最终 Chain 路径是 `Tail_001` 到 `Tail_005` 加这根辅助骨，共 6 个节点。完整的 `VFRPosition` 回复、阻尼、衰减和角度参数留在项目报告里，
+不在这里当作可复用的调参预设。
 
-## Chest Static Fallback And Tail Terminal
+`invariant`（拓扑）：优化过程删掉了源模型的末端骨时，在前面加一个静态父节点，不等于在后面补一根真正的终端辅助骨。
+要证明：辅助骨在每个读取它的 Mesh 里都存在；回读后正权重分配为零，确实不变形；它闭合了每一条 Chain 路径；用的是最终的 rest 几何。
+之后再把拓扑、坐标系、参数、碰撞当作独立的几项分别验证。
 
-R3 reported continuous twitching in the right-chest dynamic region. The
-current case policy makes both symmetric VRM chest spring groups `61` and `62`
-static while retaining their Mesh bones (`case-derived`, `build-sensitive`).
-Suppressing both sides avoids an asymmetric authored solver policy. It proves
-the serialized resources contain no chest Chain solve; it does not prove R9's
-runtime chest appearance.
+R9 的 Chain 输出离线确定、语义回读通过。R8 的实机截图没有观察尾巴，所以终端辅助骨和求解参数都还没有实机证据。
 
-R7 reported that the tail moved only with character motion, failed to settle,
-and tangled after short lateral movement. R8/R9 append a collinear,
-zero-weight, nondeforming terminal helper after `Tail_005`. The final Chain path
-contains `Tail_001` through `Tail_005` plus the helper, for six nodes
-(`case-derived`, `build-sensitive`). The complete `VFRPosition` recovery,
-damping, reduction, and angle profile stays in the project reports rather than
-being copied here as a reusable tuning preset.
+## 8. 零文件部署不等于内容被拒
 
-`invariant` topology lesson: when optimization removes the source terminal,
-prepending a static parent is not equivalent to appending a real terminal
-helper. Prove the helper exists in every consuming Mesh, is nondeforming by
-zero positive weight assignments after re-import, closes every Chain path, and
-uses the final rest geometry. Then validate topology, frames, tuning, and
-collision as separate contracts.
+导入 Fluffy 的 R5 Thin ZIP 与发布的 ZIP 逐字节一致，缓存也列出了预期的包内容。但在用户截到原生 Ada 的那一刻，
+`installed.ini` 里对应的段落 `file=` 记录为零，预期的 49 个运行时目标在游戏目录里一个都不存在。
+候选内容根本没有部署，看到原生 Ada 是正常的。
 
-R9 Chain outputs are deterministic and semantically re-read offline. R8's
-runtime foot screenshot did not observe tail behavior, so the terminal and
-solver profile remain runtime-pending.
+诊断顺序（`invariant`）：
 
-Evidence:
+1. 把观察绑定到确切的包或清单；
+2. 核对 Mod 管理器的部署记录；
+3. 核对运行时目录里预期的目标路径和哈希；
+4. 这些都对了，才去查 PFB、Mesh、材质、骨架或 Chain 的内容。
 
-- [`runtime-feedback-r3.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`runtime-feedback-r7-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chain-build-normal.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chain-build-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chain-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-flat-sole-tail-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`build_karin_nyako_ada_chains.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`audit_karin_nyako_ada_chains.py`](../../../SOURCE_REFERENCES.md#local-only)
+部署已证实为空时，不要因为一张截图去改别名或重建内容。旧条目用 Mod 管理器的正常流程移除或禁用；
+不要整份删掉 `installed.ini`，也不要递归清空游戏的 `natives` 目录。
 
-## Zero-File Deployment Is Not A Content Rejection
+## 9. 打包闭包
 
-The R5 Thin ZIP imported into Fluffy was byte-identical to the released ZIP,
-and its cache enumerated the expected archive contents. During the user's
-native-Ada screenshot, however, the matching `installed.ini` section contained
-zero `file=` records and all forty-nine expected runtime targets were absent
-from the game directory (`case-derived`, `build-sensitive`). Native Ada was
-therefore the expected result: the candidate payload had not been deployed.
+R9 每个变体有 49 个运行时资源、22 个闭合的自定义 PFB 引用。打包闸门要求：
 
-`invariant` diagnostic order:
+- 只使用报告里列出的输入；
+- 没有任何禁止的源文件、streaming 文件或对照资源；
+- 展开目录的闭包完全一致；
+- 干净解压 ZIP 后与展开目录一致；
+- 第二次打包的哈希相同。
 
-1. bind the observation to an exact archive or manifest;
-2. verify the Mod Manager's deployment records;
-3. verify expected target paths and hashes in the runtime tree;
-4. only then diagnose PFB, Mesh, materials, skeleton, or Chain content.
+ZIP 根目录只有 `modinfo.ini`、包说明、清单和 `natives/`，没有多一层外壳目录。
+构建过程没有启动 RE4 或 Fluffy，也没有写游戏目录。打包只把包层结论提到 `offline-accepted`，
+不证明加载、外观、动画、物理、地面接触或路线覆盖。
 
-Do not mutate aliases or rebuild content from a screenshot when deployment is
-proven empty. Remove or disable stale entries through the Mod Manager's normal
-workflow; do not delete the whole `installed.ini` or recursively clear the
-game's `natives` tree.
+## 10. 多个变体一起交付时，验收记在谁头上
 
-Evidence:
+R9 同时交付了 Normal 和 Thin 两个包，用户的验收没有点名是哪一个。前面几轮的缺陷和截图都是 Thin，交付时也明确请用户复测 Thin，
+所以验收只记在 Thin 上，Normal 仍是未测。
 
-- [`runtime-feedback-r5-thin-deployment.json`](../../../SOURCE_REFERENCES.md#local-only)
+做法：多个包一起交付时，只有上下文能明确指认一个候选，才把一句简短的验收归给它；否则保持候选身份未定，先问清楚。
+实机记录放在包外，测过的 ZIP 不再改动，保证验收对应的仍是那份字节。
 
-## Deterministic Package Closure
+## 11. 被推翻的假设
 
-Each R9 variant contains fifty-five total files, forty-nine runtime resources,
-and twenty-two closed custom PFB references (`case-derived`,
-`build-sensitive`). The package gate requires report-listed inputs only, zero
-forbidden source/streaming/control resources, exact expanded-folder closure,
-clean ZIP re-extraction equality, and an identical second archive hash. The ZIP
-root contains `modinfo.ini`, package documentation, the manifest, and
-`natives/`, with no extra enclosing directory.
+均为 `rejected`，只在下面这个窄范围内成立：
 
-The build did not launch RE4 or Fluffy and did not write the game directory.
-Packaging raises only the package claim to `offline-accepted`; it cannot prove
-loading, appearance, animation, physics, floor contact, or route coverage.
+- 只替换 PFB 资源表，未改的 RSZ 组件字段就会实例化自定义资源。
+- 资源表和 RSZ 绑定不一致的 PFB，只要部署一个修正过的骨架别名就能修好。
+- 旁边的 `.blend1` 自然比当前正式 `.blend` 更代表制作意图。
+- `BodyRope` 看不见，说明它的顶点被删了。
+- 袖子物理骨的 rest 放对了就够，哪怕袖子几何用的是另一套坐标系。
+- 有明显跨肘权重的相连袖子，可以用一个刚性前臂变换处理。
+- 脚骨的向下角度能代表平底鞋的接触平面。
+- 全局最低的一个顶点贴地，说明鞋底是平的。
+- 保存的高跟形态键证明了与世界地面的接触。
+- 离线有效的 Chain 证明实机能稳定下来、不缠绕。
+- 在核对部署记录和运行时目标之前，一张原生角色的截图就能否定 mod 内容。
+- 确定性打包验收等于实机确认。
 
-Evidence:
+## 12. 可复用顺序
 
-- [`final-package-normal.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`final-package-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`package-resource-map-normal.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`package-resource-map-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`build_ada_package.py`](../../../SOURCE_REFERENCES.md#local-only)
+1. 解读实机反馈之前，先锁定当前官方资源、工具、源文件哈希和确切的候选。
+2. 建当前 build 的「资源 → 读取它的组件 / 槽位」表，把 PFB 资源表和 RSZ 字段当作一份语义依赖一起改。
+3. 按大小写审计正式源文件的对象取舍；删形态键之前先求值。
+4. 动画核心骨的 rest 和源几何 / 物理骨的变换分开处理；相连的附件拆成坐标系一致的语义段。
+5. 脚与鞋的贴合、鞋底平面朝向、世界高度修正分开做；量平面，不量单个极值点。
+6. Chain 的拓扑、终端补全、参数、碰撞是独立的几项；产品能接受丢掉二级运动时，可以用有范围的静态回退。
+7. 先验部署，再查内容；零文件事故记为部署问题，不记为二进制内容被拒。
+8. 一次只出一个能归因的候选；保留旧的反例；整体被拒的候选里已证实的子项只在窄范围内保留。
+9. 资源回读、与干净的第二次构建比对、ZIP 重新解压比对；没有针对确切候选的反馈之前，实机状态一律记为未测。
 
-## Scoped Acceptance With Multiple Delivered Variants
+## 13. 转折点
 
-After the R9 handoff, the user replied `验收通过。` The handoff contained both
-Normal and Thin archives, so the short message was not automatically evidence
-for both packages. Continuous context identified the active retest as Thin: the
-preceding runtime defects and screenshots were Thin-focused, and the final
-handoff explicitly asked for a Thin R9 retest.
+- R2 → R3：只改资源表，角色仍不可见；两层同步后角色出现。PFB 的资源表和 RSZ 字段从此按一份依赖处理。
+- R5：截图是原生 Ada，没有急着改内容，而是去查 `installed.ini`，发现部署是零文件。
+- R6：`BodyRope` 「丢了」，先数顶点和三角形，发现拓扑完整，问题在 Normal 专用的形态烘焙。
+- R8 → R9：把脚骨角度多压了约 15° 仍然踮脚，于是不再调脚骨角度，改为直接拟合鞋底平面。
 
-The project therefore records Thin as `runtime-confirmed-scoped` for the
-reported task context and leaves Normal, exact route/chapter/costume, Figure,
-Mercenaries, cold start, conflict priority, rollback, and tail-specific behavior
-as `not-observed`. The qualification is part of the evidence record rather than
-an informal assumption.
+## 14. 未解决 / 未检查
 
-`invariant` evidence rule: when several archives are delivered together, bind a
-short acceptance only if continuous context identifies one candidate clearly;
-otherwise retain unresolved candidate identity and request clarification. Keep
-the runtime report outside the tested ZIP so the accepted archive hash remains
-unchanged.
+- 未测：Normal 的全部实机表现；Thin 的具体路线、章节和服装、Figure、佣兵、冷启动、与其他 mod 的冲突优先级、回滚；
+  尾巴能否稳定、是否还会缠绕（终端辅助骨和求解参数）；R9 实机里的胸部外观；R9 手臂和袖子排布的单独实机确认。
+- 脸是静态的，没有 Ada 原生的表情动画。
+- 胸部二级运动被有意放弃（`61` / `62` 组静态）。
+- 地面修正以离线的 Ada 骨架地面为参考，没有验证与运行时各种地表的接触。
 
-Evidence:
-
-- [`runtime-feedback-r9-thin-accepted.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Rejected Shortcuts
-
-Preserve these conclusions narrowly:
-
-- `rejected`: PFB resource-table replacement alone makes the custom resources
-  instantiated by unchanged RSZ component fields;
-- `rejected`: deploying a corrected skeleton alias alone fixes a PFB whose
-  resource table and RSZ bindings disagree;
-- `rejected`: an adjacent `.blend1` is automatically newer authoring intent
-  than the current canonical `.blend`;
-- `rejected`: a visually missing `BodyRope` proves its vertices were deleted;
-- `rejected`: correct sleeve physical-bone rests are sufficient when sleeve
-  geometry uses a different coordinate frame;
-- `rejected`: one rigid forearm transform is valid for a connected sleeve that
-  has meaningful cross-elbow weighting;
-- `rejected`: a foot-bone downward angle represents a flat shoe's contact
-  plane;
-- `rejected`: one global minimum vertex at floor height proves a sole is flat;
-- `rejected`: a saved high-heel Shape Key proves world-floor contact;
-- `rejected`: an offline-valid Chain proves runtime settling or freedom from
-  tangling;
-- `rejected`: a native-character screenshot rejects Mod content before
-  deployment records and runtime targets are verified;
-- `rejected`: deterministic package acceptance is runtime confirmation.
-
-## Reusable Diagnostic Sequence
-
-For a similar character replacement:
-
-1. Lock current official resources, tools, source hashes, and the exact
-   candidate before interpreting runtime feedback.
-2. Build a current-build consumer matrix and patch PFB table and RSZ fields as
-   one semantic dependency contract.
-3. Audit canonical source-object intent case-sensitively and evaluate saved
-   Shape Keys before deleting them.
-4. Separate animation-core donor rests from source-geometry/physical transfers;
-   partition connected attachments into coherent semantic frame packages.
-5. Separate foot-to-shoe fit, sole-plane orientation, and world-height
-   correction; measure a plane rather than one extremal point.
-6. Treat Chain topology, terminal completion, settings, and collision as
-   independent gates; use a scoped static fallback when the product accepts
-   lost secondary motion.
-7. Verify deployment before content diagnosis, and preserve zero-file incidents
-   as deployment evidence rather than binary rejection.
-8. Build one attributable candidate, retain old negative controls, and keep
-   positive subcontracts from an otherwise rejected candidate narrowly scoped.
-9. Re-import resources, compare a clean second build, re-extract the ZIP, and
-   keep runtime status pending until exact-candidate feedback exists.
-
-## Rights And Privacy Boundary
-
-The embedded avatar metadata is restrictive, includes an `OnlyAuthor` use
-condition, prohibits redistribution, and restricts violent usage. The supplied
-assets are treated only as authorization for this private local technical
-build. No Blend, FBX, VRM, texture, private reference-Mod payload, generated
-runtime resource, or install-tree copy is stored in SharedKnowledge. Technical
-acceptance does not expand the rights holder's license.
-
-## Key Evidence
-
-- [`SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`input-lock.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`consumer-matrix.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`source-object-intent-r6.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-mesh-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-flat-sole-tail-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chain-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-pfb-determinism-normal.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`r9-pfb-determinism-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`final-package-normal.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`final-package-thin.json`](../../../SOURCE_REFERENCES.md#local-only)
+版权：源模型内嵌的头像元数据是限制性的，使用条件为 `OnlyAuthor`，禁止再分发，并限制暴力用途。
+提供的素材只当作本次私有本地技术构建的授权。本库不保存任何 Blend、FBX、VRM、贴图、参考 mod 内容、生成的运行时资源或安装目录副本。
+技术上验收通过不扩大权利人的授权。

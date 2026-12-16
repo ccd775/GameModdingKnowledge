@@ -1,301 +1,168 @@
-# Case Study: Karin Chrome Replaces Merchant
+# 案例：Karin Chrome 替换 Merchant（2026-08-06）
 
-> Status: R1 received task-local runtime regression feedback; exact R2 package
-> accepted by the user
-> Project: `RE4/Karin_Chrome_Replace_Merchant`
-> Snapshot date: 2026-08-06
-> Game build: Steam `22377325`
-> Evidence level: R2 is `runtime-confirmed` for the user's explicit acceptance
-> of the unique delivered package and its two stated regressions; detailed
-> route, action, cold-start, and lighting fields were not enumerated
-> Reuse class: mixed invariant, case-derived, rejected, and build-sensitive;
-> all material constants, transforms, routes, suffixes, and hashes are case data
+项目目录 `RE4/Karin_Chrome_Replace_Merchant`，游戏 Steam build `22377325`，替换商人路由 `cha700`。
+源模型：锁定的优化版 Blend 提供几何和图集组织；同源 VRM 提供材质绑定和物理语义。参考 mod 是一个私有的、已经成功的 Merchant 替换，
+只当路由和格式的证据。构建过程没有启动 RE4，没有操作 Fluffy Mod Manager，没有安装包，没写游戏目录，也没改官方 PAK；
+部署和实机测试都由用户做。R2 经用户实机验收。
 
-## Scope And Result
+本案数值只对这个快照有效：路由与后缀路径、4 个 Mesh 和 4 个 MDF 别名、237 骨的 FBXSKEL、Chain 组、全部 PBR 常量、缩放
+`1.5166894441905066`、两次全局 Z 偏移、BC7 阈值。换源模型、目标、build 或工具版本，都要重新提取、重新测量。
+工具快照：Blender `4.5.12 LTS`、RE Mesh Editor `0.66`、RE Chain Editor `14.0`、DirectXTex 的 CPU BC7 编码、项目内固定版本的脚本。
+这是可复现的案例快照，不是长期的工具推荐。
 
-This project replaces Merchant route `cha700` with Karin Chrome. The locked
-optimized Blend supplies authored geometry and atlas organization; the sibling
-VRM supplies material-binding and physics semantics; a private successful
-Merchant replacement supplies route and format evidence only. The build did not
-launch RE4, operate Fluffy Mod Manager, install the package, write the game
-directory, or modify official PAKs. Deployment and runtime testing were
-user-owned.
+源许可禁止再分发，并限制了若干用途。源 Blend / FBX / VRM、贴图、私有参考 mod 和生成的运行时文件都不随本库发布；
+技术验收和实机验收都不扩大这些权利。
 
-R1 passed its declared offline gates. User screenshots then showed two narrow
-runtime regressions: the long hanging sleeve straps stayed pure white, and the
-feet were slightly below the visible world surface. Those screenshots did not
-repeat the R1 archive hash, so they remain task-local regression evidence rather
-than strict exact-package promotion evidence.
+## 版本轨迹
 
-R2 made two scoped corrections:
-
-- assign the previously unbound `ArmBelts` triangles to a dedicated cool-gray,
-  non-emissive PBR material and private roughness texture;
-- translate the complete character Mesh and rest skeleton upward rigidly,
-  without reshaping the feet, ankles, shoes, or lower legs.
-
-The user explicitly stated that acceptance passed immediately after the unique
-R2 handoff:
-
-```text
-Output/Karin_Chrome_Replace_Merchant_RE4R_build22377325_R2.zip
-Size 43,636,382 bytes
-SHA-256 ADED05FF3467120DCB6ED27CB8E6C5015D157C289F00DBD8CA033E2379D98FCA
-```
-
-The user did not repeat the hash or itemize the runtime matrix. The project
-report records the immediate-handoff binding and leaves costume, chapter,
-action, lighting, cold-start, process, conflict, and rollback fields as
-`not-observed`.
-
-## Evidence Timeline
-
-| Candidate | Runtime result | Narrow conclusion |
+| 版本 | 改动 | 实机结果 |
 | --- | --- | --- |
-| R1 task-local feedback | Hanging sleeve straps appeared invariant white; feet appeared slightly below the scene surface | Offline source/material closure and a native-Mesh minimum-Z match did not prove these runtime appearance/contact details |
-| R2 `ADED05FF...8FCA` | User explicitly stated acceptance passed | The isolated strap material override plus rigid whole-character lift were sufficient for the accepted handoff scope |
+| R1 | 通过声明的全部离线闸门；角色最低点与原生 Merchant 网格最低点（约 `-2.771882 mm`）一致 | 用户截图：长垂的袖带一直是纯白；脚略低于可见地面（`runtime-rejected`） |
+| R2 | 原本没有绑定材质的 `ArmBelts` 三角形，改用专用的冷灰、非自发光 PBR 材质和私有粗糙度贴图；整个角色网格和静止骨架刚性上移 `2.771882 mm`，脚、踝、鞋、小腿不变形 | 交付后用户随即验收（`runtime-confirmed`） |
 
-R1 remains an immutable rollback artifact and historical baseline. R2 acceptance
-does not turn its exact color, roughness, scale, or translation into reusable
-constants.
+- R1 的截图没有带包哈希，算本任务内的回归证据，不算绑定到某个具体包的证据。离线的源与材质闭合、与原生网格最低 Z 一致，
+  都证明不了这两处实机外观和触地细节。
+- R2：只针对袖带的材质覆盖，加上整个角色刚性上移，对这次验收的范围足够。
 
-## Constant-White Material Diagnosis
+R1 作为回滚包和历史基线原样保留。R2 被验收，不等于它的颜色、粗糙度、缩放和平移成了可复用的常量。
 
-### Localize the visible surface before editing shaders
+用户没有复述包哈希，也没有逐项列出实机测试的范围。项目报告记录的是「R2 交付后随即验收」这一对应关系，服装、章节、动作、光照、
+冷启动、进程、冲突和回滚这些字段都记为 `not-observed`。
 
-`invariant` diagnostic method:
+## 1. 常亮白色材质
 
-1. Reproduce the camera direction with neutral source renders.
-2. Render front, rear, and both sides because narrow hanging parts can overlap
-   clothing in one view.
-3. Filter source objects or apply temporary diagnostic tints until the visible
-   region maps to one source object and triangle set.
-4. Remove all diagnostic overrides before building runtime resources.
+### 先把截图区域对到源物体上
 
-The left-side isolated render identified the reported straps as `ArmBelts`.
-This was more reliable than guessing from the screenshot, object naming, or
-atlas color alone. A diagnostic renderer should derive camera framing from the
-scoped geometry bounds, create a neutral World when the source scene has none,
-and reject blank or clipped output.
+`invariant`（诊断方法）：
 
-### Audit primitive bindings, not only Blender material slots
+1. 用中性的源渲染复现截图的相机方向。
+2. 前、后、左、右都渲染：细长的垂挂件在某个视角里会和衣服重叠。
+3. 筛选源物体，或临时上诊断色，直到可见区域对到一个源物体和一组三角形。
+4. 构建运行时资源之前，去掉所有诊断覆盖。
 
-`invariant` material rule, demonstrated by this case:
+左侧的单独渲染把报告的袖带定位为 `ArmBelts`，比凭截图、物体名或图集颜色猜要可靠。诊断渲染器（项目脚本
+`render_chrome_source_diagnostic.py`）按所选几何的包围盒取景，源场景没有 World 时自建一个中性 World，空白或被裁切的输出判为失败。
 
-For every source glTF/VRM mesh primitive, record either a valid material index
-or an explicit unbound state. An importer or optimized Blend may synthesize a
-slot such as `Default_Material`; that slot is a fallback representation, not
-proof of an authored source material binding.
+### 审计 primitive 的材质绑定，不只看 Blender 材质槽
 
-The Chrome VRM audit found 17 mesh primitives and 11 materials. Exactly one
-primitive was unbound: mesh 8, `RETARGETED__ArmBelts.baked`, containing 3,416
-triangles. The optimized Blend consequently assigned all of those triangles to
-`Default_Material`. A closure report that merely followed this synthesized slot
-to an atlas page could look complete while preserving an unintended white
-fallback.
+`invariant`（材质规则，另见[技术合同](../TECHNICAL_CONTRACTS.md) §4.2）。
 
-Material closure therefore needs two separate assertions:
+源 glTF / VRM 的每个 mesh primitive，要么记下有效的材质索引，要么明确记为未绑定。导入器或优化版 Blend 可能合成出
+`Default_Material` 这样的槽，它只是回退表示，证明不了源里有这个绑定。
 
-- structural closure: every final triangle resolves through Mesh material,
-  MDF entry, texture set, and runtime render class;
-- semantic closure: every source primitive has an authored binding or a
-  documented intentional fallback/override.
+Chrome 的 VRM 审计（项目脚本 `audit_chrome_vrm_mesh_materials.py`）：17 个 mesh primitive，11 个材质。恰好一个 primitive 没有绑定：
+mesh 8 `RETARGETED__ArmBelts.baked`，3,416 个三角形。优化版 Blend 因此把它们全部分给了 `Default_Material`。
+只顺着这个合成槽查到图集页的闭合报告看起来是完整的，却把一个不该有的白色回退保留了下来。
 
-Unbound primitives must be counted explicitly. Zero unbound primitives is not
-always required, but silently treating them as ordinary authored materials is
-not acceptable.
+所以材质闭合要两条分开的断言：
 
-### Constant white does not imply missing emissive
+- 结构闭合：每个最终三角形都能经 Mesh 材质、MDF 条目、贴图组、运行时渲染类走通；
+- 语义闭合：每个源 primitive 都有制作时的绑定，或者有文档写明的有意回退或覆盖。
 
-`rejected` sufficiency claim:
+未绑定的 primitive 要明确计数。不要求一定为零，但不能把它们当普通材质悄悄放过。
 
-> A surface that remains white under lighting must be missing its glow or
-> emissive setup.
+### 常亮白色不等于缺自发光
 
-The source VRM had zero emissive materials. The Blend Principled material saved
-an emission strength of `1.0`, but its emission color was black and the socket
-was not linked into an active emission path. Saved socket values without graph
-connectivity do not contribute to the rendered shader.
+`rejected`：受光照仍然常白的表面，一定是缺了发光或自发光设置。
 
-Before adding emission, audit all of these layers:
+源 VRM 没有任何自发光材质。Blend 的 Principled 材质里存着自发光强度 `1.0`，但自发光颜色是黑的，插口也没有接到生效的自发光路径上。
+没有连线的插口数值不影响渲染。
 
-- primitive `material` binding in the source container;
-- base-color factor and texture;
-- emissive factor and emissive texture;
-- Blender node links from texture/value sockets through BSDF to output;
-- final Mesh material name/index, MDF master material and parameters, and TEX
-  paths/channels.
+加自发光之前，逐层审计：
 
-A missing or fallback material commonly renders bright/default white. Adding
-emission can amplify the symptom and erase useful lighting response. Diagnose
-binding and base PBR first.
+- 源容器里 primitive 的 `material` 绑定；
+- 基础色系数和贴图；
+- 自发光系数和自发光贴图；
+- Blender 节点从贴图或数值插口经 BSDF 到输出的连线；
+- 最终 Mesh 的材质名和索引、MDF 母材质和参数、TEX 路径和通道。
 
-### Isolate the override to the proven triangle set
+缺失或回退的材质通常渲染成亮的默认白。加自发光会放大症状，还会抹掉有用的光照响应。先查绑定和基础 PBR。
 
-`invariant` candidate-design rule with a `case-derived` implementation:
+### 覆盖只落在已证明的三角形上
 
-When the source semantic is missing and runtime evidence identifies one bounded
-surface, create a dedicated material class or derived texture only for that
-triangle set. Assert that every other source-to-runtime material mapping is
-unchanged.
+规则是 `invariant`，实现是 `case-derived`。源语义缺失、而实机证据指向一块有界的表面时，只为这组三角形建专用的材质类或派生贴图，
+并断言其余所有源→运行时的材质映射不变。
 
-R2 mapped only the 3,416 `ArmBelts` triangles to
-`KR_Chrome_ArmBelts_CoolGray`, used `BaseColor=[0.48, 0.58, 0.78, 1.0]`, packed
-roughness `0.70`, and disabled emissive. Those values are a runtime-accepted
-choice for this character, not a generic strap preset. The reusable lesson is
-the isolated ownership and complete MDF/TEX readback, not the constants.
+R2 只把 3,416 个 `ArmBelts` 三角形映射到 `KR_Chrome_ArmBelts_CoolGray`：`BaseColor=[0.48, 0.58, 0.78, 1.0]`，打包的粗糙度 `0.70`，
+关闭自发光。这些值是这个角色在实机上被接受的选择，不是通用的带子预设。可复用的是「隔离到这组三角形」和「完整回读 MDF / TEX」，不是常量。
 
-## Ground Contact Diagnosis
+## 2. 触地
 
-### Native geometry minimum is not automatically the world plane
+### 原生网格最低点不是世界地面
 
-`invariant`, reinforced by both Merchant cases:
+`invariant`，两个 Merchant 案例都印证了。目标或原生 Mesh 的最低 Z 是几何测量，可能包含鞋底厚度、特定姿势的顶点、隐藏几何
+或坐标约定，本身证明不了场景的运行时接触面。按候选包围盒推出来的预览地面跟着候选走，也暴露不了触地错误
+（见 [Cloth04 案例](MERCHANT_KARIN_CLOTH04.md)）。
 
-A target/native Mesh minimum Z is a geometry measurement. It may include sole
-thickness, pose-specific vertices, hidden geometry, or a coordinate convention;
-it does not by itself prove the scene's runtime contact plane. Likewise, a
-preview floor derived from candidate bounds follows the candidate and cannot
-independently expose a contact error.
+R1 与审计过的原生 Merchant 最低点（约 `-2.771882 mm`）一致，实机截图里仍对可见地面有轻微穿插。R2 改以报告的场景接触为依据，
+把角色上移 `2.771882 mm`，最终身体最低点在导出精度内约为零。这些测量是本案数值，新项目要重新测量自己的目标和运行时场景。
 
-R1 matched the audited native Merchant minimum at approximately
-`-2.771882 mm`, yet the runtime screenshot still showed slight penetration
-against the visible scene surface. R2 instead used the reported scene contact as
-feedback and moved the character upward by `2.771882 mm`; the final body minimum
-was approximately zero within export precision. These measurements are
-case-derived. A new project must re-measure its own target and runtime scene.
+### 什么时候用整体刚性平移
 
-### Choose rigid whole-character correction only when its invariants hold
+决策方法是 `invariant`，R2 的位移是 `case-derived`。
 
-`invariant` decision method; R2's displacement is `case-derived`:
+证据表明组装、脚和鞋的贴合、比例、局部变形都已正确，剩下的只是一个共同的世界放置偏移时，用整体刚性平移。同一个平移要作用于
+每个参与的 Mesh 分区，以及用来推导 bind 和骨架资源的静止骨架。不要只挪可见的鞋顶点而把它们的枢轴留在原地。
 
-Use a common rigid translation when evidence says the authored assembly,
-foot-to-shoe fit, proportions, and local deformation are already correct and the
-remaining error is a common world-placement offset. Apply the same translation
-to every participating Mesh partition and the rest skeleton used to derive bind
-and skeleton resources. Do not move only visible shoe vertices while leaving
-their pivots behind.
+如果只有鞋或某个局部相对一个本来正确的整体放置有误，就改用有界的小腿 / 身体修正。三件事要分清：
 
-Use a bounded lower-leg/body correction instead when only footwear or a local
-region is wrong relative to an otherwise correct character placement. Preserve
-the distinction between:
+- 脚和鞋贴合；
+- 鞋和世界接触；
+- 整个角色在世界里的放置。
 
-- foot-to-shoe fit;
-- shoe-to-world contact;
-- complete character-to-world placement.
+R2 改的是全局的 Mesh 和静止放置，没有扭曲鞋、踝或小腿。两次干净的 Mesh 构建逐字节相同，由 Mesh 派生的 FBXSKEL 重建了两次，
+最终的最低 Z 闸门通过。
 
-R2 changed the global Mesh/rest placement and did not warp the shoes, ankles, or
-lower legs. Two clean Mesh builds were byte-identical, the Mesh-derived FBXSKEL
-was rebuilt twice, and the final minimum-Z gate passed.
+### 依赖资源可以字节不变
 
-### A valid dependency may remain byte-identical
+`invariant`（验证原则）。全局变换之后，每个依赖静止姿态的资源都要作废并重新审计，但不要求字节必须变化来证明审计跑过。
+共同的刚性平移保留局部骨方向和相对坐标系。所以 R2 的 Mesh 和 FBXSKEL 字节变了，而三个 Chain 二进制在拓扑、祖先、坐标系、
+碰撞体、编辑器往返和确定性构建检查都通过后，与 R1 逐字节相同。
 
-`invariant` validation principle with case evidence:
+反过来也不成立：Chain 字节没变，本身证明不了 Chain 不受影响。闸门是语义影响审计。
 
-Invalidate and re-audit every rest-dependent resource after a global transform,
-but do not require bytes to change merely to prove that the audit ran. A common
-rigid translation preserves local bone directions and relative frames. Chrome
-R2 therefore produced new Mesh and FBXSKEL bytes while all three Chain binaries
-remained byte-identical to R1 after topology, ancestry, frame, collider, editor
-round-trip, and deterministic-build checks passed.
+## 3. 调试与验证流程
 
-The opposite shortcut is also invalid: unchanged Chain bytes do not by
-themselves prove that no Chain impact exists. The semantic impact audit is the
-gate.
+1. 尽量把实机反馈对应到具体候选，按层拆开互不相关的症状。
+2. 用有针对性的多视角渲染，把每个截图区域对到源物体和三角形集合。
+3. 用结构化的 glTF / VRM 访问器解析信息更全的源容器；不要只凭导入后的名字推断 primitive 绑定或自发光。
+4. 每个症状只做一个窄修正，并确定它落在哪些资源上。
+5. 重建所有被作废的资源，即使语义上没受影响的局部资源可能重现出相同字节。
+6. 重新导入 Mesh / MDF / TEX / FBXSKEL / Chain 输出，闭合每个三角形和每根骨，解码最终 TEX，构建两次。
+7. 从被接受的资源表组装，ZIP 构建两次，干净解包，独立重算清单。
+8. 保留上一个包作回滚，不给它的字节换标签。
+9. 验收记录在测试过的 ZIP 之外，免得文档改动产生一个新的、没测过的包。
 
-## Debugging And Validation Pattern
+R2 通过材质语义闭合了 84,509 个角色独有的三角形。具体计数、版本和编码阈值只是本项目的回归守卫。
 
-The reusable workflow from this case is:
+## 4. 进程边界
 
-1. Bind runtime feedback to the candidate when possible and split independent
-   symptoms by layer.
-2. Map each screenshot region to a source object/triangle set with focused
-   multi-view renders.
-3. Parse the richer source container with structured glTF/VRM accessors; do not
-   infer primitive bindings or emission from imported names alone.
-4. Form one narrow correction per symptom and identify its exact owning
-   resources.
-5. Rebuild every invalidated resource, even when a semantically unaffected
-   local resource may reproduce identical bytes.
-6. Re-import Mesh/MDF/TEX/FBXSKEL/Chain outputs, close every triangle and bone,
-   decode final TEX, and build twice.
-7. Assemble from the accepted resource matrix, build the ZIP twice, cleanly
-   extract it, and recompute the manifest independently.
-8. Preserve the prior archive as rollback and never relabel its bytes.
-9. Record acceptance outside the tested ZIP so documentation does not create a
-   new untested archive hash.
+本案确认：项目内独立的制作、转换、暂存和打包，在用户授权、不写游戏目录、不操作 Mod 管理器的前提下，可以在 RE4、Mod Manager
+或 Blender 进程运行时进行；但从不终止、控制或挪用用户的这些进程。这收窄了 DR03 案例早先「有进程就停」的做法，
+完整规则见 [DR03 案例](MERCHANT_KARIN_DR03.md)。
 
-R2 closed 84,509 unique-character triangles through material semantics and
-packaged 27 runtime resources. The exact counts, versions, hashes, and encoder
-thresholds are regression guards for this project only.
+## 被否定的假设
 
-## Process-State Boundary
+以下都是 `rejected`：
 
-`invariant` safety distinction, demonstrated by this project's explicit user
-boundary:
+- 常亮白色就该加自发光；
+- 存着自发光强度，就说明自发光生效，不必追节点连线和输出；
+- 导入器生成的 `Default_Material` 等同于源 primitive 的绑定；
+- 最终 Mesh / MDF 名字对齐，就证明了源材质语义；
+- 一处局部的材质缺陷，第一反应是大范围改图集页；
+- 原生 Mesh 的最低 Z 本身就能证明运行时世界地面；
+- 由候选推出来的预览地面能证明世界接触；
+- 共同的世界放置误差，应先局部变形脚、鞋、踝或小腿来修；
+- 每个被作废的依赖资源都必须产出不同的字节；
+- 确定性打包能证明运行时光照或触地；
+- 一句简短的用户验收，等于一份没报告过的完整实机测试表。
 
-- detect and record relevant processes when useful;
-- never terminate, control, or repurpose a user-owned RE4, Mod Manager, or
-  Blender process;
-- allow independent project-local authoring, conversion, staging, and packaging
-  to proceed when authorized and when no game-directory or manager write occurs;
-- require phase-specific closure and ownership preconditions before install,
-  removal, game-tree mutation, manager operation, or runtime testing.
+## 转折点
 
-This narrows the older DR03 case policy that treated any active process as a
-blanket heavy-build stop. The deciding factor is the mutation and runtime-state
-boundary, not the process name alone.
+- 白色袖带：第一直觉是缺自发光。查源 VRM 的 primitive 绑定，才发现是唯一一个未绑定的 primitive 被合成成了 `Default_Material`。
+- 触地：R1 已经对齐原生网格最低点，实机仍有穿插。R2 改按实机场景的接触整体上移，一次被接受。
 
-## Rejected Shortcuts
+## 未解决 / 未检查
 
-Preserve these narrowly:
-
-- `rejected`: constant white means emission should be added;
-- `rejected`: a saved emission strength proves active emission without tracing
-  node links and output connectivity;
-- `rejected`: an importer-created `Default_Material` is equivalent to an
-  authored source primitive binding;
-- `rejected`: final Mesh/MDF name alignment alone proves source material
-  semantics;
-- `rejected`: broad atlas-page changes are the first response to one localized
-  material defect;
-- `rejected`: native Mesh minimum Z alone proves the runtime world floor;
-- `rejected`: a candidate-derived preview floor proves world contact;
-- `rejected`: a common world-placement error should first be fixed by locally
-  deforming feet, shoes, ankles, or lower legs;
-- `rejected`: every invalidated dependency must produce different bytes;
-- `rejected`: deterministic packaging proves runtime lighting or ground contact;
-- `rejected`: a short user acceptance invents an unreported full runtime test
-  matrix.
-
-## Build-Sensitive Snapshot: Do Not Generalize
-
-The following belong only to Karin Chrome Merchant R2 on Steam build
-`22377325`: route/suffix paths, four Mesh and four MDF aliases, the 237-bone
-FBXSKEL, Chain groups and hashes, the 27-resource package, all PBR constants,
-the `1.5166894441905066` scale, both global Z offsets, BC7 thresholds, and all
-archive/tree hashes. Re-extract and re-measure them for another source, target,
-build, or tool version.
-
-The project used Blender `4.5.12 LTS`, RE Mesh Editor `0.66`, RE Chain Editor
-`14.0`, DirectXTex CPU BC7 encoding, and current project-pinned scripts. This is
-a reproducible case snapshot, not a permanent tool recommendation.
-
-## Rights And Privacy Boundary
-
-No source Blend/FBX/VRM, texture, private reference Mod, or generated runtime
-payload is copied into SharedKnowledge. The source license prohibits
-redistribution and restricts several uses. Technical and runtime acceptance does
-not expand those rights.
-
-## Key Evidence
-
-- [`SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-chrome-runtime-feedback-r2-accepted.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`chrome-vrm-mesh-material-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-material-build-report-r2.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`mesh-build-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`fbxskel-determinism-r2.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-chain-build-report-r2.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-chrome-package-build-r2.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`render_chrome_source_diagnostic.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`audit_chrome_vrm_mesh_materials.py`](../../../SOURCE_REFERENCES.md#local-only)
+- 服装、章节、动作、光照、冷启动、进程、冲突和回滚都没有观察记录。
+- 用户没有复述包哈希；验收按交付上下文对应到唯一的 R2 包。

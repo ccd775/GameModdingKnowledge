@@ -1,6 +1,9 @@
-# PowerShell 命令配方
+# 命令配方（PowerShell）
 
-这些命令展示 Karin 项目脚本的正确调用形态，帮助后续 agent 快速建立可追溯流水线。先在项目根运行每个脚本的 `--help`；新项目的路径、文件名、survivor、骨数和 pelvis 偏移必须重新填写。
+下面是 Karin 系列项目脚本的调用形态，用来快速搭一条可追溯的流水线。脚本职责见
+[自动化脚本目录](12-automation-script-catalog.md)；大多数脚本在私有项目里，本库附带的几个见
+[L4D2 便携包说明](../../portable-kits/left-4-dead-2/README.md)。每个脚本先在项目根跑一次 `--help`。
+新项目的路径、文件名、survivor、骨数和 Pelvis 偏移都要重新填，命令里的值只是结构示例。
 
 ## 1. 统一变量
 
@@ -16,9 +19,9 @@ $CompileSandbox = Join-Path $ProjectRoot 'work\compile_sandbox'
 Set-Location -LiteralPath $ProjectRoot
 ```
 
-不要使用 `$HOME` 等系统变量保存任务路径。正式报告应记录展开后的绝对路径和工具 SHA-256。
+任务路径不要存进 `$HOME` 这类系统变量。正式报告记录展开后的绝对路径和工具的 SHA-256。
 
-## 2. 查看脚本契约
+## 2. 查看脚本参数
 
 普通脚本：
 
@@ -26,7 +29,7 @@ Set-Location -LiteralPath $ProjectRoot
 python src\scripts\verify_source_lock.py --help
 ```
 
-依赖 `bpy` 的脚本必须从固定 Blender 运行：
+依赖 `bpy` 的脚本必须用固定版本的 Blender 运行：
 
 ```powershell
 & $BlenderPath --background --factory-startup `
@@ -41,9 +44,9 @@ python src\scripts\verify_source_lock.py `
   --report reports\source-lock-validation.json
 ```
 
-任何 mismatch 都应停止后续修改，并决定是恢复输入还是有意识地更新锁和重新审计。
+有任何不一致就停下后续修改，先决定是恢复输入，还是有意更新锁并重新审计。
 
-## 4. 审计 Blend 与 shape key
+## 4. 审计 Blend 与形态键
 
 ```powershell
 & $BlenderPath --background --factory-startup '<source.blend>' `
@@ -56,7 +59,7 @@ python src\scripts\verify_source_lock.py `
   --epsilon 0.000001
 ```
 
-`epsilon` 是项目参数。报告中同时保留未阈值化的最大位移或足够精度，避免小但有效的 key 被误判为零。
+`epsilon` 是项目参数。报告里同时保留没经过阈值处理的最大位移（或足够的精度），免得小但有效的 key 被当成零。
 
 ## 5. 审计 VRM
 
@@ -67,11 +70,12 @@ python src\scripts\audit_source_vrm.py `
   --output reports\source\vrm-audit.json
 ```
 
-该脚本是 Karin 定制脚本的例子；新角色应检查其默认字段和角色名称假设。
+这是 Karin 的定制脚本，用到新角色时检查它的默认字段和角色名假设。
 
-## 6. 生成骨架映射
+## 6. 生成骨映射
 
-`build_rig_candidate_map.py` 接收源审计、VRM、权重、参考 body/QC、当前原生 body/QC/arms 和同角色模型探针。参数很多，建议先输出完整 help，再将实际命令保存到报告：
+`build_rig_candidate_map.py` 的输入有：源审计、VRM、权重、参考 body / QC、当前原生 body / QC / 手臂 QC，
+以及同角色模型探针。参数很多，先输出完整的 help，再把实际执行的命令存进报告：
 
 ```powershell
 python src\scripts\build_rig_candidate_map.py `
@@ -87,11 +91,11 @@ python src\scripts\build_rig_candidate_map.py `
   --output-md reports\rig\bone-map.md
 ```
 
-不要省略实际使用的额外审计参数；命令只是结构示例。
+这只是结构示例，实际用到的额外审计参数不要省略。
 
 ## 7. 构建派生 Blend
 
-脚本在当前打开的源 Blend 上运行，并将变更写入新的 output Blend：
+脚本在当前打开的源 Blend 上运行，改动写进新的 output Blend：
 
 ```powershell
 & $BlenderPath --background --factory-startup '<source.blend>' `
@@ -104,9 +108,9 @@ python src\scripts\build_rig_candidate_map.py `
   --max-influences 3
 ```
 
-构建器必须拒绝覆盖原始 Blend。高跟鞋等常驻 shape key 应在该阶段由审计证据驱动烘焙。
+构建器必须拒绝覆盖原始 Blend。高跟鞋等常驻形态键在这一步按审计证据烘焙。
 
-## 8. 导出 SMD/VTA
+## 8. 导出 SMD / VTA
 
 ```powershell
 & $BlenderPath --background --factory-startup 'work\blender\retargeted-world.blend' `
@@ -118,11 +122,14 @@ python src\scripts\build_rig_candidate_map.py `
   --include-shapes
 ```
 
-只有在脚本/派生 Blend 尚未应用 Source 单位时才传相应缩放语义；避免重复缩放。以该脚本当前实现和报告为准。
+只有在脚本和派生 Blend 都还没应用 Source 单位时，才传对应的缩放参数，避免缩放两次。以脚本当前的实现和报告为准。
 
-## 9. Source-derived 第一人称手臂
+## 9. 从源模型制作第一人称手臂
 
-以下展示阶段关系，不提供可跨角色复制的 Karin 阈值。先在不可变源 Blend 生成选面 manifest：
+这里只示范各阶段怎么衔接，不提供可以跨角色照抄的 Karin 阈值。取舍见
+[从角色源模型制作第一人称手臂](17-first-person-arms-from-source.md)。
+
+先在不可变的源 Blend 上生成选面清单：
 
 ```powershell
 & $BlenderPath --background --factory-startup '<immutable-source.blend>' `
@@ -130,9 +137,10 @@ python src\scripts\build_rig_candidate_map.py `
   --output work\arms_from_source\source-selection-manifest.json
 ```
 
-在把 polygon indices 应用到派生资产前，另行比较每个对象的 vertex/edge/polygon 顺序和 topology hash。当前项目脚本若未把它们写进主 manifest，必须链接独立 topology 审计，不能口头假设一致。
+把 polygon 索引用到派生资源之前，另外比较每个对象的顶点 / 边 / polygon 顺序和拓扑哈希。项目脚本如果没把这些
+写进主清单，就链接单独的拓扑审计，不能口头假设一致。
 
-从已验收、已三角化的 world SMD 精确抽取 triangle blocks：
+从已验收、已三角化的 world SMD 精确抽取三角形块：
 
 ```powershell
 python src\scripts\extract_source_first_person_arms_from_world_smd.py `
@@ -144,9 +152,10 @@ python src\scripts\extract_source_first_person_arms_from_world_smd.py `
   --report reports\arms_hud\world-smd-extract.json
 ```
 
-若构建器仍要求 `--legacy-dir`，它只用于 Basis 坐标回归；新实现应把该诊断输入改为可选或显式命名，不要让历史失败产物成为正式几何来源。
+构建器如果还要求 `--legacy-dir`，它只用于 Basis 坐标回归。新实现应把这个诊断输入改成可选或显式命名，
+不要让历史上失败的产物变成正式的几何来源。
 
-用重新拟合的单一 similarity 保持全部源三角形形状。每个材质 SMD 使用一个 `--source`：
+用重新拟合的单个相似变换保持所有源三角形的形状。每个材质 SMD 传一个 `--source`：
 
 ```powershell
 python src\scripts\build_view_arms_rigid_alignment_smd.py `
@@ -160,7 +169,8 @@ python src\scripts\build_view_arms_rigid_alignment_smd.py `
   --report reports\arms_hud\view-similarity.json
 ```
 
-只有 edge ratio 的 local nonuniform stretch 为零/在项目锁定容差内，才进入权重阶段。然后只转移同角色参考权重，沿源 topology 保留完整影响平滑，最后一次性 top-3：
+只有边长比例的局部非均匀拉伸为零（或在项目锁定的容差内），才进入权重阶段。然后只转移同角色参考的权重，
+沿源拓扑保留全部影响做平滑，最后一次性取前 3：
 
 ```powershell
 python src\scripts\transfer_reference_arm_weights.py `
@@ -177,7 +187,8 @@ python src\scripts\smooth_transferred_arm_weights.py `
   --report reports\arms_hud\reference-weight-smoothing.json
 ```
 
-不要传 `--prune-every-iteration`，除非项目报告证明它优于完整权重迭代。最后审计几何零变化、edge、左右泄漏、同坐标权重和 triangle-corner L1：
+不要传 `--prune-every-iteration`，除非项目报告证明它比保留完整权重迭代更好。最后审计几何零变化、边长、
+左右泄漏、同坐标权重和三角角点 L1：
 
 ```powershell
 python src\scripts\audit_first_person_arms_surface_candidate.py `
@@ -188,7 +199,7 @@ python src\scripts\audit_first_person_arms_surface_candidate.py `
   --output reports\arms_hud\surface-candidate-audit.json
 ```
 
-再用 `generate_source_first_person_arms_qc.py` 绑定已审计 ABI，编译正式路径；preview 候选只改 `--model-name`：
+再用 `generate_source_first_person_arms_qc.py` 绑定已审计的 ABI，编译正式路径；预览候选只改 `--model-name`：
 
 ```powershell
 python src\scripts\generate_source_first_person_arms_qc.py `
@@ -214,7 +225,9 @@ python src\scripts\run_studiomdl.py `
   --output reports\arms_hud\source-arms-sourceio-audit.json
 ```
 
-专用 compiled ABI gate 还应读取最终 MDL 的 ordered bones/parents/rest、bone-merge flags 和 sequence/animation flags；SourceIO 的骨数统计不能替代。完成唯一 alias 多视角 HLMV 后，再从已验收 world/material/HUD loose tree 原子替换三件 arms 并删除旧参考闭包：
+专门的编译后 ABI 检查还要读最终 MDL 的有序骨 / 父级 / rest、bonemerge flags 和 sequence / 动画 flags；
+SourceIO 的骨数统计代替不了。唯一别名的多角度 HLMV 检查做完后，再从已验收的 world / 材质 / HUD 散装目录里
+整体替换三件手臂文件，并删掉旧的参考闭包：
 
 ```powershell
 python src\scripts\assemble_source_arms_release.py `
@@ -223,8 +236,6 @@ python src\scripts\assemble_source_arms_release.py `
   --output work\release_<source-arms-candidate>\game `
   --report reports\release\loose-tree-source-arms.json
 ```
-
-完整接受/否决分支见 [从角色源模型制作第一人称手臂](17-first-person-arms-from-source.md)。
 
 ## 10. 生成比例 SMD
 
@@ -238,11 +249,13 @@ python src\scripts\generate_proportion_smd.py `
   --pelvis-z-offset-source-units '<measured-value>'
 ```
 
-参数名保留了 Karin 项目的 `zoey-reference` 术语。用于其他动画基准前应确认脚本实现，而不是只替换文件路径。
+`--zoey-reference` 是比例 corrective 的**动画基准输入**，不是输出槽位，也不是最终角色的 rest 骨架。
+参数名沿用了 Karin 项目的叫法；换别的动画基准之前先确认脚本实现，不要只换文件路径。按本库默认的 Zoey 配置，
+它锁定原生 TeenAngst reference SMD 的路径和 SHA-256；即使输出是 Louis 的 `survivor_manager.*`，
+也不能把它自动改成 `Manager.smd`。报告里还要显式写出主动画基准、sequence 合同来源和接地偏移的来源。
+背景见 [槽位、动画基准与 Zoey](15-animation-basis-slot-and-zoey.md)。
 
-这里的 `--zoey-reference` 是 **proportion corrective 的动画基准输入**，不是 output slot，也不是最终角色 rest skeleton。对本库默认 Zoey profile，它应锁定 native TeenAngst reference SMD 的路径与 SHA-256；即使输出是 Louis 的 `survivor_manager.*`，也不能把参数自动改成 `Manager.smd`。报告还应显式记录 primary animation basis、sequence contract source 和 ground offset owner。
-
-## 11. Flex、Jiggle 与 Physics
+## 11. Flex、jiggle 与物理
 
 ```powershell
 python src\scripts\generate_flex_include.py `
@@ -263,7 +276,7 @@ python src\scripts\prepare_physics_smd.py `
   --report reports\build\physics.json
 ```
 
-如使用 jiggle smoke compile，显式传同一个 `$StudioMdlPath`、`$CompileSandbox` 和新 smoke directory。
+做 jiggle 的冒烟编译时，显式传同一个 `$StudioMdlPath`、`$CompileSandbox`，和一个新的冒烟目录。
 
 ## 12. 构建与验证材质
 
@@ -288,11 +301,12 @@ python src\scripts\validate_l4d2_material_outputs.py `
   --preview reports\materials\vtf-contact-sheet.png
 ```
 
-`2048` 是本流程在 L4D2 VTEX 中验证的上限，不代表源贴图必须永久降到该分辨率；保留原始高分辨率源图。
+`2048` 是这套流程在 L4D2 VTEX 里验证过的上限，不代表源贴图要永久降到这个分辨率；原始的高分辨率源图要保留。
 
 ## 13. 生成 QC 并编译
 
-`generate_world_qc.py` 需要完整的 attachment、hitbox、sequence、procedural、jiggle、flex、proportion 和可选 physics 输入。先用 `--help` 填齐，不要删掉看似多余的原生契约。
+`generate_world_qc.py` 需要完整的 attachment、hitbox、sequence、procedural、jiggle、flex、比例和（可选的）物理输入。
+先用 `--help` 把参数填齐，看起来多余的原生合同也不要删。
 
 ```powershell
 python src\scripts\run_studiomdl.py `
@@ -309,11 +323,13 @@ python src\scripts\audit_compiled_world_contract.py `
   --output reports\build\compiled-world-contract.json
 ```
 
-该命令后还必须运行项目的 compiled geometry/VTX mapping audit。最低门禁是：VVD LOD0 工程预算 `<=60000`，拒绝 `>=65535`；每个 VTX original ID 在 mesh/model/VVD 范围内；每个 model 顶点覆盖完整。不要因为 `studiomdl.exe` return 0、无 warning 或 companion checksum 一致而跳过。
+之后还要跑项目的编译后几何 / VTX 映射审计。最低要求：VVD LOD0 工程预算 `<=60000`，`>=65535` 拒绝；
+每个 VTX 原始 ID 都在 mesh / model / VVD 范围内；每个 model 的顶点完整覆盖。`studiomdl.exe` 返回 0、
+没有 warning、伴随文件 checksum 一致，都不是跳过这一步的理由。
 
-## 14. 组装、打包和 payload 验证
+## 14. 组装、打包和逐文件验证
 
-始终使用新的候选目录：
+每次都用新的候选目录：
 
 ```powershell
 python src\scripts\assemble_release_tree.py `
@@ -334,9 +350,10 @@ python src\scripts\validate_vpk_tree.py `
   --report reports\release\vpk-validation-<candidate>.json
 ```
 
-确认 `vpk.exe` 实际输出路径后再写 manifest；不要假定目录中任意 `.vpk` 是本轮结果。候选提升到 `release/` 后，再以正式 VPK 路径运行一次逐 entry 验证。相同 entry 数和文件大小不是身份门，必须锁整个 VPK SHA-256。
+先确认 `vpk.exe` 实际输出到了哪里，再写清单；不要假定目录里随便哪个 `.vpk` 就是这一轮的结果。
+候选晋级到 `release/` 之后，再用正式 VPK 的路径跑一次逐条验证。条目数和文件大小相同不能证明身份，要锁整个 VPK 的 SHA-256。
 
-## 15. 安装回滚与最终 gate
+## 15. 安装往返与最终验证
 
 ```powershell
 python src\scripts\validate_installer_roundtrip.py `
@@ -349,13 +366,16 @@ python src\scripts\build_final_validation.py `
   --output reports\release\final-validation-<candidate>.json
 ```
 
-最后生成候选 manifest，写入 VPK 的绝对/项目相对路径、大小、SHA-256、entry 数和报告路径。运行状态至少拆成 `runtime_mount`、`runtime_world_visual` 与 `runtime_first_person_weapons`，不要用一个 `runtime` 字段把“包未挂载”和“武器动作异常”混在一起。
+最后生成候选清单（[模板](templates/release-manifest-template.json)），写入 VPK 的绝对路径或项目相对路径、大小、
+SHA-256、条目数和报告路径。运行时状态至少拆成 `runtime_mount`、`runtime_world_visual`、
+`runtime_first_person_weapons` 三项，不要用一个 `runtime` 字段把「包没挂上」和「武器动作异常」混在一起。
 
-用户复测后新增 `reports/runtime/<candidate>-<date>.md/json` sidecar，以 VPK SHA 绑定反馈。不要修改已经发布的 manifest/final report；它们是打包时快照。
+用户复测的结果写进 `PROJECT_STATE.md` 和案例的版本表。已发布的清单和最终报告是打包时的记录，不回头改。
 
 ## 16. 短名挂载探针与运行取证
 
-只在游戏完全退出、候选哈希已锁定且用户授权的游戏目录中执行。脚本会备份原 VPK 和 GBK `addonlist.txt`，不会重编 payload：
+只在游戏完全退出、候选哈希已锁定、并且得到用户授权的游戏目录里执行。脚本会备份原 VPK 和 GBK 编码的
+`addonlist.txt`，不会重新编译任何文件：
 
 ```powershell
 & src\scripts\repair_runtime_mount_name.ps1 `
@@ -368,18 +388,19 @@ python src\scripts\build_final_validation.py `
   -ExpectedSha256 '<candidate-sha256>'
 ```
 
-安装前后分别用 `Get-FileHash` 证明同一 payload。完整重启游戏，在故障/复测会话保存控制台输出：
+安装前后各用一次 `Get-FileHash` 证明是同一份包。完整重启游戏，在出问题或复测的那次会话里保存控制台输出：
 
 ```text
 show_addon_load_order
 show_addon_metadata
 ```
 
-记录 VPK 文件名、stem 字符数、编码后字节数、`addonlist.txt` 编码/状态、其他同路径 addon、完整重启与地图进入时间。短名修复有效只证明组合挂载措施恢复运行，不自动证明长名是唯一根因。
+记录：VPK 文件名、stem 的字符数和编码后的字节数、`addonlist.txt` 的编码和状态、其他占用同路径的 addon、
+完整重启和进入地图的时间。短名修复有效，只说明这一组挂载措施让包生效了，不能证明长文件名是唯一根因。
 
-## 17. Source-fit 与 Procedural 正负回归
+## 17. source-fit 与 procedural 的正负回归
 
-项目脚本参数不同，先运行 `--help`。通用调用形态为：
+各项目的脚本参数不同，先跑 `--help`。通用调用形态：
 
 ```powershell
 python src\scripts\audit_<runtime-failure>.py `
@@ -393,28 +414,28 @@ python src\scripts\audit_<runtime-failure>.py `
   --output reports\regression\<known-bad>-negative.json
 ```
 
-final gate 同时要求：positive 的必需 check ID 全通过；negative 输入 SHA 与锁定坏版一致，并在预期 check ID 上失败。不要只要求“失败数量大于零”。
+最终检查同时要求：正面报告的必需检查 ID 全部通过；负面报告的输入 SHA 和锁定的坏版本一致，并在预期的检查 ID 上失败。
+不要只要求「失败数大于零」。
 
-Cloth04 的可执行实例位于：
+Cloth04 项目里有两个可以直接运行的实例（在该项目根目录执行）：
 
 ```powershell
-python L4d2\cloth04_replace_zoey\src\scripts\audit_ponytail_root_skinning.py --help
-python L4d2\cloth04_replace_zoey\src\scripts\audit_compiled_ponytail_physics.py --help
+python src\scripts\audit_ponytail_root_skinning.py --help
+python src\scripts\audit_compiled_ponytail_physics.py --help
 ```
 
-它们分别覆盖 collapsed-chain seam CPU skin，以及 world/light compiled procedural 全字段 parity；骨名、阈值和参数是 Cloth04 个案，不能原样复制。
+前者做折叠链接缝的 CPU 蒙皮检查，后者做 world / light 编译后 procedural 数据的全字段一致性检查。
+骨名、阈值和参数是 Cloth04 个案，不能照搬。
 
-## 18. 命令执行记录
+## 18. 每次正式构建保存什么
 
-每次正式构建保存：
-
-- 展开后的命令与 cwd；
-- 输入文件 SHA-256；
-- 工具路径、版本与 SHA-256；
-- stdout、stderr、exit code；
+- 展开后的命令和工作目录；
+- 输入文件的 SHA-256；
+- 工具的路径、版本和 SHA-256；
+- stdout、stderr、退出码；
 - 产物清单和 SHA-256；
 - 重试次数；
 - 运行时长；
 - 候选 ID。
 
-命令成功但报告门槛失败时，候选仍为失败。
+命令成功、但报告里的检查失败，候选仍然算失败。

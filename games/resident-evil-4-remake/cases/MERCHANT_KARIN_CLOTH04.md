@@ -1,354 +1,184 @@
-# Case Study: Karin Cloth04 Replaces Merchant
+# 案例：Karin Cloth04 替换 Merchant（2026-08-06，未完成）
 
-> Status: R1-R4 runtime-rejected; `merchant-build22377325-r5-ground-contact`
-> is planned and not built
-> Project: `RE4/KarinCloth04ReplaceMerchant`
-> Snapshot date: 2026-08-06
-> Game build: Steam `22377325`
-> Evidence level: R4 passed its declared offline package gates, then failed a
-> user-owned Merchant shop runtime test
-> Reuse class: mixed invariant, case-derived, rejected, and build-sensitive;
-> all routes, counts, transforms, thresholds, and hashes are project-specific
+项目目录 `RE4/KarinCloth04ReplaceMerchant`，游戏 Steam build `22377325`，替换商人路由 `cha700`。源模型 Karin Cloth04 的 Blend、
+同源 VRM 和参考 mod 都是项目私有输入，不随本库发布；再分发前要看项目的输入锁定和原始许可元数据，技术验收不扩大源模型或参考 mod 的许可。
+构建过程没有启动游戏或 Mod 管理器，没有安装，没写游戏目录，也没改官方 PAK。
 
-## Scope And Current Result
+当前状态：R1–R4 都被实机拒绝；R5（`merchant-build22377325-r5-ground-contact`）只有计划，没有构建。R4 不是成功的发布，
+但它是本案第一个在测试中完整呈现角色的候选：源比例连贯，保存的高跟姿态、UV 布局和材质都对，没有灾难性的蒙皮爆炸。
+它被拒的原因是：在测试的商店近景里，凉鞋外侧鞋底穿到了 Merchant 地面以下。2026-08-06 的快照取代了早先「R4 等待实机测试」的记述，
+但不抹掉 R4 的离线证据，也不抹掉商店场景里各子系统的正面观察。
 
-The project replaces Merchant route `cha700` with Karin Cloth04. The supplied
-Blend, sibling VRM, and reference Mod remain private project inputs. No game or
-Mod Manager launch, installation, game-directory write, or official PAK change
-was performed by the build process.
+本案数值只对这一 build 和这一组候选有效：Mesh 和 FBXSKEL 的骨数、静止姿态容差 `5e-3`、绑定半径阈值、约 `1.507632` 的全局缩放、
+`Figure` 的字节别名、`cha7.fbxskel.5`、资源后缀、MMTR 名、PBR 常量、TEX 编码阈值，以及下文 R4 / R5 的全部偏移。
+换目标、build 或工具版本，都要重新提取、重新测量。工具快照：Blender `4.5.12 LTS`、RE Mesh Editor `0.66`、RE Chain Editor `14.0`、
+RE Asset Library `0.25`、锁定的 REasy schema、确定性的 CPU BC7 设置。这是工作快照，不是长期推荐。
 
-R4 is not a successful release. It is the first tested candidate in this case
-that rendered the complete character with coherent source proportions, saved
-high-heel pose, UV layout, and materials without catastrophic skinning
-explosion. It was still rejected because the outer sandal soles clipped below
-the Merchant floor in the tested shop close-up.
+## 版本轨迹
 
-The authoritative latest observation is
-[`merchant-runtime-feedback-r4.json`](../../../SOURCE_REFERENCES.md#local-only),
-bound to this exact archive:
-
-```text
-Output/Karin_Cloth04_Replace_Merchant_RE4R_build22377325_R4_SOURCE_PROPORTIONS.zip
-SHA-256 635275F6F4A64C52A1BB506D8A82440CFFA7799C0F06CD0B8981A3FEC1E7AFD9
-```
-
-This 2026-08-06 snapshot supersedes the earlier prose state that described R4
-as waiting for runtime testing. It does not erase R4's offline evidence or the
-positive subsystem observations from the tested shop scenario.
-
-## Runtime Evidence Timeline
-
-| Candidate | Runtime result | Narrow conclusion |
+| 版本 | 改动 | 实机结果 |
 | --- | --- | --- |
-| R1 `4955F317...A7C9` | Figure viewer: whole-character explosion and long triangles | The packaged Mesh/skeleton runtime contract was incompatible |
-| R2 `06111825...F5A4` | Same catastrophic failure after adding only the reference FBXSKEL | A reference FBXSKEL by itself was not sufficient |
-| R3 `39730BF6...F7C` | Explosion removed; texture pages, saved heel pose, and source proportions failed | Static donor-compatible binding narrowed the explosion, but loadable geometry was not visually faithful |
-| R4 `635275F6...9FD9` | Coherent model/materials/proportions/footwear fit; outer soles below floor | No explosion was visible in this shop close-up, but world-ground contact remained a release blocker; broader bind/animation behavior was not confirmed |
-
-Sources:
-
-- [`merchant-runtime-feedback-r1.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-runtime-feedback-r2.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-runtime-feedback-r3.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-runtime-feedback-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Mesh And Bind-Space Lessons
-
-### Parser validity is not bind-space validity
-
-`invariant`, supported by R2 runtime rejection and offline forensics:
-
-- in-range indices, normalized weights, finite matrices, and
-  `world * inverse ~= identity` prove internal structure, not that vertices and
-  pivots occupy the same bind space;
-- measure vertex-to-pivot distances and absolute posed bounds for every positive
-  influence, not only the dominant influence;
-- report expected comparison count, actual count, and missing-name sets; an
-  empty intersection must fail rather than produce a misleading maximum of
-  zero;
-- edge-length ratios alone are insufficient because a rigid surface can orbit
-  a distant pivot without changing its internal edge lengths.
-
-R2's generated face occupied approximately `Y=0.004..0.135` while its embedded
-`Head` pivot was at `Y=1.701`. Generated dominant bind-local maxima reached
-roughly `48 m` and `70 m` for two slots, versus sub-meter reference maxima.
-These values are case diagnostics, not reusable thresholds.
-
-The source-to-target scale and translation must be applied exactly once. R2
-computed an absolute target coordinate and then divided it by the target scale,
-which also shrank the translation and separated geometry from skeleton pivots.
-
-Evidence:
-
-- [`MERCHANT_R2_MESH_BIND_SPACE_FORENSICS.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r2-mesh-bind-space-forensics.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`audit_merchant_mesh_fbxskel_runtime_contract.py`](../../../SOURCE_REFERENCES.md#local-only)
-
-### FBXSKEL is a semantic contract
-
-`invariant` method, with an R4 `case-derived` implementation:
-
-An FBXSKEL compatibility check must cover names, order, parent indices,
-local/world rest transforms, hash and symmetry tables, segment-scaling data,
-pose/export mode, and serialized re-import. Every FBXSKEL bone required by the
-slot contract must resolve in the Mesh. Weighted bones must first be classified
-as shared-FBXSKEL or proven Mesh-local physical branches; only the shared class
-must resolve in FBXSKEL. All relevant Mesh slots sharing one FBXSKEL must agree
-on the post-export rest matrices of the declared shared set, which R4 computed
-as the intersection of FBXSKEL and the participating Mesh slots.
-
-The validator also needs a known-incompatible negative control. Otherwise a
-bug that accepts both compatible and incompatible pairs can masquerade as a
-gate. R4 used a native 67-bone skeleton combination as that negative control.
-
-R4's `mesh-matched` FBXSKEL retained the template's name/order/parent and
-segment-scaling semantics while deriving rest data from the final Mesh. This is
-a case strategy for a deliberately rebuilt source-proportion rest pose, not a
-universal instruction to regenerate every target skeleton.
-
-Evidence:
-
-- [`build_karin_cloth04_merchant_fbxskel.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-mesh-fbxskel-runtime-contract.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-fbxskel-determinism.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-### The cumulative static-reference fallback is diagnostic
-
-`case-derived`: when the source dynamic-bone frame/unit relationship was not
-proved, R3 used a cumulative strategy: it copied the full donor skeleton,
-removed generated KRB/KRH branches, fixed the target-coordinate scale error,
-collapsed dynamic source weights deterministically to core animation anchors,
-and retained route Chains only as compatibility controls. This combined change
-removed the catastrophic explosion and isolated binding from physics, but no
-runtime candidate tested the collapse as a single variable. The strategy
-intentionally sacrificed secondary motion and must not be described as a
-general final-physics solution.
-
-## Proportion And Source-State Lessons
-
-### Select the proportion contract explicitly
-
-`case-derived` strategy distinction:
-
-- donor-animation proportions prioritize the target donor's joint layout;
-- source-proportion fidelity establishes one coherent source coordinate frame
-  for geometry and mapped anchors, then derives bind data and FBXSKEL from the
-  final armature;
-- local attachment corrections move a bounded rigid package or use a documented
-  taper while leaving unrelated anatomy and rest bones fixed.
-
-R3 mixed a global hip scale with per-region directional transfer. It stopped
-the explosion but produced donor-like stretching. The independent R4 audit
-measured a maximum landmark error of `0.245882 m` and maximum pair-distance
-relative error of `6.45545` for the R3 strategy. R4 used one hip-aligned global
-similarity transform for all source geometry and directly mapped core heads,
-retained donor axes/hierarchy, placed unmapped bones by a documented solver,
-and derived the final bind/FBXSKEL from that armature. It reported zero error
-across 159 slot-landmark comparisons (53 source landmarks in each of three
-partitions) and 4,134 accumulated pair comparisons. These exact values and the
-R4 scale are project-only. R4 runtime evidence covers one shop scenario, not a
-complete animation or IK matrix.
-
-### Saved shape state is authored geometry
-
-`invariant`, now supported by both the Luis and Merchant cases:
-
-Audit saved values, mute state, drivers, and actions before deleting shape
-keys. Bake only an explicit whitelist into evaluated Basis geometry, record the
-value, affected vertex count, and maximum displacement, then remove keys.
-Reject unexpected non-zero, driven, or muted saved states rather than silently
-baking expressions.
-
-R4 explicitly baked one footwear key and two hair-volume keys. The exact names
-and values are source-specific and remain in the project report.
-
-Independent fidelity validation should reopen the hash-locked source, recompute
-evaluated shape geometry and the declared global transform, then compare
-landmarks, pair distances, and a material-scoped triangle multiset. A triangle
-multiset comparison tolerates vertex duplication at UV seams while still
-detecting missing or changed geometry.
-
-Evidence:
-
-- [`build_karin_cloth04_merchant_meshes.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`audit_merchant_r4_visual_fidelity.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-visual-fidelity.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## UV, Material, And Transparency Lessons
-
-### Audit every source representation
-
-`invariant` method; source values are `case-derived`:
-
-The optimized atlas is not automatically the richest source of material
-semantics. Cloth04's six optimized atlas images had opaque alpha, while the
-locked sibling VRM retained an embedded alpha image with 738,713 zero pixels,
-309,863 partially transparent pixels, and no fully opaque pixels. This
-distribution established continuous-blend intent. The earlier inference that
-opaque optimized atlases meant the character had no transparency was
-superseded by that VRM evidence.
-
-When all target triangle corners have a unique one-to-one geometric
-correspondence, a lost local UV island can be restored from a richer sibling
-container. Global vertex counts need not be identical: the optimized Body had
-3,578 vertices while the VRM accessor had 3,580. The recovery must write per
-loop rather than per vertex and prove all non-target UV loop hashes are
-unchanged. R4 searched 48 signed axis transforms, found one complete target
-surface match, and restored 1,224 loops for 408 alpha triangles with zero write
-error. This method is invalid when correspondence is ambiguous or the target
-triangle surface has no complete match.
-
-Evidence:
-
-- [`source-material-channel-audit.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-material-build-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`mesh-build-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`build_karin_cloth04_merchant_meshes.py`](../../../SOURCE_REFERENCES.md#local-only)
-
-### Close source material, page, render class, and final triangles
-
-`invariant`: material correctness requires a source-material-to-texture-page
-and source-material-to-render-class mapping for every final triangle. A broad
-body/face/hair guess is not enough. R3 collapsed materials into broad runtime
-classes before proving page closure; its material report still said
-`accepted=true`, but the runtime candidate rendered as a patchwork. R4 mapped
-ten source materials to pages and nine runtime classes and closed all 95,300
-triangles of canonical unique character geometry with zero mapping errors.
-`Figure` is a byte-identical Body alias and is not counted as another 75,282
-triangles. The counts are case-specific; the closure requirement is reusable.
-
-Surfaces sharing atlas RGB and UVs may still need different PBR-derived texture
-variants. Do not flatten metallic, roughness, opacity, or shader class into one
-page-level constant. Also do not infer opacity from a filename or assume ALBD.A
-is opacity; derive the channel contract from source pixels, material semantics,
-and the selected runtime donor.
-
-Continuous alpha and cutout are distinct render classes even if an old source
-name contains `Cutout`. A continuous-transparent donor must be copied as a
-complete compatible layout, then unrelated eye/glass/oil-film effects must be
-neutralized deliberately. Hair cutout remains a separate alpha-test contract.
-Specific MMTR names and parameter values are build-sensitive.
-
-Evidence:
-
-- [`merchant-r3-material-build-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-material-plan.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`build_karin_cloth04_merchant_materials.py`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Preview And Runtime Boundaries
-
-`invariant`: a fidelity preview should bind the final Mesh/MDF hashes, decode
-the generated final TEX files, apply the documented RGBA channel contract, and
-render enough views to cover the changed surfaces. R4 required front,
-three-quarter, side, back, and feet-side views after all material closure and
-readback gates passed.
-
-A solid-color authoring viewport cannot validate texture routing. A final-TEX
-Blender preview is stronger, but it still does not prove RE MMTR behavior,
-animation deformation, IK, route loading, sorting, lighting, wetness/dirt, or
-world collision. Camera focus must be derived from the scoped geometry bounds;
-a blank or clipped view is a failed preview, not evidence of absence.
-
-R4's display floor was computed as `candidate_min_z - 0.003`, so it followed
-the candidate sole and could not independently reveal a Merchant-floor error.
-Candidate-derived planes are suitable for presentation only. A contact gate
-must use an independently measured target/native/runtime plane.
-
-Evidence:
-
-- [`render_merchant_r4_textured_preview.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-textured-preview.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## High Heels Require Two Independent Gates
-
-`invariant`, established by the R4 runtime rejection:
-
-1. **Foot-to-shoe fit:** preserve the authored relationship between foot skin
-   and the outer sole after evaluating the saved footwear state. The expected
-   skin-to-sole gap is source-specific and is not necessarily zero.
-2. **Shoe-to-world contact:** test the outer sole against the target runtime
-   floor under relevant animation/IK states. An offline feet-side preview has no
-   Merchant world plane and cannot pass this gate.
-
-R4 passed the first gate but failed the second. Its audited skin minima were
-approximately `-0.001993 m`; the left/right outer-sole minima were approximately
-`-0.021055 m` and `-0.021043 m` against the planned `Z=0` floor. The proposed R5
-single variable is a `0.021055 m` rigid rise for footwear/accessories, the same
-offset for body vertices below the ankle, and a body-only taper to zero at the
-knee while keeping rest bones fixed. This is a `hypothesis`, not an accepted
-general correction or a completed candidate.
-
-Evidence:
-
-- [`merchant-runtime-feedback-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-textured-feet_side.png`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Determinism And Packaging Lessons
-
-`invariant` method, R4 evidence scope:
-
-- runtime Mesh binaries must be byte-identical across clean builds;
-- an authoring `.blend` may embed its save path and differ bytewise, but each
-  copy must be hash-bound and normalized scene/report semantics must match;
-- material builds must decode final RGBA channels and repeat byte-identically;
-- the master contract must derive its resource count from accepted artifacts
-  and bind every resource to an accepting report;
-- package verification must cleanly re-extract and exactly reproduce the
-  accepted path/size/hash manifest.
-
-R4 met these offline gates. Packaging did not protect it from the later
-runtime-only ground-contact failure.
-
-Evidence:
-
-- [`merchant-r4-mesh-build-determinism.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`verify_mesh_build_determinism.py`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-master-contract.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-package-verification.json`](../../../SOURCE_REFERENCES.md#local-only)
-
-## Rejected Sufficiency Claims
-
-Preserve these narrowly:
-
-- `rejected`: adding the reference FBXSKEL alone fixes the R1 explosion;
-- `rejected`: normalized weights, valid indices, and inverse-pair consistency
-  alone rule out a bind-space explosion;
-- `rejected`: checking only dominant influences or only edge-length ratios is a
-  sufficient skinning audit;
-- `rejected`: removing the explosion makes R3 visually faithful;
-- `rejected`: broad role-based material-page assignment is sufficient;
-- `rejected`: a solid authoring viewport proves runtime material or proportion
-  fidelity;
-- `rejected`: baking the saved high-heel state proves both foot-to-shoe fit and
-  world-ground contact;
-- `rejected`: an offline feet-side preview proves the Merchant floor contact.
-
-## Build-Sensitive Snapshot: Do Not Generalize
-
-The following belong only to this build/candidate family: Mesh and FBXSKEL bone
-counts, `5e-3` rest tolerance, bind-radius thresholds, the approximately
-`1.507632` global scale, `Figure` byte aliases, `cha7.fbxskel.5`, resource
-suffixes, 26-resource package count, MMTR names, PBR constants, TEX encoder
-thresholds, and every R4/R5 offset above. Re-extract and re-measure them for any
-new target, build, or tool version.
-
-The project used Blender `4.5.12 LTS`, RE Mesh Editor `0.66`, RE Chain Editor
-`14.0`, RE Asset Library `0.25`, locked REasy schemas, and deterministic CPU BC7
-settings. This is a working snapshot, not a permanent recommendation.
-
-## Rights And Privacy Boundary
-
-The shared case contains no model, VRM, texture, or reference-Mod payload. Use
-the project input lock and original license metadata before redistribution.
-Technical acceptance cannot expand the source or donor license.
-
-## Key Evidence
-
-- [`SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`AGENTS.md`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-visual-fidelity.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-material-build-report.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-mesh-fbxskel-runtime-contract.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-mesh-build-determinism.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-r4-package-verification.json`](../../../SOURCE_REFERENCES.md#local-only)
-- [`merchant-runtime-feedback-r4.json`](../../../SOURCE_REFERENCES.md#local-only)
+| R1 | 首个候选 | Figure 鉴赏界面：整个角色爆炸，拉出长三角形 |
+| R2 | 只加上参考 mod 的 FBXSKEL | 同样的灾难性爆炸 |
+| R3 | 累积式静态回退：复制完整的原生骨架，去掉生成的 KRB / KRH 分支，修正目标坐标的缩放错误，动态权重确定性地并到核心动画锚点，路由 Chain 只作兼容控制 | 爆炸消失；贴图页、保存的高跟姿态和源比例都不对 |
+| R4 | 一个以髋对齐的全局相似变换；按最终网格派生 bind 和 FBXSKEL；烘焙保存的形态键；从 VRM 恢复 alpha 区域的 UV；10 个源材质分别闭合到贴图页和 9 个运行时类 | 模型、材质、比例、脚和鞋贴合都对；外侧鞋底低于地面 |
+| R5（计划） | 鞋和饰品刚性上抬 `0.021055 m`，踝以下身体顶点同样上抬，身体部分到膝盖渐变到零，静止骨不动 | 未构建，`hypothesis` |
+
+每一版只证明了这些：
+
+- R1：打包进去的 Mesh / 骨架运行时合同不兼容。
+- R2：单靠参考 FBXSKEL 不够。
+- R3：静态的、与原生骨架兼容的绑定压住了爆炸，但能加载的几何在视觉上不忠实。
+- R4：这个商店近景里看不到爆炸，但世界地面接触仍然阻挡发布；更大范围的绑定和动作表现没有确认。
+
+## 1. 网格与绑定空间
+
+### 能解析不等于绑定空间正确
+
+`invariant`，由 R2 的实机拒绝和离线取证支撑（另见[技术合同](../TECHNICAL_CONTRACTS.md) §3.5）：
+
+- 索引在范围内、权重归一、矩阵有限、`world * inverse ~= identity`，证明的只是内部结构，不能证明顶点和枢轴在同一个绑定空间里；
+- 对每个正权重影响都测顶点到枢轴的距离和摆姿后的绝对包围盒，不只测主影响；
+- 报告预期比较数、实际比较数和缺失的名字集合；交集为空必须判失败，不能得出一个「最大误差为零」的假象；
+- 只看边长比不够：一块刚性表面可以绕一个很远的枢轴转动，而内部边长不变。
+
+R2 生成的脸大约在 `Y=0.004..0.135`，而它嵌入的 `Head` 枢轴在 `Y=1.701`。两个槽位生成的主影响绑定局部最大值分别达到约 `48 m` 和 `70 m`，
+参考模型的对应最大值不到 1 米。这些是本案的诊断值，不是可复用的阈值。
+
+源→目标的缩放和平移只能应用一次。R2 先算出绝对的目标坐标，又除以了目标缩放，连平移也被缩小，几何和骨架枢轴因此分开。
+
+### FBXSKEL 是语义合同
+
+方法是 `invariant`，R4 的实现是 `case-derived`。
+
+FBXSKEL 的兼容检查要覆盖：名字、顺序、父索引、局部和世界静止变换、哈希表和对称表、骨段缩放数据、姿态 / 导出模式，以及序列化后的重新导入。
+槽位合同要求的每根 FBXSKEL 骨都必须在 Mesh 里找得到。有权重的骨先分类：属于共享 FBXSKEL 的，还是已证明为 Mesh 局部的物理分支；
+只有共享的那一类必须在 FBXSKEL 里找得到。共用一个 FBXSKEL 的所有相关 Mesh 槽位，在声明的共享骨集合上，导出后的静止矩阵必须一致；
+R4 把这个共享集合取为 FBXSKEL 和各参与 Mesh 槽位的交集。
+
+校验器还需要一个已知不兼容的反例，否则一个对兼容和不兼容组合都放行的 bug 也会看起来像闸门。R4 用一个原生 67 骨的骨架组合作反例。
+
+R4 的 `mesh-matched` FBXSKEL 保留了模板的名字、顺序、父子关系和骨段缩放语义，静止数据则从最终 Mesh 派生。这是为一个有意重建的
+源比例静止姿态选的策略，不是「每个目标骨架都重新生成」的通用指令。
+
+### 累积式静态回退只用于诊断
+
+`case-derived`。源模型动态骨的坐标系与单位关系还没证明时，R3 用了累积式策略：复制完整的原生骨架，去掉生成的 KRB / KRH 分支，
+修正目标坐标的缩放错误，把源动态权重确定性地并到核心动画锚点，路由 Chain 只作兼容控制。这一组改动一起压住了爆炸，
+把绑定和物理分开了，但没有哪个实机候选单独测过「权重合并」这一个变量。这个策略有意牺牲了二次运动，不能当作通用的最终物理方案。
+
+## 2. 比例与源状态
+
+### 明确选定比例合同
+
+`case-derived` 的策略区分：
+
+- 贴合原生动画的比例：优先目标原生骨架的关节布局；
+- 忠于源比例：几何和映射锚点共用一个连贯的源坐标系，再从最终骨架派生 bind 数据和 FBXSKEL；
+- 局部附着修正：移动一个有界的刚性整体，或用有文档的渐变，无关的身体部分和静止骨不动。
+
+R3 把全局髋部缩放和分区域的方向迁移混在一起，止住了爆炸，却出现了贴合原生骨架那种拉伸。独立的 R4 审计测得 R3 策略的
+最大定位点误差为 `0.245882 m`，最大点对距离相对误差为 `6.45545`。R4 对全部源几何用一个以髋对齐的全局相似变换，直接映射核心骨头部，
+保留原生骨的轴向和层级，未映射的骨按有文档的求解器放置，最终的 bind 和 FBXSKEL 从这副骨架派生。它在 159 次槽位—定位点比较
+（3 个分区，每个 53 个源定位点）和累计 4,134 次点对比较中误差都为零。这些数值和 R4 的缩放只属于本项目。R4 的实机证据只覆盖一个
+商店场景，不是完整的动作或 IK 测试。
+
+### 保存的形态键状态就是制作几何
+
+`invariant`，Luis 和 Merchant 两类案例都支持（另见[技术合同](../TECHNICAL_CONTRACTS.md) §3.6）。
+
+删除形态键之前，先审计保存的数值、静音状态、驱动器和动作。只把明确的白名单烘焙进求值后的 Basis 几何，记录数值、受影响的顶点数和
+最大位移，然后再删键。遇到意料之外的非零、被驱动或被静音的保存状态要拒绝，不要悄悄把表情烘焙进去。
+
+R4 明确烘焙了一个鞋的键和两个头发体积的键；具体名字和数值属于源模型，留在项目报告里。
+
+独立的忠实度校验要重新打开锁定了哈希的源文件，重算求值后的形态键几何和声明的全局变换，再比较定位点、点对距离，
+以及按材质划分的三角形多重集合。三角形多重集合的比较能容忍 UV 接缝处的顶点复制，同时仍能发现缺失或改变的几何。
+
+## 3. UV、材质与透明
+
+### 每一种源表示都要审计
+
+方法是 `invariant`，源数值是 `case-derived`。
+
+优化版图集不一定是材质语义最全的来源。Cloth04 的六张优化图集 alpha 都是不透明的，而锁定的同源 VRM 里还留着一张嵌入的 alpha 图：
+738,713 个像素为零，309,863 个半透明，没有完全不透明的像素。这个分布说明源意图是连续混合。早先「优化图集不透明，所以角色没有透明」的推断，
+被这份 VRM 证据推翻。
+
+当目标三角形的每个角都有唯一的一一几何对应时，丢失的局部 UV 岛可以从信息更全的同源容器恢复。整体顶点数不必相同：优化版 Body 有
+3,578 个顶点，VRM 访问器里是 3,580 个。恢复要按 loop 写，不能按顶点写，并证明所有非目标 UV loop 的哈希不变。R4 搜索了 48 种带符号的轴变换，
+找到一个完整的目标表面匹配，为 408 个 alpha 三角形恢复了 1,224 个 loop，写入误差为零。对应关系有歧义，或目标三角形表面找不到完整匹配时，
+这个方法不成立。
+
+### 源材质、贴图页、渲染类和最终三角形要闭合
+
+`invariant`：材质正确，要求每个最终三角形都有「源材质→贴图页」和「源材质→渲染类」的映射。按身体 / 脸 / 头发大致猜不够。
+R3 在证明贴图页闭合之前就把材质合并成了几个粗的运行时类；它的材质报告仍写着 `accepted=true`，实机却渲染成了一块块拼贴。
+R4 把 10 个源材质映射到贴图页和 9 个运行时类，闭合了角色唯一几何的全部 95,300 个三角形，映射错误为零。`Figure` 是 Body 逐字节相同的别名，
+不再算作另外 75,282 个三角形。这些计数是本案的；闭合的要求可以复用。
+
+共用图集 RGB 和 UV 的表面，仍可能需要不同的 PBR 派生贴图。不要把金属度、粗糙度、不透明度或着色器类别压成一个整页常量。
+也不要从文件名推断不透明度，或默认 ALBD.A 就是不透明度；通道合同要从源像素、材质语义和选定的原生参考材质推导。
+
+连续 alpha 和镂空（cutout）是两种渲染类，即使旧的源名字里带着 `Cutout`。连续透明的原生参考材质要作为完整、兼容的布局整体复制，
+再有意识地中和掉无关的眼睛、玻璃、油膜效果。头发的镂空是另一份 alpha 测试合同。具体的 MMTR 名和参数值是 `build-sensitive`。
+
+## 4. 预览与实机的边界
+
+`invariant`：忠实度预览要绑定最终的 Mesh / MDF 哈希，解码生成的最终 TEX，套用文档写明的 RGBA 通道合同，渲染足够多的视角覆盖改动过的表面。
+R4 要求在所有材质闭合和回读闸门通过后，渲染正面、四分之三侧、侧面、背面和脚部侧面。
+
+纯色的制作视口验证不了贴图路由。用最终 TEX 的 Blender 预览更强，但仍证明不了 RE 的 MMTR 行为、动作变形、IK、路由加载、排序、光照、
+湿身 / 污渍或世界碰撞。相机焦点要从所选几何的包围盒推出来；空白或被裁切的视图是失败的预览，不是「没有问题」的证据。
+
+R4 的展示地面按 `candidate_min_z - 0.003` 计算，跟着候选的鞋底走，所以不可能独立地暴露 Merchant 地面的错误。由候选推出来的平面只能用于展示；
+触地闸门必须用独立测得的目标 / 原生 / 运行时平面。
+
+## 5. 高跟鞋要过两道独立闸门
+
+`invariant`，由 R4 的实机拒绝确立：
+
+1. **脚和鞋贴合**：在保存的鞋形态求值之后，保持脚部皮肤和外侧鞋底之间制作时的关系。皮肤到鞋底的预期间隙因源而异，不一定为零。
+2. **鞋和世界接触**：在相关的动作 / IK 状态下，用外侧鞋底对目标的运行时地面做测试。离线的脚部侧视预览里没有 Merchant 的世界平面，过不了这道闸门。
+
+R4 过了第一道，没过第二道。审计到的皮肤最低点约为 `-0.001993 m`；左右外侧鞋底最低点分别约为 `-0.021055 m` 和 `-0.021043 m`
+（对计划中的 `Z=0` 地面）。提议的 R5 单一变量：鞋和饰品刚性上抬 `0.021055 m`，踝以下的身体顶点同样偏移，只对身体做到膝盖渐变到零的过渡，
+静止骨不动。这是 `hypothesis`，既不是被接受的通用修正，也不是已完成的候选。
+
+## 6. 确定性与打包
+
+方法是 `invariant`，证据范围到 R4：
+
+- 运行时 Mesh 二进制在多次干净构建之间逐字节相同；
+- 制作用的 `.blend` 可能嵌入保存路径而字节不同，但每份副本都要绑定哈希，规范化后的场景和报告语义必须一致；
+- 材质构建要解码最终的 RGBA 通道，并能逐字节重复；
+- 总合同的资源数要从被接受的产物推出，每个资源都要绑定到一份接受它的报告；
+- 包校验要干净地重新解包，精确复现被接受的路径 / 大小 / 哈希清单。
+
+R4 满足了这些离线闸门。打包挡不住后来那个只在运行时出现的触地问题。
+
+## 被否定的假设
+
+以下都是 `rejected`：
+
+- 只加参考 FBXSKEL 就能修好 R1 的爆炸；
+- 权重归一、索引有效、逆矩阵对一致，就足以排除绑定空间的爆炸；
+- 只查主影响或只查边长比，就是足够的蒙皮审计；
+- 爆炸消失了，R3 在视觉上就是忠实的；
+- 按身体 / 脸 / 头发角色粗分贴图页就够了；
+- 纯色制作视口能证明运行时材质或比例的忠实度；
+- 烘焙了保存的高跟状态，就同时证明了脚鞋贴合和世界地面接触；
+- 离线的脚部侧视预览能证明 Merchant 地面接触。
+
+## 转折点
+
+- R1、R2 的爆炸：补上参考 FBXSKEL 后照样爆炸，转向离线取证，才发现脸在 `Y≈0.004..0.135` 而 `Head` 枢轴在 `Y=1.701`，
+  目标坐标多除了一次缩放。
+- R3 能加载但不像：材质报告写着 `accepted=true`，实机是拼贴。R4 改为逐三角形的材质闭合，并改用全局相似变换保持源比例。
+- R4 的鞋底：离线预览地面是按候选自己的最低点画的，看不出问题；只有实机商店场景暴露了外侧鞋底约 `0.021 m` 的穿地。
+
+## 未解决 / 未检查
+
+- R5 没有构建，触地问题未解决。
+- R4 的实机证据只有一个商店近景；更大范围的绑定、动作和 IK 表现没有确认。
+- 动态骨的源坐标系与单位关系没有证明过；R3 的权重合并没有作为单一变量在实机上单独测试。

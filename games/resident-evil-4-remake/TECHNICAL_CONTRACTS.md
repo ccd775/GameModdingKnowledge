@@ -1,1237 +1,898 @@
-# Technical Contracts
+# 技术合同（Resident Evil 4 Remake）
 
-> Status: active
-> Scope: reusable RE4R character-resource contracts
-> Last verified: 2026-08-15
-> Evidence level: mixed invariant and case-derived; project values require re-verification
-> Evidence basis: Ashley/Karin Y, Luis/Karin Riptide, Luis/Karin Wasakura,
-> Merchant/Karin Cloth04, Merchant/Karin DR03, Merchant/Karin Chrome,
-> Ada/Karin Nyako, Krauser/Karin SSF, Leon/Karin Umbrella, and
-> Leon/Karin Y blood record system (§4.7; 2026-12-08), and Leon/Ada lilToon
-> shading layer with Unity-source material audit (§4.6, §4.8, §4.9; 2026-12-10)
+这里按资源类型整理 RE4R 角色替换的通用技术合同。来源案例：Ashley/Karin Y、Luis/Karin Riptide、
+Luis/Karin Wasakura、Merchant/Karin Cloth04 / DR03 / Chrome、Ada/Karin Nyako、Krauser/Karin SSF、
+Leon/Karin Umbrella（2026-08，最后核对 2026-08-15）。后来追加的有：Leon/Karin Y 的记录系统血迹
+（§4.7，2026-12-08），Leon / Ada 的 lilToon 着色层和 Unity 源材质核对（§4.6、§4.8、§4.9，2026-12-10），
+以及 Ichel 替换 Leon 的斩首部件、骨盆和头部（§3.7、§6.4）。
 
-## 1. Consumer And Path Contracts
+类别标注：`invariant` 是与 build 无关的规则；`build-sensitive` 是 build 快照，本文的值来自 Steam build
+`22377325`；`case-derived` 是个案值，只能复用方法，不能复用数值。新 build、新工具或新 schema 出现时，
+从当前原生文件重新读取、重新验证。证据等级沿用本库五级，定义见 [证据与权威](EVIDENCE_AND_AUTHORITY.md)。
 
-The runtime consumer, not the source asset, determines packaging.
+## 1. 读取方与路径
 
-For every path answer:
+决定打包内容的是运行时的读取方，不是源资源。读取方指真正请求这个路径的 PFB、组件或路由。
+每个路径都要回答：
 
-- Which PFB/component/route requests it?
-- Is it default, alternate costume, cutscene, Mercenaries/other mode, figure,
-  expression, GPU Cloth, suppressor, or shared control data?
-- Does the path exist in the current build?
-- Which official PAK occurrence wins by priority?
-- Is it replaced, aliased, patched, preserved, or intentionally absent?
-- Which exact generated artifact supplies it?
+- 由哪个 PFB / 组件 / 路由请求；
+- 属于哪一类：默认、替换服装、过场、佣兵等其他模式、Figure（模型鉴赏）、表情、GPU Cloth、抑制件，
+  还是共享控制数据；
+- 当前 build 里有没有这个路径；
+- 按优先级，生效的是哪个官方 PAK 里的那一份；
+- 怎么处理：替换、别名、打补丁、保留原样，还是有意缺省；
+- 由哪个生成产物提供。
 
-Do not infer that equal-looking filenames are aliases. Prove aliases by current
-dependency data, runtime logs, or reference/control evidence. Do not synthesize
-missing aliases without a consumer.
+文件名相像不等于互为别名。别名要用当前 build 的依赖数据、运行日志或参考 / 对照证据来证明；
+没有读取方的别名不要自己补。
 
-`invariant` method with `case-derived` runtime evidence: do not infer the active
-consumer from chapter, boss-form, Figure/gallery, variant, or filename
-semantics. A Campaign event may instantiate a resource family normally
-associated with another surface. When a failure appears only at a late
-transition, bind the dump timestamp and correlate PFB/Mesh/MDF accessed and
-loose-hit records in the immediate fault window. Append the observed ownership
-to the consumer matrix and retain the earlier route pass within its narrower
-scope. The r10 Krauser rejection and r11 acceptance demonstrate this method;
-the `chf700` case value itself is not reusable. See the
-[`Krauser case`](cases/KRAUSER_KARIN_SSF.md#late-transitions-can-activate-a-different-consumer-family)
-and its project-local
-[`route-attribution report`](../../SOURCE_REFERENCES.md#local-only).
+不要从章节、Boss 形态、Figure / 图鉴、变体或文件名推断当前生效的读取方（方法是 `invariant`，
+实机证据是 `case-derived`）。战役里的某个事件可能实例化一个通常属于别处的资源族。故障只在后期切换时出现，
+就绑定崩溃 dump 的时间戳，对照故障前那一小段时间里被访问的 PFB / Mesh / MDF 和散装文件命中记录，
+把观察到的归属补进读取方矩阵；先前那条路由的通过结论保留，但收窄到它实际覆盖的范围。
+Krauser 的 r10 被拒、r11 被接受就是这样定位的；其中的 `chf700` 是个案值，不能复用。
+见 [Krauser 案例](cases/KRAUSER_KARIN_SSF.md) 里讲「后期切换会激活另一组读取方」的一节。
 
-Keep a canonical artifact separate from its runtime aliases. Build once, then
-copy byte-identical outputs to the exact verified consumers. The manifest should
-record both the canonical source and each consumer path.
+规范产物和它的运行时别名分开管：只构建一次，再把逐字节相同的副本拷到每个已证实的读取方路径。
+清单同时记录规范来源和每个读取方路径。
 
-## 2. Reference Mod And Native Roles
+## 2. 参考 Mod 与原生资源的分工
 
-Use current native resources for:
-
-- resource versions and binary schemas;
-- current PFB/RSZ structure;
-- actual dependency paths;
-- route-specific Chain headers/settings donors;
-- JCNS/JMAP/FBXSKEL and shared-resource behavior;
-- archive priority and absence evidence.
-
-Use a reference Mod for:
-
-- target-path discovery;
-- a known-good loading control;
-- donor skeleton/rest pose when current native extraction is insufficient and
-  compatibility is separately proved;
-- examples of suppressors/placeholders;
-- visual intent and hypotheses.
-
-Never inherit unrelated reference props, weapons, sound, UI, test objects, or
-environment assets merely because they are present in the donor tree.
-
-A successful reference can prove that a structural technique is viable, such
-as a valid hidden submesh backing a query-only material. It does not prove that
-the reference's material names, record bytes, ordering, aliases, or query set
-belong to the current consumer. Derive those values from the current native
-route and executable/component behavior, then use the reference only as an
-independent structural control. This is an `invariant` authority rule; the
-runtime-confirmed case-derived example is the
-[`Krauser r11 Figure closure`](cases/KRAUSER_KARIN_SSF.md#late-transitions-can-activate-a-different-consumer-family).
-
-## 3. Mesh And Rig
-
-### 3.1 Partitioning
-
-Partition by target consumer slot. A common replacement may need separate body,
-static face, and head/hair Meshes plus scoped suppressors, but the actual split
-is character-specific.
-
-Do not clone the full replacement into special `01`, `02`, `21`, `50`, or other
-slots based only on naming patterns. In the Ashley case, several such slots had
-GPU Cloth, suppressor, or attachment semantics.
-
-### 3.2 Bone classes
-
-Classify bones before building:
-
-| Class | Contract |
+| 用当前原生资源确定 | 用参考 Mod 确定 |
 | --- | --- |
-| Core animation | Target names/parents/rest orientation follow the animation base donor |
-| Weighted physical/attachment | Full parent closure; geometry and rest transforms move coherently |
-| Chain terminal/helper | Present in Mesh; correct parent/order/hash; normally zero weighted assignments |
-| JCNS/control compatibility | Present only when a current consumer requires it; usually unweighted |
-| Unused source | Collapse by an explicit deterministic mapping or remove with proof |
+| 资源版本和二进制 schema | 找出目标路径 |
+| 当前 PFB / RSZ 结构 | 一个已知能加载的对照 |
+| 实际依赖路径 | 当前原生提取不够用、且兼容性另有证明时，借它的骨架 / rest 姿势 |
+| 各路由专用的 Chain 头和 settings 模板 | 抑制件 / 占位件的写法示例 |
+| JCNS / JMAP / FBXSKEL 和共享资源的行为 | 视觉意图和假设 |
+| 归档优先级，以及「某路径不存在」的证据 | |
 
-Every weighted bone and every Chain/JCNS/collider reference requires complete
-parent closure up to an accepted root.
+参考 Mod 目录树里的道具、武器、声音、UI、测试物体和环境资源，与本次替换无关的一律不继承，
+不能因为它们在那里就带上。
 
-### 3.3 Weights
+成功的参考能证明某种结构手法可行，例如用一个有效的隐藏子网格承载只被查询的材质。它不能证明参考里的
+材质名、记录字节、顺序、别名或查询集合属于当前读取方。这些值要从当前原生路由和可执行文件 / 组件的行为推导，
+参考只当独立的结构对照（`invariant` 的权威规则）。实机确认的个案例子是 Krauser r11 的 Figure 路由闭合，
+见 [Krauser 案例](cases/KRAUSER_KARIN_SSF.md)。
 
-Choose the maximum influences from the verified target/tool contract. The
-current case projects enforced four influences even though some tooling can
-represent more; four is a project precedent, not a universal format law.
+## 3. Mesh 与骨架
 
-After truncation:
+### 3.1 分区
 
-- remove invalid groups;
-- renormalize positive weights;
-- reject any unweighted vertex;
-- record maximum sum error and quantization tolerance;
-- distinguish true deform weights from zero-weight compatibility bones;
-- compare positive-weight group sets after Mesh re-import.
+按目标读取方的槽位分区。常见的替换可能要拆成身体、静态脸、头 / 头发几个 Mesh，再加限定范围的抑制件，
+但具体怎么拆因角色而异。
 
-Audit every positive influence, not only the dominant influence. A small weight
-assigned to a remote or incompatible pivot can still stretch triangles at
-runtime even when sums are normalized and dominant-bone checks pass.
+不要按命名规律把整个替换模型克隆进 `01`、`02`、`21`、`50` 这类特殊槽位。Ashley 案例里，
+好几个这样的槽位实际承担 GPU Cloth、抑制件或挂件的作用。
 
-Neutral-pose checks are insufficient for short articulated chains. Finger and
-toe vertices may look correct at rest yet orbit incompatible target pivots under
-a weapon grip, trigger pose, or toe rotation. Measure per-joint source geometry
-and final animation-pivot residuals for every positive influence, then validate
-the target-specific action that exposes the joint. When the target animation
-skeleton is immutable, a bounded per-joint geometry prefit can be a valid local
-compatibility layer, but it must freeze the target rest bones, affect only the
-declared weighted geometry, and pass continuity and posed-bounds gates. This is
-the `case-derived` repair used for the Leon/Karin Umbrella fingers; its bone set
-and transforms are not reusable. See
-[`LEON_KARIN_UMBRELLA.md`](cases/LEON_KARIN_UMBRELLA.md#small-joint-pivots-need-action-specific-proof).
+### 3.2 骨的分类
 
-### 3.4 Rest transforms
+构建之前先给骨分类：
 
-Match both position and direction. Moving bone heads/tails without preserving
-roll or rest-frame orientation can produce correct-looking static geometry and
-wrong animation/physics.
+| 类别 | 要求 |
+| --- | --- |
+| 核心动画骨 | 名字、父骨、rest 朝向跟随动画基准骨架 |
+| 带权的物理骨 / 挂件骨 | 父链完整；几何和 rest 变换一起移动 |
+| Chain 末端 / 辅助骨 | 在 Mesh 里存在，父骨、顺序、哈希正确；通常没有权重 |
+| JCNS / 控制兼容骨 | 只在当前某个读取方需要时保留；通常没有权重 |
+| 用不到的源骨 | 按显式、确定的映射合并，或有证据后删除 |
 
-Select the intended proportion contract before transforming geometry:
+每根带权骨，以及 Chain / JCNS / 碰撞体引用的每根骨，父链都要完整到一个公认的根。
 
-| Strategy | Coherence requirement | Main tradeoff |
+### 3.3 权重
+
+每顶点最大影响数取自已核实的目标格式和工具。现有案例项目统一限制为 4，虽然有的工具能表示更多；
+4 是项目惯例，不是格式定律。
+
+截断之后：
+
+- 删除无效组；
+- 重新归一化正权重；
+- 有无权重顶点就判失败；
+- 记录权重和的最大误差和量化容差；
+- 区分真正的变形权重和零权重的兼容骨；
+- Mesh 重新导入后，比较正权重组的集合。
+
+逐个审计每一个正权重，不只看主导骨。一个指向远处或不兼容枢轴的小权重，即使权重和已经归一化、
+主导骨检查也通过，运行时照样会把三角形拉长。
+
+短的关节链只查中立姿势不够。手指和脚趾在 rest 下看着没问题，握枪、扣扳机或转动脚趾时却会绕着
+不兼容的目标枢轴转。对每个正权重，按关节测量源几何到最终动画枢轴的残差，再用目标角色上能暴露这个关节的
+具体动作验证。目标动画骨架不能改时，可以对几何做有界的逐关节预拟合，当作局部兼容层；前提是冻结目标 rest 骨、
+只影响声明过的带权几何、并通过连续性和摆姿包围盒两道闸门。这是 Leon/Karin Umbrella 手指用的修法
+（`case-derived`），骨集合和变换不能复用，见 [Umbrella 案例](cases/LEON_KARIN_UMBRELLA.md) 里的小关节枢轴一节。
+
+### 3.4 rest 变换
+
+位置和方向都要对上。只挪骨的头尾、不保持 roll 或 rest 坐标系朝向，静态几何看着对，动画和物理却会错。
+
+变换几何之前先选比例方案：
+
+| 方案 | 一致性要求 | 主要代价 |
 | --- | --- | --- |
-| Preserve source proportions | Establish one measured source coordinate frame for geometry and directly mapped anchors; solve unmapped rest data explicitly, then derive bind and skeleton resources from the final armature | Animation/IK compatibility still needs runtime proof |
-| Conform to donor animation proportions | Use explicit per-anchor or per-limb mappings against the donor skeleton | Source limb and body proportions may change visibly |
-| Correct a local attachment | Move one bounded rigid package or use a documented taper while freezing unrelated anatomy/rest data | Transition and pose deformation require focused gates |
+| 保持源比例 | 几何和直接映射的锚点共用一个实测的源坐标系；未映射的 rest 数据显式求解，再从最终骨架导出 bind 和骨架资源 | 动画 / IK 兼容性仍要实机证明 |
+| 贴合参考动画的比例 | 对参考骨架做显式的逐锚点或逐肢体映射 | 源模型的肢体和身体比例可能明显改变 |
+| 只修局部挂件 | 移动一个有界的刚性包，或用有文档的渐变；无关的解剖结构和 rest 数据冻结 | 过渡区和摆姿变形要专门的闸门 |
 
-Target animation translations can encode the target's authored rest intervals.
-Moving core rest heads to source landmarks may therefore look proportionally
-correct offline but re-extend or compress the source body at runtime. Conversely,
-per-bone donor-directional conformance can preserve animation compatibility
-while visibly changing the source silhouette. Audit both rotation and
-translation in representative target animations before accepting a proportion
-strategy.
+目标动画的平移轨可能写死了目标角色自己的 rest 间距。把核心 rest 骨挪到源模型的标志点，离线看比例正确，
+运行时却可能把源身体重新拉长或压短。反过来，逐骨贴合参考方向能保住动画兼容，却会明显改变源模型的轮廓。
+接受一个比例方案之前，在有代表性的目标动画里同时审计旋转和平移。
 
-One coherent hybrid is exact target core-animation rest plus one measured global
-source-geometry frame, with physical branches placed coherently and only
-explicit bounded local prefits. This worked for Leon/Karin Umbrella after both
-per-bone donor conformance and moved-core-rest candidates failed. It is a
-`case-derived` option, not a universal default; the `invariant` requirement is
-to declare which rig owns animation rest, which geometry owns proportions, and
-where local exceptions are permitted.
+一种自洽的混合方案：核心动画 rest 精确沿用目标，几何用一个实测的全局源坐标系，物理分支随之一致放置，
+只允许显式、有界的局部预拟合。Leon/Karin Umbrella 在「逐骨贴合参考」和「挪动核心 rest」两种候选都失败后
+用了它。这是 `case-derived` 的选项，不是通用默认；`invariant` 的要求是声明清楚：动画 rest 归哪套骨架、
+比例归哪份几何、哪里允许局部例外。
 
-Apply scale and translation exactly once. If a point is already in absolute
-target space, do not divide or multiply it again by the scale: doing so also
-changes the translated component and can separate vertices from their pivots.
-Never mix cached exporter rest-matrix properties from one rig state with newly
-rebuilt rest transforms. The property names and cache behavior are
-tool-version-sensitive and require an import/export/re-import identity test.
+缩放和平移只做一次。点已经在目标绝对空间里，就不要再除或乘一次缩放：那样连平移分量也一起变了，
+顶点会离开它的枢轴。不要把导出器缓存的、属于某个骨架状态的 rest 矩阵属性，和新重建的 rest 变换混用。
+这些属性名和缓存行为随工具版本变化，要用「导入 → 导出 → 再导入」的恒等测试确认。
 
-Normalize object-level binding before export. Remove unintended Armature object
-parents and stale `matrix_parent_inverse`, apply the declared object/world
-transform exactly once, and retain only the intended Armature modifier. Validate
-this normalized scene contract independently in clean authoring roots. A final
-runtime binary can coincidentally match while the editable scene still contains
-a 100x/axis defect; binary equality does not make that scene a trustworthy next
-authoring baseline. The Wasakura/Luis case provides the negative example.
+导出前规范化对象级绑定：去掉多余的 Armature 对象父级和过期的 `matrix_parent_inverse`，声明过的对象 / 世界变换
+只应用一次，只保留预期的那个 Armature 修改器。在干净的制作根目录里单独验证这个规范化后的场景。
+最终运行时二进制可能碰巧一致，而可编辑场景里仍然带着 100 倍缩放或轴向错误；二进制一致不代表这个场景能当
+下一轮的制作基线。Wasakura/Luis 是反例。
 
-For a rigid local package, move:
+**局部刚性包。** 按实测锚点算位移，不靠目测微调：
 
-- every vertex belonging to the visual attachment/part;
-- all dedicated physical rest bones;
-- any collider/rest data derived from those bones;
-- all runtime aliases of the same Mesh.
+```text
+desired_feature = target_anchor + build_scale * (source_feature - source_anchor)
+delta = desired_feature - current_feature
+```
 
-Any moved dynamic rest bone invalidates the prior Chain acceptance. Re-run
-frame, collider, ancestry, topology, and route audits. A common rigid
-translation that preserves all directions and relevant local relationships may
-retain byte-identical Chain files when the audit proves no serialized semantic
-change, as in the Ashley tail/head package. Rotation, nonuniform transform,
-changed local frames, or uncertain semantics requires rebuilding every affected
-Chain, as in the Luis water-gun package.
+同一个刚性变换作用于整个包：
 
-#### Segment-coherent deform and physics packages
+- 属于这个可见挂件 / 部件的全部顶点；
+- 它专属的全部物理 rest 骨；
+- 由这些骨派生的碰撞体和 rest 数据；
+- 同一 Mesh 的全部运行时别名。
 
-One connected source object is not necessarily one rigid semantic package. A
-long sleeve, skirt panel, rope, or layered accessory can span two animation
-segments while also carrying physical branches. Assign transforms from source
-anchor semantics, not from object membership or connected-component identity.
+无关的核心动画骨、拓扑、UV、权重、材质顺序和其他资源一律冻结，候选的效果才能归因。
 
-For each declared segment:
+需要沿肢体渐变的修正，显式写出位移函数。小腿的典型形式：
 
-- name the source and target anchors, source physical roots, and expected parent
-  target;
-- compute one source-to-target rest-frame matrix;
-- apply that exact matrix to the segment's static weight transfers and physical
-  rest-bone placement;
-- retain the original normalized weight blend for vertices influenced by more
-  than one segment;
-- parent each transferred physical root to the matching target segment instead
-  of forcing every branch into one forearm, upper-arm, or torso space;
-- verify segment membership, matrix equality, parent closure, and positive
-  influence coverage after Mesh re-import.
+```text
+z <= ankle:          displacement = full_offset
+ankle < z < knee:    displacement = full_offset * (knee - z) / (knee - ankle)
+z >= knee:           displacement = 0
+```
 
-For a sleeve crossing the elbow, upper-arm-weighted vertices may legitimately
-use an upper-arm frame while forearm-weighted vertices use a forearm frame. The
-blocking gates are continuity under representative elbow poses and a cuff plane
-aligned with the target forearm, not the claim that the entire connected sleeve
-uses one matrix. The Nyako/Ada case is the reference for the four-segment
-upper-arm/forearm pattern; its source bone names, counts, and matrices remain
-`case-derived`.
+要保持美术比例的鞋和配件整体刚性移动。过渡区的几何要验证；除非有意改动画方案，否则不动 rest 骨。
 
-#### Footwear contact frames
+任何一根动态 rest 骨移动过，之前的 Chain 验收就作废，要重跑坐标系、碰撞体、祖先链、拓扑和路由审计。
+如果是保持所有方向和相关局部关系的公共刚性平移，并且审计证明序列化语义没变，Chain 文件可以逐字节保留
+（Ashley 的尾巴 / 头部包）。有旋转、非均匀变换、局部坐标系变化或语义不确定时，所有受影响的 Chain 都要重建
+（Luis 的水枪包）。
 
-Treat these as separate contracts:
+**刚性外壳。** 运动鞋、袖口、带子、硬质配件这类外壳，要逐个证明预期的关节枢轴。源部件在目标上找不到兼容的关节时，
+把它作为一个整体刚性包绑定，并声明丢掉的局部运动，不要把它压到无关的骨上。
 
-1. evaluated source foot shape, including saved shape keys;
-2. foot-to-shoe fit;
-3. shoe/rest-package orientation;
-4. shoe-to-target-floor placement under animation and IK.
+#### 跨段的变形与物理包
 
-A `Foot -> Toe` bone direction is not a sole normal. The Nyako/Ada R8 runtime
-rejection showed that forcing a flat shoe to a scalar foot-bone angle could
-tilt an originally horizontal sole while every minimum-Z floor check still
-passed. That proxy is `rejected` for flat-sole orientation.
+一个相连的源对象不一定是一个刚性的语义包。长袖、裙片、绳子、叠层配件可能横跨两段动画骨，同时还带着物理分支。
+变换按源锚点的语义分配，不按对象归属或连通分量分配。
 
-For a planar or near-planar sole, fit an independently identified low-contact
-surface and construct a complete orthonormal source frame from its normal plus
-the source `Foot -> Toe` vector projected into the plane. Construct the target
-frame from the independently justified target-floor normal plus the target
-animation donor's horizontal foot-forward projection. The frame mapping is:
+对每个声明的分段：
+
+- 写明源锚点和目标锚点、源物理根，以及预期挂到的目标父骨；
+- 算出一个源到目标的 rest 坐标系矩阵；
+- 这个分段的静态权重转移和物理 rest 骨放置用同一个矩阵；
+- 受多个分段影响的顶点，保留原来归一化的权重混合；
+- 每个转移过来的物理根挂到对应的目标分段上，不要把所有分支都塞进前臂、上臂或躯干的同一个空间；
+- Mesh 重新导入后，核对分段成员、矩阵一致、父链完整和正权重覆盖。
+
+袖子跨过肘部时，上臂权重的顶点用上臂坐标系、前臂权重的顶点用前臂坐标系，这是合理的。
+卡住验收的是两点：有代表性的肘部姿势下保持连续，袖口平面和目标前臂对齐；而不是「整只袖子用同一个矩阵」。
+上臂 / 前臂四段的做法以 Nyako/Ada 案例为准，其中的源骨名、数量和矩阵是 `case-derived`。
+
+#### 鞋与地面的接触坐标系
+
+下面四项是独立的合同：
+
+1. 源脚的求值形状，包括保存的形态键；
+2. 脚和鞋的贴合；
+3. 鞋 / rest 包的朝向；
+4. 动画和 IK 下鞋到目标地面的放置。
+
+`Foot -> Toe` 的骨方向不是鞋底法线。Nyako/Ada R8 被实机拒绝：把平底鞋强行对齐到一个标量脚骨角度，
+让原本水平的鞋底倾斜了，而所有「最低 Z 贴地」检查都通过了。这个代理量用于平底鞋朝向已判 `rejected`。
+
+平面或近平面的鞋底：拟合一块独立识别出的低位接触面，用它的法线加上投影到该平面内的源 `Foot -> Toe` 向量，
+构造完整的正交源坐标系；目标坐标系用有独立依据的目标地面法线，加上目标动画参考骨架的水平脚前向投影。映射为：
 
 ```text
 R = target_frame * transpose(source_frame)
 ```
 
-Apply one matrix per side to every intended rigid/static shoe attachment and to
-all physical rest descendants in that foot package. Recalibrate any later
-ground offset after this rotation; an offset measured for an earlier frame is
-stale.
+每侧一个矩阵，作用于这只脚包里所有预期的刚性 / 静态鞋挂件和全部物理 rest 子骨。转完之后重新校准地面偏移，
+之前坐标系下测的偏移已经过期。最低顶点贴地不够，脚跟可能仍然翘着。
 
-Validate the actual exported shoe, not only the requested transform:
+验证的是实际导出的鞋，不只是请求的变换：
 
-- fitted sole-normal tilt against the declared target plane;
-- front-to-back contact-surface height delta;
-- plane-fit RMS/thickness and sufficient contact-surface coverage;
-- left and right floor residuals against independent target/donor evidence;
-- exact static-transfer and physical-rest matrix equality per side;
-- unchanged topology, material assignment, weights, and unrelated rest data.
+- 拟合出的鞋底法线相对声明目标平面的倾角；
+- 接触面前后的高度差；
+- 平面拟合的 RMS / 厚度，以及足够的接触面覆盖；
+- 左右两侧相对独立目标 / 参考证据的地面残差；
+- 每侧静态转移矩阵和物理 rest 矩阵完全一致；
+- 拓扑、材质分配、权重和无关的 rest 数据不变。
 
-Project thresholds, contact-face counts, offsets, source saved key values, and
-the decision to use world vertical are `case-derived` or `build-sensitive`.
-Runtime stance, IK, and scene-floor contact still require candidate-bound user
-evidence. See [`ADA_KARIN_NYAKO.md`](cases/ADA_KARIN_NYAKO.md).
+项目阈值、接触面数量、偏移、源形态键保存值，以及是否用世界竖直方向，都是 `case-derived` 或 `build-sensitive`。
+实机站姿、IK 和场景地面接触仍然要用户针对具体候选给出证据。见 [Nyako/Ada 案例](cases/ADA_KARIN_NYAKO.md)。
 
-### 3.5 Bind space and shared FBXSKEL
+### 3.5 bind 空间与共享 FBXSKEL
 
-A parsable Mesh is not necessarily in a compatible bind space. Normalized
-weights, valid indices, finite matrices, and small world/inverse residuals are
-necessary but not sufficient.
+能解析的 Mesh 不一定在兼容的 bind 空间里。权重归一化、索引有效、矩阵有限、世界 / 逆矩阵残差小，
+这些是必要条件，不是充分条件。
 
-For each runtime Mesh/FBXSKEL combination:
+对每个运行时 Mesh / FBXSKEL 组合：
 
-- prove every packed positive palette index is below `remapCount` and resolves
-  through the serialized remap list to the intended Mesh bone;
-- measure absolute vertex-to-pivot distance for every positive influence and
-  absolute posed bounds under diagnostic rotations;
-- compare Mesh-bone local/world translations, neutral target-space bounds,
-  critical feature-to-anchor distances, and absolute Mesh-versus-FBXSKEL rest
-  residuals;
-- report expected comparisons, actual comparisons, and every missing Mesh,
-  FBXSKEL, weighted, or parent name; an empty comparison set is a failure;
-- validate bone names, serialized order, parent indices, local/world rest
-  transforms, hashes/symmetry data, segment scaling, and pose/export mode;
-- re-import the serialized FBXSKEL and compare its semantic state;
-- classify each weighted Mesh bone as shared-FBXSKEL or proven Mesh-local. The
-  shared class must resolve in FBXSKEL; a Mesh-local physical branch instead
-  needs its own parent/rest/remap/Chain/export proof;
-- require every FBXSKEL bone expected by a slot to exist in that Mesh;
-- for all slots sharing one FBXSKEL, compare post-export rest matrices only for
-  the declared shared set, normally the intersection of the FBXSKEL and the
-  relevant Mesh slots, and reject disagreement;
-- run a known-incompatible negative control and require the validator to reject
-  it.
+- 证明每个打包的正权重调色板索引都小于 `remapCount`，并经序列化的 remap 列表指向预期的 Mesh 骨；
+- 测量每个正权重的顶点到枢轴的绝对距离，以及诊断旋转下摆姿的绝对包围盒（不能只查边长比例）；
+- 比较 Mesh 骨的局部 / 世界平移、中立姿势下目标空间的包围盒、关键特征到锚点的距离，
+  以及 Mesh 与 FBXSKEL 之间的绝对 rest 残差；
+- 报告预期比较数、实际比较数，以及每个缺失的 Mesh、FBXSKEL、带权或父骨名；比较集合为空就是失败；
+- 验证骨名、序列化顺序、父骨索引、局部 / 世界 rest 变换、哈希 / 对称数据、分段缩放和姿势 / 导出模式；
+- 重新导入序列化后的 FBXSKEL，比较其语义状态；
+- 把每根带权 Mesh 骨归为「共享 FBXSKEL」或「已证明的 Mesh 本地」。共享的必须能在 FBXSKEL 里解析；
+  Mesh 本地的物理分支要有自己的父骨 / rest / remap / Chain / 导出证明；
+- 槽位预期的每根 FBXSKEL 骨都必须存在于该 Mesh；
+- 共用一个 FBXSKEL 的所有槽位，只在声明的共享集合（通常是 FBXSKEL 与相关 Mesh 槽位的交集）上比较导出后的
+  rest 矩阵，不一致就拒绝；
+- 跑一个已知不兼容的负对照，验证器必须拒绝它。
 
-Treat FBXSKEL as dependent on the final Mesh armature contract. Generate it
-twice from clean roots, require byte/semantic determinism, and invalidate its
-acceptance whenever participating Mesh bone order or rest data changes.
+FBXSKEL 依赖最终 Mesh 的骨架合同。从干净根目录生成两遍，要求字节 / 语义一致；参与的 Mesh 骨顺序或 rest 数据
+一变，它的验收就作废。
 
-Generation is not always the correct deployment action. When the final Mesh
-proves exact closure on the current native animation-core set and every added
-weighted physical branch is independently proven Mesh-local, a byte-identical
-current-native FBXSKEL copy can be the narrower contract. Conversely, a changed
-shared rest/order requires a generated compatible resource. In both cases, take
-the runtime path and suffix from current consumer evidence; do not rename a
-verified `.fbxskel` payload to a speculative `.skeleton` alias because the
-contents appear related. The Nyako/Ada case demonstrates the native-template
-strategy; its paths, shared set, and counts are `case-derived`.
+生成并不总是正确的部署动作。最终 Mesh 在当前原生动画核心骨集合上证明完全闭合，并且每条新增的带权物理分支
+都独立证明是 Mesh 本地的，那么逐字节拷贝当前原生 FBXSKEL 是范围更窄的做法。反过来，共享骨的 rest 或顺序变了，
+就要生成兼容的资源。两种情况下运行时路径和后缀都以当前读取方证据为准；不要因为内容看起来相关，
+就把一个已验证的 `.fbxskel` 改名成推测的 `.skeleton` 别名。Nyako/Ada 案例演示了原生模板方案，
+其中的路径、共享集合和数量是 `case-derived`。
 
-Thresholds, allowed Mesh-local extras, skeleton generation strategy, and
-consumer path are build- and project-sensitive. See the
-[`Merchant/Karin Cloth04 case`](cases/MERCHANT_KARIN_CLOTH04.md) for the failure
-that established these gates.
+阈值、允许的 Mesh 本地额外骨、骨架生成方案和读取方路径都随 build 和项目变化。
+这些闸门是 [Merchant/Karin Cloth04 案例](cases/MERCHANT_KARIN_CLOTH04.md) 的失败之后定下的。
 
-### 3.6 Shape keys and authored saved state
+### 3.6 形态键与保存的状态
 
-Before deleting shape keys, audit current values in all supplied source forms.
-Blend and FBX can save a non-Basis state. Required report fields:
+删形态键之前，审计所有提供的源文件里的当前值。Blend 和 FBX 都可能保存了非 Basis 的状态。每个键报告：
 
-```text
-object
-shape key
-saved value in each source
-requested bake value
-affected vertex count
-maximum displacement
-applied true/false
-removed_without_bake true/false
-```
+- 对象和形态键名；
+- 每个源文件里保存的值（`saved_value`）；
+- 要烘焙的值（`requested`）；
+- 受影响的顶点数（`affected_vertices`）；
+- 最大位移；
+- 是否已应用（`applied`，true / false）；
+- 是否未烘焙就删除（`removed_without_bake`，true / false）。
 
-The Luis case lost both a high-heel foot pose and the visor extension because a
-builder deleted keys and retained Basis. This failure mode applies to any source
-model, not just VRChat exports.
+Luis 案例同时丢了高跟鞋脚形和面罩伸出，原因是构建器删了键、只留下 Basis。这类失败对任何源模型都成立，
+不只是 VRChat 导出的模型。
 
-The Merchant case independently confirmed the same class of failure. Use an
-explicit bake whitelist and fail on unexpected non-zero, animated, driven, or
-muted saved states. Reopen the locked source independently and compare evaluated
-geometry rather than trusting only the builder's own bake report.
+Merchant 案例独立证实了同一类失败。用显式的烘焙白名单；碰到意外的非零、带动画、带驱动或被静音的保存状态就判失败。
+独立重开锁定的源，比较求值后的几何，不要只信构建器自己的烘焙报告。
 
-The audit scope is every retained object, not only face or footwear. The
-Leon/Karin Umbrella sequence first found ten missing sneaker bakes, then later
-found two nonzero `Hair_Main` states after a footwear-focused repair. Require an
-exact retained-object/key/value inventory, affected-vertex count, maximum
-displacement, and, for every required nonzero bake, a matched negative control
-that fails when the bake is omitted.
-This is an `invariant` coverage rule; the key names, values, and displacement
-numbers are case-derived. See
-[`LEON_KARIN_UMBRELLA.md`](cases/LEON_KARIN_UMBRELLA.md#audit-saved-shape-on-every-retained-object).
+审计范围是每个保留的对象，不只是脸和鞋。Leon/Karin Umbrella 先发现漏烘了十个运动鞋键，后来在一次只针对鞋的修复之后，
+又发现 `Hair_Main` 上有两个非零状态。要求一份完整的「保留对象 / 键 / 值」清单、受影响顶点数和最大位移；
+每个必须烘焙的非零键，都配一个省掉烘焙时会失败的匹配负对照。这是 `invariant` 的覆盖规则；键名、值和位移数字是
+`case-derived`，见 [Umbrella 案例](cases/LEON_KARIN_UMBRELLA.md) 里审计保存形态键的一节。
 
-Topology preservation does not prove visibility preservation. A saved key can
-move an intact clothing or rope mesh inside the body while vertex and triangle
-counts remain exactly unchanged. For a reported missing part, compare evaluated
-source and built positions, affected-vertex counts, displacement directions,
-and clearance to the body before concluding that vertices were deleted. The
-Nyako/Ada Thin `BodyRope` failure is the reference negative case.
+拓扑不变不代表可见性不变。一个保存的键能把完好的衣服或绳子网格挪进身体里，而顶点数和三角形数完全不变。
+报告某个部件「不见了」时，先比较源和构建结果的求值位置、受影响顶点数、位移方向和到身体的间隙，再下「顶点被删了」
+的结论。Nyako/Ada Thin 的 `BodyRope` 是这类失败的反例。
 
-### 3.7 Visibility, fragments, and submeshes
+### 3.7 可见性、碎片与子网格
 
-Visibility groups are runtime semantics. Source object numbering is not a valid
-group map. `Group_0` is a useful always-visible starting policy: Ashley had
-runtime-observed loading/visibility evidence for it, while Riptide/Luis r4 is
-only offline-accepted and still needs user runtime validation. Re-audit every
-new target's hide/show behavior.
+可见性组是运行时语义。源对象的编号不能当作组映射。`Group_0` 是一个有用的「始终可见」起点：Ashley 有运行时观察到的
+加载 / 可见性证据；Riptide/Luis r4 只到 `offline-accepted`，最终包没有实机确认。所以它是 `case-derived` 的起点，
+不是对每个角色都成立的证明。每个新目标都要重新审计显示 / 隐藏行为。
 
-Submesh compaction is permitted only when:
+压缩子网格只在以下条件全部满足时允许：
 
-- index/vertex limits remain valid;
-- triangle sets by material are unchanged;
-- material-name order and indices remain valid;
-- UVs, normals, weights, and bounds remain within tolerances;
-- required runtime visibility granularity is preserved.
+- 索引 / 顶点上限仍然有效；
+- 按材质划分的三角形集合不变；
+- 材质名顺序和索引仍然有效；
+- UV、法线、权重和包围盒在容差内；
+- 运行时需要的可见性粒度保留。
 
-Keeping fragments can be safer when transparent draw order or isolated
-materials need explicit control.
+透明绘制顺序或独立材质需要显式控制时，保留碎片反而更安全。
 
-**Leon decapitation parts** (`reference-inferred` from the current-build native
-layout; Ichel r4 `offline-accepted`, runtime pending). Leon's face part
-`cha000_10` holds the face and the neck skin down to the collar. The chainsaw
-death hides 10. It then shows `cha000_11`, the severed head: Head/Neck_1 skin, a
-`CrossSection_Mat` cap facing down, and a ragdoll. It also shows `cha000_12`, the
-stump: Spine_2/Neck_0 skin and a cap facing up. No decoded motion scales a head
-or neck joint.
+**Leon 的斩首部件**（布局按当前 build 原生文件推断，`reference-inferred`；Ichel r4 为 `offline-accepted`，实机待测）。
+Leon 的脸部件 `cha000_10` 包括脸和一直到领口的颈部皮肤。电锯处决时隐藏 10，然后显示 `cha000_11`，即断头：
+Head / Neck_1 的皮肤、一个朝下的 `CrossSection_Mat` 断面盖和布娃娃物理（ragdoll）；同时显示 `cha000_12`，即断颈：
+Spine_2 / Neck_0 的皮肤和一个朝上的断面盖。已解码的动作里没有缩放头或颈关节的。
 
-In Ichel r1–r3 the neck lived in the body part (00), 11 was the face Mesh and
-12 was suppressed. After the chainsaw death the neck stayed intact and there was
-no cut surface. A client reported "almost no blood under chainsaw attacks".
+Ichel r1–r3 里，颈部在身体部件（00）里，11 是脸的 Mesh，12 被抑制。电锯处决之后颈部保持完整，没有切面，
+实际表现是电锯攻击下几乎不出血（委托方反馈）。
 
-The fix (`Ichel_Replace_Leon/Scripts/neck_split.py`):
+修法（`Ichel_Replace_Leon/Scripts/neck_split.py`）：
 
-1. Cut the body at the native 12 cap plane, moved along its normal until it
-   clears the costume.
-2. Move the skin above the cut into 10 (11 reuses it).
-3. Fold body-side weights above the cut into Neck_1.
-4. Close the ring with two `CrossSection_Mat` fan caps: facing down in 10/11
-   and facing up in 00. In normal play both caps sit inside the closed neck.
+1. 在原生 12 号断面盖的平面上切开身体，沿平面法线移动到切口避开服装为止；
+2. 切口以上的皮肤移进 10（11 复用它）；
+3. 切口以上身体一侧的权重并到 Neck_1；
+4. 用两个 `CrossSection_Mat` 扇形盖封住切口环：10 / 11 里朝下，00 里朝上。正常游戏时两个盖都藏在闭合的脖子里。
 
-### 3.8 UV layer routing
+### 3.8 UV 层路由
 
-UV identity is positional at the serialization boundary unless the pinned
-exporter proves otherwise. A layer name, Blender active/render flag, or correct
-source preview does not establish which runtime UV stream receives that data.
+在序列化边界上，UV 的身份由位置决定，除非锁定版本的导出器另有证明。层名、Blender 的 active / render 标记、
+源模型预览正确，都不能说明哪条运行时 UV 流收到了这份数据。
 
-Record and verify this chain for every material-bearing surface:
+对每个带材质的表面，记录并验证这条链：
 
 ```text
-source material's intended UV set
--> authoring layer name and positional index
--> serialized Mesh UV stream/index
--> runtime material/MMTR sample
+源材质预期使用的 UV 集
+-> 制作时的层名和位置索引
+-> 序列化后的 Mesh UV 流 / 索引
+-> 运行时材质 / MMTR 的采样
 ```
 
-Re-import the final Mesh and compare the runtime-sampled stream to the locked
-source intent per loop/corner. A Mesh -> export -> re-import comparison against
-itself proves serialization stability around the current mapping; it cannot
-detect a consistently wrong source-to-runtime assignment.
+重新导入最终 Mesh，按 loop / 角点把运行时采样的那条流和锁定的源意图比较。Mesh 导出再导入后和自己比，
+只能证明当前映射下序列化稳定，查不出一个始终错位的源到运行时映射。
 
-When diagnosing a UV-index candidate, freeze topology, material slots,
-coordinates, normals, weights, bone hierarchy, and rest matrices. Assert the
-exact old-stream/new-stream relationship and require complete surface coverage.
-The Wasakura/Luis case is the runtime-confirmed reference for a pinned exporter
-that serialized `uv_layers[0]` as runtime UV1 regardless of Blender's active
-marker. That exact index behavior remains tool-version-sensitive. See
-[`LUIS_KARIN_WASAKURA.md`](cases/LUIS_KARIN_WASAKURA.md).
+诊断 UV 索引候选时，冻结拓扑、材质槽、坐标、法线、权重、骨层级和 rest 矩阵；断言新旧两条流之间的确切关系，
+并要求表面全覆盖。Wasakura/Luis 是实机确认的参考：锁定版本的导出器不管 Blender 的 active 标记，
+都把 `uv_layers[0]` 序列化成运行时的 UV1。这个具体的索引行为随工具版本变化。见 [Wasakura/Luis 案例](cases/LUIS_KARIN_WASAKURA.md)。
 
-### 3.9 Face and eyes
+### 3.9 脸和眼睛
 
-A replacement without expressions should say so explicitly. Static strategies
-may bind eye, cheek, and facial accessories to `Head`, while retaining necessary
-compatibility bone names. This avoids bad pivots but does not provide blinking,
-look-at, lip sync, or expression support.
+没有表情的替换要明说。静态做法可以把眼睛、脸颊和面部配件绑到 `Head`，同时保留必要的兼容骨名。
+这样避开了错误的枢轴，但不提供眨眼、视线跟随、口型和表情。
 
-All static facial pieces should use the same head-space transfer. Apparent dirty
-cheeks or dark patches may be geometry overlap, normals, or mismatched transfer,
-not a texture problem.
+所有静态的面部部件用同一个头部空间转移。脸颊发脏、出现暗斑，可能是几何重叠、法线或转移不一致，不一定是贴图问题。
 
-## 4. MDF, Materials, And TEX
+## 4. MDF、材质与 TEX
 
-### 4.1 Material indexing is one contract
+### 4.1 材质索引是一个合同
 
-Treat these structures as one closed binding graph:
+下面三样是一张闭合的绑定图：
 
-1. final Mesh material-name table and order;
-2. MDF material array and order;
-3. every submesh `materialIndex`.
+1. 最终 Mesh 的材质名表及其顺序；
+2. MDF 的材质数组及其顺序；
+3. 每个子网格的 `materialIndex`。
 
-Submesh traversal order is not automatically MDF order. Always parse the final
-Mesh and construct/validate MDF against it.
+子网格的遍历顺序不等于 MDF 顺序。始终解析最终 Mesh，按它构造和验证 MDF。
 
-Do not reduce this gate to visible triangles. A PFB/RSZ gameplay component may
-query a material by name, cache the returned material and property indices, and
-later use the material index against another runtime array. For every such
-consumer, prove all of the following:
+这道闸门不能只看可见三角形。PFB / RSZ 里的游戏组件可能按名字查询材质，缓存返回的材质索引和属性索引，
+之后再拿这个材质索引去访问另一个运行时数组。对每个这样的读取方，证明：
 
-- every queried material name exists exactly once in every array the consumer
-  can address;
-- every queried property exists with the required hash and value shape;
-- the index returned by the lookup resolves to the same intended material in
-  each later consumer array;
-- the Mesh has a valid serialized material slot and backing submesh when the
-  exporter or runtime constructs its addressable material array from submeshes;
-- all non-query materials and visible submeshes retain their declared mapping.
+- 每个被查询的材质名，在这个读取方能访问的每个数组里都恰好出现一次；
+- 每个被查询的属性都存在，哈希和值的形状符合要求；
+- 查询返回的索引，在之后每个读取方数组里都指向同一个预期材质；
+- 导出器或运行时用子网格构造可寻址材质数组时，Mesh 有有效的序列化材质槽和承载它的子网格；
+- 所有不被查询的材质和可见子网格保持声明的映射。
 
-Literal Mesh/MDF order equality is the conservative default when an index
-crosses array boundaries. A different order is acceptable only when current-
-build disassembly or a semantic runtime mapping proves an explicit name-to-
-index remap. Equal name sets alone do not prove index equivalence, while equal
-counts alone prove neither names nor semantics.
+索引跨数组边界使用时，保守的默认是 Mesh 与 MDF 的顺序逐项相同。只有当前 build 的反汇编或语义层面的运行时映射
+证明存在显式的「名字 → 索引」重映射，才接受不同的顺序。名字集合相同不能证明索引等价，数量相同既不能证明名字，
+也不能证明语义。
 
-Some compatibility materials are queried by gameplay but have no visible
-source surface. Do not append them to MDF alone and stop after the crash
-disappears. When current consumer or successful-reference evidence proves a
-backing Mesh slot is required, create a minimal valid hidden submesh for each
-name. The geometry must survive export/re-import and therefore should be
-non-degenerate rather than an empty slot or zero-area triangle. Keep it within
-the existing vertex layout and influence policy, place/weight it so it does not
-expand visible bounds or per-bone bounding boxes, and assert that every visible
-submesh remains semantically unchanged.
+有些兼容材质被游戏逻辑查询，但源模型上没有对应的可见表面。不要只往 MDF 里追加、崩溃消失就收手。
+当前读取方或成功参考的证据表明需要 Mesh 槽承载时，给每个名字建一个最小的有效隐藏子网格。几何要经得起导出再导入，
+所以不能是空槽或零面积三角形，要非退化。它留在现有顶点布局和影响数规则内，摆放和权重不能扩大可见包围盒
+或逐骨包围盒；同时断言每个可见子网格语义不变。
 
-Treat the compatibility query namespace as consumer-scoped and alias-complete.
-Do not transplant a fixed name/property set from a passing default body to a
-later event, Figure, alternate, or mode route. Derive each consumer's complete
-set from current-native material properties plus caller/component evidence. If
-that consumer already has multiple requested MDF aliases, close every one and
-require byte-identical or explicitly mapped semantics; fixing only the primary
-MDF leaves the other alias boundary unproven. This is an `invariant` closure rule
-supported by `case-derived`, scoped runtime confirmation in Krauser r11. The
-consumer-specific names and counts remain build-sensitive. See the
-[`r11 Figure closure report`](../../SOURCE_REFERENCES.md#local-only)
-and the project [SOP](../../SOURCE_REFERENCES.md#local-only).
+兼容查询的命名空间按读取方划分，并且要覆盖全部别名。不要把通过了的默认身体上的那套固定名字 / 属性，
+搬到后来的事件、Figure、替换服装或模式路由上。每个读取方的完整集合，从当前原生材质属性加上调用方 / 组件证据推导。
+如果这个读取方已经请求了多个 MDF 别名，每一个都要闭合，并要求逐字节相同或有显式映射的语义；只修主 MDF，
+其他别名的边界仍未证明。这是 `invariant` 的闭合规则，由 Krauser r11 范围内的实机确认（`case-derived`）支撑；
+各读取方的具体名字和数量是 `build-sensitive`。
 
-The Krauser/Karin SSF sequence is the runtime-confirmed case-derived example:
-an MDF-only compatibility closure removed an unchecked missing-index crash but
-left the body Mesh material table shorter, producing checkerboard rendering.
-Adding only the missing hidden Mesh backing submeshes closed the runtime
-contract. The material names, counts, micro-geometry dimensions, call offsets,
-and updater behavior are build- and case-sensitive; reuse the proof method, not
-those values. See [`KRAUSER_KARIN_SSF.md`](cases/KRAUSER_KARIN_SSF.md).
+Krauser/Karin SSF 是实机确认的个案例子：只在 MDF 里补兼容材质，消除了未检查的缺失索引崩溃，但身体 Mesh 的材质表
+仍然偏短，渲染出棋盘格。只补上缺的隐藏 Mesh 承载子网格之后，运行时合同才闭合。材质名、数量、微几何尺寸、
+调用偏移和更新器行为都随 build 和个案变化；复用的是证明方法，不是这些值。见 [Krauser 案例](cases/KRAUSER_KARIN_SSF.md)。
 
-Also close source semantics through the final triangles. For every final
-triangle, prove its source object/material, texture page, and runtime render
-class. Report expected triangle count, matched count, ambiguous mappings, and
-errors. A role-level guess such as body/face/hair, or matching only the final
-material names, cannot detect a wrong atlas page or shader class.
+源语义也要一直闭合到最终三角形。对每个最终三角形，证明它的源对象 / 材质、贴图页和运行时渲染类别。
+报告预期三角形数、匹配数、有歧义的映射和错误。按角色层级猜（身体 / 脸 / 头发），或者只比对最终材质名，
+查不出贴错的图集页或着色器类别。
 
-### 4.2 Primitive bindings and shader connectivity
+### 4.2 primitive 绑定与着色器连线
 
-For every source glTF/VRM mesh primitive, record either its valid material
-index or an explicit unbound state. An importer or optimized authoring file may
-synthesize a slot such as `Default_Material`; this is fallback representation,
-not proof of authored material intent. Source-to-runtime triangle closure is
-incomplete when it silently treats that fallback as an ordinary authored
-binding. Count unbound primitives and triangles, then document the deliberate
-fallback or override for each one.
+源 glTF / VRM 的每个 mesh primitive，记录它的有效材质索引，或明确记为未绑定。导入器或优化过的制作文件可能自动生成
+`Default_Material` 这样的槽位；它只是回退，不能证明制作者的材质意图。把这种回退悄悄当成普通绑定，源到运行时的三角形闭合
+就不完整。统计未绑定的 primitive 和三角形，对每一个记录有意的回退或覆盖。
 
-Do not diagnose a constant-white surface as missing emissive from appearance
-alone. Trace source base-color and emissive factors/textures, Blender node links
-through BSDF/output, and final Mesh/MDF/TEX semantics. A saved emission strength
-on an unlinked or black socket contributes nothing. Missing material or base
-PBR fallback can render bright white; adding emission may amplify the defect.
+一个表面恒为白色，不能光凭外观就判断是缺自发光。追踪源的 base color 和 emissive 系数 / 贴图、Blender 节点经 BSDF
+到输出的连线，以及最终 Mesh / MDF / TEX 的语义。保存在未连接或黑色 socket 上的发光强度不起作用。缺材质或基础 PBR
+回退本身就可能渲染成亮白；再加自发光可能让问题更严重。
 
-When one bounded surface needs a correction, assign a dedicated runtime class
-or derived TEX only to its proven triangle set and assert all unrelated
-material mappings are unchanged. See the
-[`Chrome Merchant case`](cases/MERCHANT_KARIN_CHROME.md).
+只有一块有界的表面需要修正时，只给它已证明的三角形集合分配专用的运行时类别或派生 TEX，并断言其他材质映射不变。
+见 [Chrome Merchant 案例](cases/MERCHANT_KARIN_CHROME.md)。
 
-### 4.3 Packed channels
+### 4.3 打包通道
 
-Do not infer channel semantics from a filename. Audit source documentation,
-source pixels, donor material properties, and generated output. Inspect every
-locked source representation: an optimized Blend/atlas may have discarded an
-alpha mask, UV island, or material scalar that remains in a sibling VRM/FBX.
+通道语义不能从文件名推断。审计源文档、源像素、参考材质属性和生成结果。检查每一个锁定的源表示：
+优化过的 Blend / 图集可能丢掉了 alpha 遮罩、UV 岛或材质标量，而同级的 VRM / FBX 里还保留着。
 
-Record for every TEX:
+每张 TEX 记录：
 
-- semantic role by channel;
-- dimensions and mip count;
-- GPU format;
-- sRGB or linear interpretation;
-- source image/channel;
-- transform such as inversion, normal-Y flip, threshold, or floor;
-- decoded comparison metrics.
+- 每个通道的语义角色；
+- 尺寸和 mip 数；
+- GPU 格式；
+- 按 sRGB 还是线性解释；
+- 来源图像 / 通道；
+- 变换，如反相、法线 Y 翻转、阈值、下限；
+- 解码后的比较指标。
 
-Round-trip all RGBA channels, not only a previewed RGB image.
+RGBA 四个通道都要往返验证，不能只看预览的 RGB。
 
-Surfaces that share atlas RGB and UVs can still require separate derived TEX or
-MDF variants for metallic, roughness, opacity, or render-class semantics. Do
-not replace those distinctions with one page-level constant.
+共用图集 RGB 和 UV 的表面，仍可能因为金属度、粗糙度、不透明度或渲染类别不同，需要各自的派生 TEX 或 MDF 变体。
+不要用一个整页常量代替这些区别。
 
-When the target triangle corners have a unique one-to-one geometric
-correspondence, a missing local UV island may be restored from a richer sibling
-source container even if global vertex indexing or a small number of unused
-vertices differs. Require complete target-surface coverage, write UVs per loop
-so seams survive, state any coordinate conversion, and prove every non-target
-loop hash is unchanged. Ambiguous correspondence or incompatible target
-triangulation rejects this recovery method.
+目标三角形的角点存在唯一的一一几何对应时，缺失的局部 UV 岛可以从信息更全的同级源文件恢复，即使全局顶点索引
+或少量未使用顶点不同。要求目标表面全覆盖，按 loop 写 UV 以保住接缝，写明坐标转换，并证明每个非目标 loop
+的哈希不变。对应关系有歧义或目标三角化不兼容时，不能用这个方法。
 
-### 4.4 Transparency layers
+### 4.4 透明层
 
-Separate three questions:
+分开三个问题：
 
-1. **Geometry:** are the surfaces physically on the intended side of each other?
-2. **Opacity contract:** is the material cutout/alpha-test or continuous blend,
-   and which channel controls opacity?
-3. **Draw order:** in what material/submesh order do overlapping transparent
-   surfaces render?
+1. **几何**：表面在物理上是否在预期的那一侧？
+2. **不透明度合同**：材质是 cutout / alpha test 还是连续混合？由哪个通道控制不透明度？
+3. **绘制顺序**：重叠的透明表面按什么材质 / 子网格顺序渲染？
 
-Changing draw order cannot move an attachment outside clothing. Moving geometry
-cannot restore pixels discarded by alpha test.
+改绘制顺序不能把挂件挪到衣服外面；挪几何也不能找回被 alpha test 丢掉的像素。
 
-Continuous transparent regions often require:
+连续透明的区域通常需要：
 
-- their own submesh/material;
-- an appropriate transparent MMTR/master material;
-- alpha test disabled;
-- an explicit opacity texture/channel;
-- no accidental sharing with an opaque/cutout material;
-- a deliberate material/submesh ordering relative to other transparent parts.
+- 自己的子网格 / 材质；
+- 合适的透明 MMTR / 母材质；
+- 关闭 alpha test；
+- 显式的不透明度贴图 / 通道；
+- 不和不透明 / cutout 材质意外共用；
+- 相对其他透明部件有意安排的材质 / 子网格顺序。
 
-Choose continuous blend versus cutout from actual source alpha distribution and
-render intent, not an inherited material name. When borrowing a continuous
-transparent donor, preserve its complete compatible parameter/texture layout
-and explicitly neutralize unrelated eye, glass, oil-film, reflection, or effect
-features. Copying only the master-material path can leave hidden donor effects
-active.
+连续混合还是 cutout，按源 alpha 的实际分布和渲染意图决定，不按继承来的材质名。借用连续透明的模板材质时，
+保留它完整兼容的参数 / 贴图布局，并显式中和与本部件无关的眼睛、玻璃、油膜、反射或特效功能。
+只拷母材质路径，模板里隐藏的效果可能仍然开着。
 
-ALBD alpha is not generically opacity. In the Ashley packing it carried a
-dielectric/metal semantic, while opacity was in ATOC.R. Re-audit each source
-packing instead of applying that mapping globally.
+ALBD 的 alpha 不是通用的不透明度。在 Ashley 的打包方式里它表示介电 / 金属语义，不透明度在 ATOC.R。
+每个源的打包方式都要重新审计，不要把这个映射套到所有角色。
 
-### 4.5 Streaming policy
+### 4.5 streaming 策略
 
-The stable local pattern is one complete custom TEX at its ordinary
-MDF-referenced path and no duplicate complete custom TEX under loose
-`natives/STM/streaming`.
+稳定的本地做法：每张自定义贴图只放一份完整的高分辨率 TEX，放在 MDF 引用的普通路径；不在散装的
+`natives/STM/streaming` 下再放一份完整副本。Ashley、Luis 和 Merchant 三个项目都这样被接受。
 
-This rejects the specific dangerous “ordinary low-resolution plus duplicate
-complete streaming copy” layout seen in early Ashley work. It does not prohibit
-a proven native low/high streaming pair required by a future target. Such a pair
-must have current-format/tool support, a consumer contract, and separate
-runtime evidence.
+这条否定的是 Ashley 早期出现过的那种危险布局：普通路径放低分辨率、streaming 下再放一份完整副本。它不禁止将来某个目标
+确实需要的、经过证明的原生低 / 高分辨率 streaming 配对；那样的配对要有当前格式和工具的支持、明确的读取方合同和单独的实机证据。
 
-### 4.6 Deterministic encoding
+### 4.6 确定性编码
 
-Pin encoder, flags, format, colorspace, mip generation, and CPU/GPU path. The
-current projects used deterministic CPU BC7 settings because GPU encoding could
-vary. Decode generated TEX and compare with documented thresholds appropriate to
-the chosen lossy format.
+锁定编码器、参数、格式、色彩空间、mip 生成方式和 CPU / GPU 路径。现有项目用固定参数的 CPU BC7，因为 GPU 编码结果可能变化。
+解码生成的 TEX，按所选有损格式的文档化阈值比较。
 
-Some encoder flags change content, not only quality (texconv, measured
-2026-12-10; `runtime-confirmed` through the symptoms in §4.8/§4.9):
+有些编码参数改的是内容，不只是质量（texconv，2026-12-10 实测；通过 §4.8 / §4.9 的症状实机确认，`runtime-confirmed`）：
 
-- **Alpha-weighted mips.** texconv's default mip filter weights colour by alpha.
-  Texels with alpha 0 get RGB 0 from mip 1 on (measured: A 0 -> RGB 0; A 26 or
-  128 -> RGB kept). Any texture that stores independent data in A is hit:
-  `ALBD` with A = 255 - metallic (metal texels turn black at distance), `NRMR`
-  with A = roughness (roughness-0 texels lose their normal), masks whose A is a
-  separate feature. Use `-sepalpha`. PIL's RGBA `resize` premultiplies the same
-  way, so build custom mips per channel.
-- **sRGB re-encoding.** For a `*_SRGB` output format, texconv treats a PNG
-  without an sRGB chunk (PIL writes none) as linear and re-encodes it:
-  (64, 128, 200) became (137, 188, 229); a whole atlas page averaged 181.8 ->
-  213.7. Pass `-srgb` or `-srgbi` and decode the result back.
-- **DDS depth.** When writing DDS yourself for the RE Mesh Editor packer, set
-  header depth to at least 1; depth 0 packs 0-byte mips (a 216-byte TEX).
+- **按 alpha 加权的 mip。** texconv 默认的 mip 滤波按 alpha 给颜色加权。alpha 为 0 的像素从 mip 1 开始 RGB 变成 0
+  （实测：A 0 → RGB 0；A 26 或 128 → RGB 保留）。凡是在 A 里存独立数据的贴图都会中招：A = 255 - 金属度的 `ALBD`
+  （金属像素远看变黑）、A = 粗糙度的 `NRMR`（粗糙度 0 的像素丢失法线）、A 存另一种功能的遮罩。用 `-sepalpha`。
+  PIL 的 RGBA `resize` 同样会预乘，所以自己生成 mip 要逐通道做。
+- **sRGB 重复编码。** 输出格式是 `*_SRGB` 时，texconv 把不带 sRGB 块的 PNG（PIL 不写这个块）当作线性再编码一次：
+  (64, 128, 200) 变成 (137, 188, 229)；一整页图集均值从 181.8 变成 213.7。传 `-srgb` 或 `-srgbi`，并把结果解码回读。
+- **DDS 深度。** 自己给 RE Mesh Editor 打包器写 DDS 时，头里的 depth 至少填 1；填 0 会打出 0 字节的 mip（216 字节的 TEX）。
 
-### 4.7 Dynamic blood, dirt, and wet (record system)
+### 4.7 动态血迹、污渍与湿身（记录系统）
 
-> Evidence: Leon/Karin Y r9-r11, build `22377325`, 2026-12-08. The four-link
-> chain below is `runtime-confirmed` (r10, user hit test: blood visible at
-> normal brightness). The fade rule is `offline-accepted` (r11). Master names,
-> field names, and numbers are `build-sensitive`; re-read them from current
-> files. Case: [`LEON_KARIN_Y.md`](cases/LEON_KARIN_Y.md).
+> 证据：Leon/Karin Y r9–r11，build `22377325`，2026-12-08。下面的四环链是 `runtime-confirmed`
+> （r10，用户实机受击测试：血迹可见，亮度正常）；淡出规则是 `offline-accepted`（r11）。母材质名、字段名和数值是
+> `build-sensitive`，要从当前文件重新读取。案例：[Leon/Karin Y](cases/LEON_KARIN_Y.md)。
 
-Hit blood, dirt, and rain wetness are not mesh decals. Each costume or face
-PFB owns a per-mesh record render texture. Hits are stamped into it in UV2
-space, and the material reads it back through UV2. A replacement shows blood
-only when all four links close:
+受击血迹、污渍和雨水湿身不是网格贴花。每个服装或脸部 PFB 自带一张按 Mesh 划分的记录渲染贴图，受击时在 UV2 空间里
+往上面盖印，材质再通过 UV2 读回来。替换模型要四环全部闭合才会出血：
 
-1. **Master slot.** The MDF material's master exposes a `RecordSys_rtt`
-   texture slot and the blood properties (`BloodIntensity`,
-   `Rec_use_SecondaryUV`, `BloodMask_Use_SecondaryUV`, ...). In this build
-   `Character_Detail` and `Character_Player_Default` have them.
-   `Character_Hair`, `Character_ReflectiveTransparent`, `Character_FakeGem`,
-   and `Env_Default_Emissive` do not.
-2. **UV2 stream.** The Mesh needs a second UV stream (`uvCount=2`, vertex
-   element typing 3 between UV1 and the weights, as in native meshes). A
-   replacement exported with one UV set can neither receive nor show blood. The
-   UV2 does not have to follow the source UV1. It only has to be
-   non-overlapping, inside 0-1, and close to uniform world density. Rescaling
-   the UV1 islands to world area and shelf-packing them with a gutter is enough.
-   Hidden compatibility submeshes can take UV2 = 0.
-3. **PFB binding by material name.** `via.render.MaterialParam` instances
-   with `VariableName=RecordSys_rtt` hand the runtime texture to materials by
-   `MaterialName`. Native PFBs name only native materials. When a replacement's
-   visible materials have other names, the binding lands on hidden
-   compatibility submeshes, or on nothing, and the visible surface keeps the
-   null record texture. Rename existing params to the visible blood-capable
-   material names, at most as many as the native PFB has. Do not add instances.
-   A PFB the Mod does not ship still binds native names, so ship a retargeted
-   copy of the current-build PFB.
-4. **Stamp.** `via.render.Stamp` (`TargetUV=1`, which is UV2) in the same PFB
-   paints the hits. A PFB without Stamp and record components, such as Leon's
-   hair PFB, gets no blood whatever its material says.
+1. **母材质槽。** MDF 材质的母材质要有 `RecordSys_rtt` 贴图槽和血迹属性（`BloodIntensity`、`Rec_use_SecondaryUV`、
+   `BloodMask_Use_SecondaryUV` 等）。本 build 里 `Character_Detail` 和 `Character_Player_Default` 有；
+   `Character_Hair`、`Character_ReflectiveTransparent`、`Character_FakeGem` 和 `Env_Default_Emissive` 没有。
+2. **UV2 流。** Mesh 要有第二条 UV 流（`uvCount=2`，顶点元素类型 3 放在 UV1 和权重之间，与原生 Mesh 相同）。
+   只导出一套 UV 的替换模型既收不到也显示不了血迹。UV2 不必沿用源 UV1，只要不重叠、在 0–1 内、世界密度接近均匀。
+   把 UV1 的岛按世界面积重新缩放，再留间隙做货架式排布就够了。隐藏的兼容子网格 UV2 可以全填 0。
+3. **PFB 按材质名绑定。** `VariableName=RecordSys_rtt` 的 `via.render.MaterialParam` 实例按 `MaterialName`
+   把运行时贴图交给材质。原生 PFB 里写的只有原生材质名。替换模型的可见材质换了名字时，绑定会落到隐藏的兼容子网格上，
+   或者谁也没落到，可见表面拿到的仍是空的记录贴图。把已有的 param 改名成可见的、能出血的材质名，数量不超过原生 PFB 里的个数，
+   不要新增实例。Mod 不附带的 PFB 仍然绑定原生名字，所以要附带一份改过名的当前 build PFB。
+4. **Stamp。** 同一个 PFB 里的 `via.render.Stamp`（`TargetUV=1`，即 UV2）负责盖印受击。没有 Stamp 和记录组件的 PFB
+   （例如 Leon 的头发 PFB），材质写什么都不会出血。
 
-**Fade.** `via.render.RenderTargetOperator` subtracts a small constant per
-channel on each update and clamps at zero (Leon body operand -0.003).
-`via.relib.effect.behavior.ReLibMarkStampController.IntervalFrameR/G/B/A`
-(native 24) sets how often it runs. To keep blood longer, raise the interval
-(24 to 240 is about 10x slower) and keep the operand. An operand smaller than
-about 1/510 may round to no change on an 8-bit target, which would stop the
-fade entirely. Which channel holds blood, dirt, or wet is unconfirmed, so
-changing all four slows all three.
+**淡出。** `via.render.RenderTargetOperator` 每次更新给每个通道减一个小常数，下限截到 0（Leon 身体的操作数是 -0.003）。
+`via.relib.effect.behavior.ReLibMarkStampController.IntervalFrameR/G/B/A`（原生为 24）决定多久执行一次。
+想让血迹留得久一些，就加大间隔（24 → 240 约慢 10 倍），操作数不动。操作数小于约 1/510 时，在 8 位目标上可能舍入成不变，
+淡出会完全停住。哪个通道存血迹、污渍或湿身还没确认，所以四个通道一起改，三者都会变慢。
 
-**Brightness.** Do not get blood by moving a replacement's materials onto a
-blood-capable master unless every packed texture matches that master's channel
-contract (§4.3). Native evidence (current build, 2026-12-08, per-channel
-statistics of decoded native textures, `case-derived`):
+**亮度。** 不要靠把替换模型的材质挪到能出血的母材质上来获得血迹，除非每张打包贴图都符合那个母材质的通道合同（§4.3）。
+原生证据（当前 build，2026-12-08，对解码后的原生贴图逐通道统计，`case-derived`）：
 
-| Texture | R | G | B | A |
+| 贴图 | R | G | B | A |
 | --- | --- | --- | --- | --- |
-| Env `*_NRRC` (`NormalRoughnessCavityMap`, 8 samples) | roughness | normal Y | cavity, about 1 | normal X |
-| Character `*_NRMR` (`NormalRoughnessMap`, 4 Ada samples) | normal X | normal Y | about 1 (0.87-1) | roughness 0.55-0.9 |
-| Character `*_ATOC` (`AlphaTranslucentOcclusionCavityMap`) | alpha | 1 | occlusion | cavity |
+| Env `*_NRRC`（`NormalRoughnessCavityMap`，8 个样本） | 粗糙度 | 法线 Y | cavity，约 1 | 法线 X |
+| Character `*_NRMR`（`NormalRoughnessMap`，4 个 Ada 样本） | 法线 X | 法线 Y | 约 1（0.87–1） | 粗糙度 0.55–0.9 |
+| Character `*_ATOC`（`AlphaTranslucentOcclusionCavityMap`） | alpha | 1 | occlusion | cavity |
 
-Third-party VRC-converted Karin PAKs bind a Character-layout NRMR (normal in
-R/G, B = 0, A = smoothness 0.13-0.47, highest on metal) into the Env NRRC slot
-and hide the result under a 10x emissive. Rebinding that texture straight into
-a `Character_Player_Default` slot made the surface very dark: B = 0 is read
-where native Character NRMR is near 1. The repair repacks NRMR to
-(R, G, 255, 255 - A) under a new path, keeps the ATOC (already the Character
-layout), and moves the material to a template whose brightness is
-runtime-confirmed. The causal claim is `reference-inferred` (texture
-statistics, not shader source) until a runtime check of the repaired PAKs.
-Karin Y kept its already blood-capable, correctly packed masters and changed
-only UV2 and the PFB names: brightness unchanged, blood visible.
+第三方从 VRC 转换的 Karin PAK，把 Character 布局的 NRMR（R / G 是法线，B = 0，A = 光滑度 0.13–0.47，金属处最高）
+绑进了 Env 的 NRRC 槽，再用 10 倍自发光把结果盖住。把这张贴图原样改绑进 `Character_Player_Default` 的槽，
+表面变得非常暗：原生 Character NRMR 接近 1 的位置读到的是 B = 0。修法是把 NRMR 重新打包成 (R, G, 255, 255 - A)
+放到新路径，ATOC 保留（本来就是 Character 布局），材质改用亮度已实机确认的模板。在修复后的 PAK 实机检查之前，
+这个因果判断只是 `reference-inferred`（依据是贴图统计，不是着色器源码）。Karin Y 保留了本来就能出血、打包也正确的母材质，
+只改了 UV2 和 PFB 里的名字：亮度不变，血迹可见。
 
-**Converting a master without a record slot.** Clone a runtime-confirmed
-blood-capable material (`Character_Detail` for cloth, cut-out and two-sided
-parts; native `Character_Detail` has alpha-test users, native
-`Character_Player_Default` has none). Keep the source name, flags, shader
-fields, base textures, and the value of every property the template shares
-(watch renamed fields such as `SSS_Channel` to `SSSChannel`); drop only
-properties whose source value is neutral. For Env sources, carry only colour,
-alpha reference, and translucency: Env scalar semantics, such as `Roughness`,
-differ.
+**转换没有记录槽的母材质。** 克隆一个实机确认能出血的材质作模板（布料、cutout 和双面部件用 `Character_Detail`；
+原生 `Character_Detail` 有用 alpha test 的材质，原生 `Character_Player_Default` 没有）。保留源的名字、flags、
+着色器字段、基础贴图，以及模板也有的每个属性的值（注意改了名的字段，如 `SSS_Channel` → `SSSChannel`）；
+只丢掉源值本来就是中性值的属性。来源是 Env 材质时，只带颜色、alpha 参考值和半透明度：Env 的标量语义不同，例如 `Roughness`。
 
-**Existing UV2 is not proof.** Converted meshes may already have `uvCount=2`
-with UV2 copied from UV1 or overlapping (measured: about 97% overlap on a
-VRC body). Rasterize UV2 per visible submesh and require no overlap; otherwise
-rewrite it in place with the same packing as a new UV2.
+**已有的 UV2 不算数。** 转换来的 Mesh 可能已经是 `uvCount=2`，但 UV2 是从 UV1 拷的或互相重叠（实测：某个 VRC 身体约 97%
+重叠）。按可见子网格光栅化 UV2，要求不重叠；否则按新建 UV2 的同一种排布原地重写。
 
-**One record slot per face PFB** (Leon, `case-derived`). Each `cha000_10*`
-face PFB has a single `RecordSys_rtt` MaterialParam; body PFBs have 14–32. Only
-one face material can take accumulated blood. A second skin material in the
-face part stays clean, for example a neck moved there for decapitation. Put such
-skin into the bound material instead. Ichel r4 moves the neck's UV island into a
-free rect of the face page, scaled to 1/2 to fit, and box-filters the skin
-texels into that rect.
+**每个脸部 PFB 只有一个记录槽**（Leon，`case-derived`）。每个 `cha000_10*` 脸部 PFB 只有一个 `RecordSys_rtt`
+MaterialParam，身体 PFB 有 14–32 个。所以脸部件里只有一个材质能积累血迹，第二个皮肤材质保持干净，例如为斩首挪到脸部件里的脖子。
+这类皮肤要并进已绑定的那个材质。Ichel r4 把脖子的 UV 岛移进脸部贴图页的一块空闲矩形，缩到 1/2 放下，再把皮肤像素盒式滤波进这块矩形。
 
-**Writers.** The MDF add-on does not recompute `GPUBufferOffset` without a
-GPBF block and writes the string table from the last seek; set the last
-material's value to the string-table start. MDFs written by other tools may
-share strings, so a byte round trip fails while the content is equal: compare
-every material field instead. A KPKA entry's last field is a checksum that
-REE.Packer fills in; this pipeline's PAKs carry 0 and loaded at runtime, so
-rewrite changed entries with 0 and keep untouched entries byte-identical.
+**写出器。** MDF 插件在没有 GPBF 块时不会重算 `GPUBufferOffset`，并且从最后一次 seek 的位置写字符串表；
+要把最后一个材质的这个值设成字符串表的起点。其他工具写的 MDF 可能共用字符串，于是字节往返失败而内容相同：
+改为逐个比较材质字段。KPKA 条目的最后一个字段是 REE.Packer 填的校验和；本流程的 PAK 填 0，运行时照常加载，
+所以改过的条目写 0，没动的条目保持逐字节相同。
 
-**RSZ string edits.** Renaming `MaterialName` changes the data length.
-Re-serialize the instance block field by field, with alignment counted from the
-data start (`offset % 16`). Require a byte-identical round trip before editing,
-then re-parse and assert that only the planned fields changed.
+**RSZ 字符串修改。** 改 `MaterialName` 会改变数据长度。逐字段重新序列化实例块，对齐从数据起点算（`offset % 16`）。
+修改前先要求逐字节往返一致，修改后重新解析，断言只有计划内的字段变了。
 
-### 4.8 Custom shading in a private master (lilToon layer)
+### 4.8 私有母材质里的自定义着色（lilToon 层）
 
-> Evidence: Karin WatchCat / PicodraTech on Leon and Ada, build `22377325`,
-> 2026-12-09/10. Injection, layer, emission flow, source-UV scroll, and the
-> dithered alpha fade are `runtime-confirmed` (figure showcase, two PCs).
-> Offsets, family counts, and register numbers are `build-sensitive`.
-> Case: [`LILTOON_KARIN_WATCHCAT_PICODRATECH.md`](cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md).
+> 证据：Karin WatchCat / PicodraTech 替换 Leon 和 Ada，build `22377325`，2026-12-09/10。注入、着色层、自发光流动、
+> 源 UV 滚动和抖动 alpha 渐隐为 `runtime-confirmed`（模型鉴赏场景，两台电脑）。偏移、变体族数量和寄存器编号是
+> `build-sensitive`。案例：[lilToon WatchCat / PicodraTech](cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md)。
 
-A master material (`.mmtr`) embeds its compiled shaders. Effects the native
-masters lack (Unity lilToon matcap, rim, scrolling emission, toon tone
-correction) can be added by patching a **copy** of a master under a private
-path and pointing only the Mod's materials at it.
+母材质（`.mmtr`）内嵌编译好的着色器。原生母材质没有的效果（Unity lilToon 的 matcap、边缘光、滚动自发光、卡通色调校正），
+可以在私有路径下给母材质的**副本**打补丁，只让 Mod 自己的材质指向它。
 
-**Anatomy.** `Character_Detail.mmtr` held 567 DXBC containers (VS/PS/GS/CS;
-SM 6.2 and SM 6.6 sets) with readable entry names (`PS_GBuffer`, `PS_Forward`,
-`PS_ShadowCast`, ...). Pass records start at 0x18 with stride 0x108; each holds
-eight u64 stage offsets and u32 sizes at +0xB0 + 4 * i (5948 references, 0
-mismatches in this build). The file ends with an 8-byte hash.
+**结构。** `Character_Detail.mmtr` 含 567 个 DXBC 容器（VS / PS / GS / CS；SM 6.2 和 SM 6.6 两套），入口名可读
+（`PS_GBuffer`、`PS_Forward`、`PS_ShadowCast` 等）。pass 记录从 0x18 开始，步长 0x108；每条含 8 个 u64 阶段偏移，
+以及 u32 大小（位于 +0xB0 + 4 * i）。本 build 共 5948 处引用，0 处不符。文件末尾是 8 字节哈希。
 
-**Private path.** Set the MDF material's `mmtrPath` to a new name and ship the
-patched copy as a loose file. Only materials that name it change. Use one
-private path per character, so two installed Mods never ship the same file.
+**私有路径。** 把 MDF 材质的 `mmtrPath` 改成新名字，打过补丁的副本作为散装文件附带。只有引用它的材质会变。
+每个角色用一个私有路径，这样同时安装的两个 Mod 不会带同一个文件。
 
-**Edit loop.** `dxc -dumpbin` -> edit the LLVM IR text -> `IDxcAssembler` ->
-strip STAT/ILDN -> `IDxcValidator` signs in place. Unchanged containers must
-round-trip to identical IR. A patched container grows (about 3 KB), so append
-it at the end of the file (container, then the original trailer hash) and
-rewrite its references. RE4 accepted the original trailer hash; MHWs does not
-(see the MHWs contract).
+**编辑流程。** `dxc -dumpbin` → 改 LLVM IR 文本 → `IDxcAssembler` → 去掉 STAT / ILDN → `IDxcValidator` 原地签名。
+没改的容器往返后 IR 必须完全相同。打过补丁的容器会变大（约 3 KB），所以追加到文件末尾（先容器，再原来的尾部哈希），
+并改写对它的引用。RE4 接受原来的尾部哈希；MHWs 不接受，见 `games/monster-hunter-wilds/TECHNICAL_CONTRACTS.md` §5.4。
 
-**What the G-buffer pixel shader sees** (`Character_Detail` `PS_GBuffer`):
+**G-buffer 像素着色器能拿到什么**（`Character_Detail` 的 `PS_GBuffer`）：
 
-| Item | Location |
+| 项 | 位置 |
 | --- | --- |
-| RT0 | emission; rgb Reinhard `e / (1 + max(e))`, a = 0.34 marks emissive |
-| RT1 / RT2 / RT3 | albedo + packed misc / octahedral world normal (Y fold) + roughness / velocity |
-| Camera, view matrix | SceneInfo reg 4-6 (transposed view rows), reg 7-9 `.w` (camera position) |
-| Time | EnvironmentInfo reg 0.x (milliseconds) |
-| UV0 / UV1 / world position | (INTERP0.w, INTERP1.x) / (INTERP1.y, INTERP1.z) / (INTERP2.w, INTERP3.x, INTERP3.y) |
-| Material record (heap family) | StructuredBuffer of 16-byte words; property block k at base + k (MDF offset / 16); texture heap indices follow in MDF slot order |
-
-SM 6.6 `PS_GBuffer` comes in two families: **heap** (ResourceDescriptorHeap +
-material record) and **table** (UserMaterial CB + named registers). The figure
-showcase used the heap family on the test GPU; a heap-only patch still took
-effect. SM 6.2 and table variants were left unpatched by design.
-
-**Slots and parameters.** `ScarDetail_Color` / `ScarDetail_Normal` contribute
-only through `ScarDetail_ON`. With `ScarDetail_ON = 0` they carry a per-material
-mask (atlas UV: R matcap 1, G matcap 2, B emission, A rim) and a per-material
-layer texture (RGBA8, no mips: matcap/emission tiles plus a parameter row).
-Every material gets its own parameters under one master. Later layouts added a
-16-bit atlas -> source-UV map (1024 x 2048), so a mask authored in the source
-model's UV can scroll correctly on an atlas, and a full-resolution scroll-mask
-block (1024 x 3072) blended against the tile by screen-space LOD.
-
-**Guards.** A texture heap index of -1 (not resident) sampled directly caused a
-TDR. Select the engine's null-black handle (RE4 Env offset 52, MHWs Env offset
-36) when the index is negative.
-
-**lilToon pieces that carried over** (from `lil_common_*.hlsl`): perspective
-matcap UV (B = normalize(up - V * V.y), T = cross(B, V) in RE's right-handed
-space, u right, v down); rim `pow(1 - |N.V|, power)` with border/blur tooning;
-emission UV mode 4 = (|N.V|, |N.V|) with rotation and `frac(scroll * t)` (this
-is lilToon's "flow": a colour cycle, not a moving band); blink; lilBlendColor's
-four modes. Matcap and rim go into albedo so deferred lighting lights them;
-the part above 1 and the emission go to RT0. Tone correction (`_MainTexHSVG`)
-runs in linear space.
-
-**Transparency.** A lilToon alpha mask became a private ATOC (R = alpha) with
-`BaseAlphaTestEnable` + `AlphaMaskUsed` and a very low `AlphaTestRef`; the
-patch adds `discard(alpha < IGN(SV_Position + 5.588 * frame))` over a 64-frame
-cycle, and TAA resolves the stipple into a fade. **Alpha-tested meshes have a
-depth prepass that runs `PS_ShadowCast`.** Patching only `PS_GBuffer` left a
-hard cut at `AlphaTestRef`: the prepass had already written depth, so skin
-behind discarded pixels failed the depth test. Patch both entries with the
-same discard (16 + 16 heap variants here). Shadows dither too.
-`Character_Default_Emissive` uses a different parameter layout; do not derive
-`Character_Detail` offsets from it.
-
-### 4.9 Unity-source material intent versus the optimized atlas
-
-> Evidence: Karin WatchCat on Leon, 2026-12-10. The metallic correction is
-> `runtime-confirmed` (outfit white again on the remote test PC); the sRGB and
-> template-detail corrections are `offline-accepted` (decoded and re-read).
-
-When a Unity package of the source avatar is available, audit the atlas
-against the Unity materials before trusting it:
-
-- **Metallic.** Unity metallic is `_Metallic * _MetallicGlossMap.r`. The
-  optimized atlas had baked the `_Metallic` float alone, so the jacket and suit
-  were metal 1 / roughness 0 while their metallic maps are black except
-  buckles. RE renders metal 1 as a mirror of a dark environment: the outfit
-  looked black chrome. Transfer the source maps to atlas space and extend
-  material IDs over the full bake padding (8 px of dilation left metal
-  outlines).
-- **Tone correction and normal maps.** `_MainTexHSVG` is not baked into the
-  atlas. Apply it per material in linear space (or knowingly drop the value
-  boost: RE lighting has no lilToon light clamp, so pushing whites to 1.0
-  over-exposes). `_UseBumpMap = 0` and `_BumpScale < 1` are also lost: the
-  atlas bakes every normal map at full strength.
-- **Inherited template detail.** MDFs cloned from a native template keep its
-  `DetailMap`. Every Karin `Character_Detail` material carried
-  `RibStitch1_Array_MSK4` (tiling 90 x 65, `Detail_Cavity` 1,
-  `RimColorDetail` 0.65): knit stripes on skin and suits (user screenshot of the
-  back). Native materials without detail use
-  `_Chainsaw/MasterMaterial/Textures/NullGrayArray.tex` with `Detail_Cavity`
-  0; copy that state. Keep an array texture in this array slot.
-- **The package's own hash list.** After editing MDFs or replacing TEX inside a
-  release ZIP, rewrite its `manifest.sha256` from the final bytes and list added
-  files; earlier passes had left 17 MDF lines stale.
-
-## 5. Chain Physics
-
-### 5.1 Source physics is semantic evidence
-
-VRM spring definitions provide useful roots, paths, drag/stiffness/gravity, and
-collider semantics. They do not map one-to-one to RE Chain solver fields.
-
-First prove the coordinate mapping from the source VRM to the optimized rig.
-Then map only paths present in the final Mesh.
-
-Read the source spring root together with its parent hierarchy. A visible first
-segment may remain weighted and follow its animated parent while intentionally
-staying outside the simulated path. Do not infer the dynamic root from the first
-visible bone, the first mapped target, or a list position.
-
-### 5.2 Terminal/dummy semantics
-
-The last node of a normal RE Chain group is commonly a terminal/dummy and may
-not behave as a deforming simulated segment. Therefore:
-
-- do not copy terminal settings to every internal node;
-- do not let an optimized-away end bone turn the real dynamic root into the
-  terminal;
-- when needed, append a collinear, zero-weight, non-deforming terminal helper at
-  the real root's tail;
-- verify the helper by zero positive weight assignments after binary re-import,
-  not only Blender's `use_deform` flag;
-- avoid unproven one-node normal groups.
-
-The Luis fringe/ribbon correction is the reference case for this pattern.
-
-Terminal semantics are branch-specific. A source/reference endpoint may be a
-positive-weight deform segment that must remain weighted, while another branch
-needs a new zero-weight terminal helper. Likewise, a positive-weight attachment
-anchor can remain fixed outside the Chain path while its child is the true
-dynamic root. Prove fixed anchor, first simulated node, endpoint, and terminal
-roles independently; do not blanket-zero or collapse every last bone. The
-Leon/Karin Umbrella twin tails, tail, and central fringe provide the matched
-negative and accepted examples.
-
-### 5.3 Group topology
-
-Audit:
-
-- dynamic root and complete node path;
-- terminal identity/hash;
-- repeated driven bones across groups;
-- shared/overlapping branches;
-- missing or duplicated terminals;
-- parent closure in Mesh;
-- collider ownership and local transform.
-
-Overlapping groups can repeatedly drive one bone. Splitting them may restore
-segmented response, but it does not by itself create natural static droop.
-
-Also compare source weighted deform intervals with ordered unique positive
-targets in the final Mesh. Many-to-one collapse removes spatial degrees of
-freedom and can produce stepped tail or hair curvature that parameter tuning
-cannot restore. Report every collapse, fixed-anchor span, simulated span, and
-terminal role before adjusting spring or damping. The accepted number of tail
-targets in the Leon/Karin Umbrella case is case-derived; preservation of
-adequate authored curve resolution is the reusable gate.
-
-### 5.4 Rest frames before parameters
-
-Recompute node frames from final rest geometry and validate an axis against the
-successor/rest-tail direction. A wrong rest frame can rotate a sleeve or other
-part roughly 90 degrees even when the outline looks plausible from one view.
-
-Reconstructed or redirected rest bones invalidate inherited reference
-angle-limit quaternions even when names and node counts remain valid. Near
-opposite frame/successor directions can send hair continuously upward or fold
-ears inward. Rebuild frames from the final hierarchy first and retain the
-rejected inherited-frame candidate as a negative control. The Leon/Karin
-Umbrella v4 frame audit measured this failure before v7 acceptance; its exact
-angles are case values.
-
-Only after topology and frames pass should tuning change:
-
-- `springCalcType`;
-- spring force and damping/damping power;
-- gravity direction/magnitude and per-node coefficients;
-- angle limits and hardness;
-- wind coefficients;
-- collision shapes and collider groups.
-
-Do not react to “stiff when still, spins when moved” by blindly reversing
-gravity or quaternion signs. First prove node role, terminal structure, frame
-direction, repeated paths, and source rest pose.
-
-### 5.5 Collision is a separate variable
-
-Gravity/droop and collision/penetration are different hypotheses. A chain can
-move naturally and still intersect the body, or collide without developing the
-desired rest silhouette. Isolate collision candidates from parameter candidates.
-
-Map source collider centers through the same final source-to-target transform
-used by the physical rest rig. Then derive the serialized target-bone-local
-offset with the target rotation convention and reconstruct every result back to
-world space. Record:
-
-- source and final collider centers;
-- source/authoring units and all applied scale factors;
-- target owner bone and its final rest transform;
-- serialized local offset magnitude;
-- reconstructed world-center error;
-- scale-relative bounds and a known unit-defective negative control.
-
-Do not pass a collider through a stale armature inverse containing an authoring
-scale. The Wasakura/Luis failure converted a source `0.01` scale into offsets of
-tens of metres while all files still parsed. Exact values are case-derived; the
-world reconstruction and unit-sanity method is invariant.
-
-### 5.6 Chain acceptance
-
-For every runtime route:
-
-- use the correct current route donor/header;
-- build twice byte-identically;
-- re-import with the pinned Chain editor;
-- compare groups, settings, nodes, terminals, colliders, wind, and intended
-  semantic diffs;
-- prove all hashes/names resolve to Mesh bones;
-- audit frame angular error against a project threshold;
-- prove no unintended static fallback or repeated drive;
-- invalidate prior acceptance when a participating rest bone changes, run the
-  impact audit, and rebuild unless a common rigid translation is proven to
-  preserve all relevant directions, local relationships, and serialized
-  semantics.
-
-### 5.7 Runtime-rejected branch fallback
-
-A branch-scoped isolation method is an `invariant`; the decision that a
-particular branch may remain static and every anchor/count used to implement it
-are `case-derived`.
-
-A branch can satisfy every offline structural Chain gate and still rotate,
-lift, diverge, or collide incorrectly at runtime. When the static source,
-authoring, and exported rest placement are correct and the generated root has
-the correct parent, treat the runtime solver as the first failing layer. Do not
-broaden the candidate to Mesh geometry, weights, FBXSKEL, and tuning at once.
-
-A branch-scoped static fallback may retain geometry, weights, physical bones,
-and FBXSKEL local hierarchy while removing every Chain group that can drive the
-branch. It is valid only when:
-
-- the retained root has a proven animated parent and complete serialized
-  closure;
-- no other PFB, JCNS, collider, or control consumer requires a Chain-driven
-  branch;
-- every route is audited and contains zero rejected-branch path members;
-- unrelated Chain groups and all non-Chain runtime resources remain identical
-  to a matched accepted baseline;
-- static pose/deformation checks pass;
-- loss of secondary motion is explicit;
-- the exact package receives runtime evidence.
-
-Do not filter only paths whose first node equals the original branch root.
-Merge or overlap segmentation can trim a shared prefix and leave groups that
-start at descendants. Match every node against an explicit branch-membership
-set or a validated source-name prefix, then assert the exact suppressed group
-set, retained static-bone closure, expected remaining groups, and zero survivors
-in every deterministic run.
-
-Keep runtime observation labels separate from source-branch identity. A
-screenshot can prove that a visual side is collapsed, inflated, or displaced
-without proving that geometry migrated across the body or that the named
-`left`/`right` source branch is the one visible on that side. Use a one-branch
-matched candidate to establish causality. If the suppressed side normalizes
-while the opposite still-dynamic mirrored branch shows the same failure class,
-a bilateral suppression can be the next single coherent variable. Retain any
-independent center/back or unrelated branches that remain stable.
-
-The runtime-accepted DR03 Merchant backpack fallback is the reference case for
-this pattern. Its anchor, bone range, spring-group numbers, and group counts are
-case-derived and must not be copied. See
-[`MERCHANT_KARIN_DR03.md`](cases/MERCHANT_KARIN_DR03.md). The
-[`Wasakura/Luis case`](cases/LUIS_KARIN_WASAKURA.md) extends the evidence to a
-mirrored cloth system where both side panels became static while center/back
-physics remained active.
-
-## 6. PFB, RSZ, JCNS, GPU Cloth, And Skeletons
-
-### 6.1 PFB is build-sensitive
-
-Never patch a PFB from a remembered offset. Derive the offset from a locked
-current input and schema, then require:
-
-- input hash match;
-- parse to EOF before and after;
-- intended resource arrays and userdata unchanged;
-- expected file size behavior;
-- exact byte diff count;
-- exact semantic field diff;
-- second build identical.
-
-Treat the PFB resource table and RSZ component fields as separate path-binding
-layers. A replacement path present in the table does not prove that
-`via.render.Mesh`, `via.render.ComputeSkinning`, `via.motion.Chain`, or another
-component instance references it. For every changed dependency:
-
-- identify all table and component occurrences from the current parsed input;
-- patch both layers when the consumer contract requires both;
-- require the final table path and component path to resolve to the same
-  packaged resource;
-- preserve or deliberately rebuild RSZ alignment when string lengths change;
-- assert expected occurrence counts, exact semantic diffs, and dependency
-  closure for every consumer route.
-
-A PFB may parse and load while a component still requests the native path,
-leaving the intended custom body absent. A tiny placeholder has broader causes,
-including a wrong scoped consumer, suppressor, route family, or skeleton
-contract. Keep those observations separate: Nyako/Ada R2 tied resource-table/
-RSZ divergence to an invisible body while independent prop geometry remained
-visible; its earlier R1 tiny cube did not specifically prove that divergence.
-The case's equal-length aliases and occurrence counts are `case-derived`, not a
-general format requirement.
-
-An old reference PFB may load in one tested scenario and still contain stale or
-unknown fields. That is scoped compatibility evidence, not current authority.
-
-### 6.2 Independent components
-
-JCNS, GPU Cloth, GPUC resources, GPUClothCharacterPart, dummy skeletons, and
-other components may have independent enabled flags and dependencies. Disabling
-one Bool is not proof that all related construction paths are disabled.
-
-Audit component arrays and current PFB dependencies as a graph.
-
-### 6.3 JCNS and JMAP
-
-Required JCNS bones form a compatibility contract even if they are unweighted.
-Build their parent closure and stay within format/tool bone limits. Passing the
-bone set is necessary structure, not proof that JCNS will work with a retargeted
-rest skeleton.
-
-If the replacement intentionally uses a static face, preserve native JMAP/JCNS
-where appropriate and declare that expressions are unsupported. Copying an old
-JMAP does not create expression compatibility.
-
-### 6.4 Skeleton blast radius
-
-Prefer character-scoped FBXSKEL/skeleton paths. Before touching a shared
-skeleton:
-
-- resolve every current consumer;
-- compare bone sets and control joints;
-- identify extra joints such as lights or weapon anchors;
-- build a single-variable runtime candidate;
-- provide a rollback that does not disturb other characters/Mods.
-
-**Retargeted legs and the Hip track** (Leon, Ichel r4, `offline-accepted`,
-runtime pending). Below the Hip, Leon's body motions key only rotations. The
-Hip translation track carries the pelvis height for Leon's leg lengths, plus
-world travel (falls, ladders, step-ups). Once the legs use the character's own
-joints, no constant offset works. The needed offset changes with pose: 0 when
-standing, about −6 cm in a deep crouch. A formula proportional to height
-breaks on falls, whose keys reach −20 m to −89 m.
-
-Ichel r4 patches every raw-float Hip translation key of the campaign body
-motlists in place; none of those tracks were compressed. For each key it poses
-both leg sets with the same keyed rotations and shifts y by the difference of
-their lowest leg contacts (heel point, ankle and knee spheres). The shift fades
-out as the pelvis lies down. Additive layers are skipped. Leave Toe/ToeEnd
-contacts out: with different shoe platforms they make the pelvis bob up to 5 cm
-per stride.
-
-The patched lists replace Leon's for every user: other Leon costumes, and
-Mercenaries if it shares them. Cutscene motion stays unpatched. Scripts:
-`pelvis_retarget.py`, `patch_pelvis_motions.py`.
-
-**Moving the head off Leon's Head joint** (Ichel r5, `offline-accepted`,
-runtime pending). Matching the replacement's Head joint to Leon's (the usual
-floor-to-head scale) makes an anime-proportioned character tall: Ichel r4
-measured eyes +4.3 cm, skull +2.6 cm and hair top +9.9 cm above Leon's
-(`Scripts/probe_height.py`). r5 scales from the floor to the hair top instead
-and puts Spine_2 / Neck_0 / Neck_1 / Head at her own joints; only root,
-Null_Offset and Hip stay native. Points that make this work:
-
-- Leon's facial motlists key constant Spine_2 / Neck / Head translations *and*
-  rotations (Leon's rest) on the face part. The face still follows the body's
-  head turns in game, so the face part's shared joints are taken to come from
-  the body. This is an inference: check it first in gameplay with blink and lip
-  sync running (Extras figures play no facial motion and cannot show it). If it
-  fails, the face sits about 8 cm off the neck.
-- Build the face fit in Leon's head frame (shift the source by native Head −
-  new Head), then move the finished face part rigidly with Head. Every face
-  weight must lie inside the Head subtree for this to be exact.
-- Parts 10/20 follow the body bone by bone. Note that the shoulder binding had
-  already moved the hair part's shoulders, so accept either the native or the
-  post-shoulder state as the reference.
-- Mesh-only helpers and mounts (holsters, knife sheath, bags, chest/scapula/trap
-  helpers) keep their old place on the body through the old-to-new frame
-  similarity, not Leon's absolute rest.
-- PMX has one neck joint: Ichel r5 puts Neck_0 on it and Neck_1 5 mm above it,
-  so Leon's two-joint neck bend turns the Neck_1-weighted neck about its base.
-- Move the decapitation cut plane through the same similarity.
-
-## 7. Suppressors And Placeholders
-
-Some native consumers must remain structurally present while their visible
-payload is hidden. A tiny scoped suppressor can be correct when proven by a
-reference/control and current consumer audit.
-
-Requirements:
-
-- valid target Mesh version and re-import;
-- minimal geometry within format limits;
-- exact consumer path;
-- no unrelated MDF/TEX/strand dependencies;
-- no use as a universal replacement for unknown slots;
-- explicit entry in the consumer matrix and forbidden-resource audit.
-
-## 8. Resource Versions
-
-Resource suffixes and schemas are build-sensitive. The current case work on
-Steam build `22377325` observed Mesh `221108797`, MDF2 `32`, TEX `143221013`,
-Chain `53`, PFB `17`, and other project-specific versions. These values belong
-to those case snapshots. A new task must read magic/version from current native
-resources and verify its installed tool support before authoring.
-
-## 9. Known Working Toolchain Snapshot
-
-The Ashley, Luis, and Merchant case projects converged on this local snapshot:
-
-- Blender `4.5.12 LTS` through a project-pinned background wrapper;
-- RE Mesh Editor `0.66`;
-- RE Chain Editor `14.0`;
-- RE Asset Library `0.25` where needed;
-- a project-locked REasy schema for PFB/RSZ inspection and field patches;
-- DirectXTex CPU BC7 with fixed options for deterministic texture encoding.
-
-This is evidence that the versions worked for the locked build and assets, not
-a permanent recommendation. Record add-on hashes and run an import/export/
-re-import identity test in every new project, especially after Blender, game,
-or schema updates.
-
-## 10. Wwise Voice Path Aliases
-
-Voice replacement can be a path-alias operation rather than audio authoring.
-If a reference places one actor's byte-identical Wwise payload under another
-actor's runtime path, prove that identity before attempting conversion, event
-editing, or bank reconstruction. A matching filename pattern alone is not
-proof; compare complete payload hashes against current official resources in
-archive-priority order.
-
-Treat the voice feature as a dependency closure, not a collection of obvious
-media files. Audit all applicable layers:
-
-- Wwise sound banks and media banks;
-- language-specific banks for every supported locale;
-- streamed/package containers such as SPCK where present;
-- USER banklist, container, package, and trigger resources;
-- mode-specific aliases such as Mercenaries paths.
-
-Do not assume that a `voice_emo`-named subset is independently loadable merely
-because the requested symptom is breathing or damage reactions. General,
-`voice`, and `voice_emo` banks can be joined through metadata and event routing.
-Promote a smaller subset only after its dependency graph and an exact runtime
-candidate pass. Otherwise preserve the proven reference closure and document
-that its behavioral scope may be broader than the user's example vocalizations.
-
-Current path dictionaries can omit paths present in an older or custom PAK.
-For an unresolved entry, generate a narrow set of semantically justified path
-candidates, compute the engine's lower/upper path hashes, and require an exact
-hash-pair match. Payload duplication can support the alias hypothesis but does
-not recover a logical path by itself. Never drop an unresolved USER entry just
-because its bytes duplicate another resource.
-
-For a standalone voice add-on, require:
-
-- an explicit logical-path whitelist and expected entry count;
-- source/reference/tool hashes and a stated archive-priority snapshot;
-- magic checks appropriate to the selected resources (observed examples:
-  USER `USR\0`, SBNK `BKHD`, SPCK `AKPK`);
-- all-locale coverage or an explicit locale restriction;
-- two byte-identical stages and two byte-identical PAK builds;
-- independent decompression and payload comparison for every PAK entry;
-- filename-hash intersection checks against the companion model package;
-- runtime status kept separate from offline package acceptance.
-
-The Karin Umbrella/Leon voice add-on is the case-derived snapshot behind this
-contract: 55 campaign paths were byte-identical to current official Ashley
-counterparts and different from native Leon, while 8 Mercenaries USER aliases
-duplicated the campaign metadata, for 63 packaged entries total. Those actor
-IDs, paths, counts, languages, bytes, and hashes are not universal constants.
-See the project
-[`SOP`](../../SOURCE_REFERENCES.md#local-only)
-and machine report
-[`ashley-voice-addon-v1.json`](../../SOURCE_REFERENCES.md#local-only).
+| RT0 | 自发光；rgb 用 Reinhard `e / (1 + max(e))`，a = 0.34 标记自发光 |
+| RT1 | albedo + 打包的杂项 |
+| RT2 | 八面体编码的世界法线（Y 折叠）+ 粗糙度 |
+| RT3 | 速度 |
+| 相机、视图矩阵 | SceneInfo reg 4–6（转置的视图矩阵行），reg 7–9 的 `.w`（相机位置） |
+| 时间 | EnvironmentInfo reg 0.x（毫秒） |
+| UV0 / UV1 / 世界坐标 | (INTERP0.w, INTERP1.x) / (INTERP1.y, INTERP1.z) / (INTERP2.w, INTERP3.x, INTERP3.y) |
+| 材质记录（heap 族） | 16 字节字的 StructuredBuffer；第 k 个属性块在 base + k（MDF 偏移 / 16）；之后按 MDF 槽位顺序是贴图的 heap 索引 |
+
+SM 6.6 的 `PS_GBuffer` 有两族：**heap**（ResourceDescriptorHeap + 材质记录）和 **table**（UserMaterial CB + 具名寄存器）。
+模型鉴赏场景在测试 GPU 上用的是 heap 族，只补 heap 族就生效了。SM 6.2 和 table 变体有意不打补丁。
+
+**槽位和参数。** `ScarDetail_Color` / `ScarDetail_Normal` 只经 `ScarDetail_ON` 起作用。`ScarDetail_ON = 0` 时，
+它们用来放每个材质的遮罩（图集 UV：R matcap 1，G matcap 2，B 自发光，A 边缘光）和每个材质的着色层贴图
+（RGBA8，无 mip：matcap / 自发光图块加一行参数）。同一个母材质下，每个材质有自己的参数。后来的布局又加了一张 16 位的
+「图集 → 源 UV」映射（1024 x 2048），让在源模型 UV 里制作的遮罩在图集上也能正确滚动；以及一块全分辨率的滚动遮罩
+（1024 x 3072），按屏幕空间 LOD 与图块混合。
+
+**保护。** 直接采样值为 -1（未驻留）的贴图 heap 索引会导致 TDR。索引为负时改用引擎的空黑句柄
+（RE4 Env 偏移 52，MHWs Env 偏移 36）。
+
+**从 lilToon 移植过来的部分**（取自 `lil_common_*.hlsl`）：透视 matcap UV（B = normalize(up - V * V.y)，T = cross(B, V)，
+在 RE 的右手坐标系里，u 向右，v 向下）；边缘光 `pow(1 - |N.V|, power)`，带 border / blur 卡通化；自发光 UV 模式 4 =
+(|N.V|, |N.V|)，带旋转和 `frac(scroll * t)`（这就是 lilToon 的「流动」：颜色循环，不是移动的光带）；闪烁；
+lilBlendColor 的四种模式。matcap 和边缘光写进 albedo，让延迟光照照亮它们；超出 1 的部分和自发光写进 RT0。
+色调校正（`_MainTexHSVG`）在线性空间里做。
+
+**透明。** lilToon 的 alpha 遮罩改成私有 ATOC（R = alpha），开 `BaseAlphaTestEnable` + `AlphaMaskUsed`，
+`AlphaTestRef` 设得很低；补丁加上 `discard(alpha < IGN(SV_Position + 5.588 * frame))`，64 帧一循环，TAA 把点阵
+解析成渐隐。**做 alpha test 的 Mesh 有一个运行 `PS_ShadowCast` 的深度预通道。** 只补 `PS_GBuffer` 时，`AlphaTestRef`
+处留下一道硬切边：预通道已经写了深度，被丢弃像素后面的皮肤深度测试失败。两个入口都要打同样的 discard 补丁
+（本例 heap 变体各 16 个）。阴影也会跟着抖动。`Character_Default_Emissive` 的参数布局不同，不要从它推导
+`Character_Detail` 的偏移。
+
+### 4.9 Unity 源材质与优化图集
+
+> 证据：Karin WatchCat 替换 Leon，2026-12-10。金属度修正为 `runtime-confirmed`（远程测试机上服装重新变白）；
+> sRGB 和模板细节的修正为 `offline-accepted`（解码、回读核对）。
+
+有源模型的 Unity 包时，先拿 Unity 材质核对图集，再信任它：
+
+- **金属度。** Unity 的金属度是 `_Metallic * _MetallicGlossMap.r`。优化图集只烘了 `_Metallic` 这个浮点数，
+  于是夹克和套装成了金属度 1 / 粗糙度 0，而它们的金属度贴图除了扣子都是黑的。RE 把金属度 1 渲染成暗环境的镜面，
+  服装看起来像黑色镀铬。把源贴图转到图集空间，材质 ID 要覆盖整个烘焙留边（只扩 8 px 会留下金属轮廓线）。
+- **色调校正和法线贴图。** `_MainTexHSVG` 没烘进图集。按材质在线性空间里应用（或者有意不要亮度提升：RE 的光照没有
+  lilToon 的光照钳制，把白色推到 1.0 会过曝）。`_UseBumpMap = 0` 和 `_BumpScale < 1` 也丢了：图集把每张法线贴图都按全强度烘了进去。
+- **继承的模板细节。** 从原生模板克隆的 MDF 会带着模板的 `DetailMap`。所有 Karin 的 `Character_Detail` 材质都带着
+  `RibStitch1_Array_MSK4`（平铺 90 x 65，`Detail_Cavity` 1，`RimColorDetail` 0.65）：皮肤和套装上出现针织条纹，
+  是在用户的背面截图里发现的。没有细节的原生材质用 `_Chainsaw/MasterMaterial/Textures/NullGrayArray.tex`，
+  `Detail_Cavity` 为 0，照抄这个状态。这个槽是数组槽，里面要放数组贴图。
+- **包自带的哈希清单。** 改了发布 ZIP 里的 MDF 或替换了 TEX 之后，按最终字节重写它的 `manifest.sha256`，并列入新增文件；
+  之前几轮留下了 17 行过期的 MDF 记录。
+
+## 5. Chain 物理
+
+### 5.1 源物理是语义证据
+
+VRM 的 spring 定义提供了有用的根、路径、阻力 / 刚度 / 重力和碰撞体语义，但它们和 RE Chain 解算器的字段不是一一对应的。
+
+先证明源 VRM 到优化骨架的坐标映射，再只映射最终 Mesh 里存在的路径。
+
+读源 spring 根时连同它的父层级一起读。可见的第一段可能带权重、跟着动画父骨走，同时有意留在模拟路径之外。
+不要用第一根可见骨、第一个映射到的目标或列表位置来推断动态根。
+
+### 5.2 终端 / dummy 语义
+
+普通 RE Chain 组的最后一个节点通常是终端 / dummy，可能不像一个会变形的模拟段那样工作。所以：
+
+- 不要把终端的设置拷给每个中间节点；
+- 不要让一根被优化掉的末端骨把真正的动态根变成终端；
+- 需要时，在真正的根的尾端追加一根共线、零权重、不变形的终端辅助骨；
+- 用二进制再导入后「零个正权重分配」来验证辅助骨，不能只看 Blender 的 `use_deform` 标记；
+- 不要用未经证明的单节点普通组。
+
+Luis 刘海 / 飘带的修正是这个做法的参考案例。
+
+终端语义按分支而定。源 / 参考的端点可能是必须保留权重的正权重变形段，而另一个分支却需要新加零权重终端辅助骨。
+同样，带正权重的挂点可以固定在 Chain 路径外，它的子骨才是真正的动态根。固定挂点、第一个模拟节点、端点和终端
+这几种角色要分别证明；不要一刀切地把每根最后的骨清零或合并。Leon/Karin Umbrella 的双马尾、尾巴和中间刘海提供了
+匹配的反例和被接受的例子。
+
+### 5.3 组拓扑
+
+审计：
+
+- 动态根和完整的节点路径；
+- 终端的身份 / 哈希；
+- 被多个组重复驱动的骨；
+- 共享 / 重叠的分支；
+- 缺失或重复的终端；
+- Mesh 里的父链完整；
+- 碰撞体的归属和局部变换。
+
+重叠的组会反复驱动同一根骨。拆开它们可能恢复分段响应，但本身不会带来自然的静态下垂。
+
+再把源模型的带权变形区间和最终 Mesh 里有序、去重的正权重目标骨比较。多对一合并会减少空间自由度，
+让尾巴或头发的弯曲出现台阶，调参数补不回来。调整 spring 或阻尼之前，先报告每一次合并、固定挂点段、模拟段和终端角色。
+Umbrella 案例接受的尾巴目标骨数量是 `case-derived`；可复用的闸门是保住足够的制作曲线分辨率。
+
+### 5.4 先坐标系后参数
+
+从最终 rest 几何重新计算节点坐标系，并用后继骨 / rest 尾端方向验证一个轴。rest 坐标系错了，袖子之类的部件
+可能转 90° 左右，而从某个视角看轮廓仍然像对的。
+
+rest 骨被重建或改了方向后，继承的参考角度限制四元数就失效了，即使骨名和节点数都还对。坐标系和后继方向接近相反时，
+头发会一直往上飘，耳朵会向内折。先从最终层级重建坐标系，把用了继承坐标系的那个被拒候选留作负对照。
+Leon/Karin Umbrella 的 v4 坐标系审计在 v7 被接受之前测出了这个问题；具体角度是个案值。
+
+拓扑和坐标系都通过之后，才调整：
+
+- `springCalcType`；
+- spring 力度、阻尼 / 阻尼指数；
+- 重力方向 / 大小和逐节点系数；
+- 角度限制和硬度；
+- 风系数；
+- 碰撞形状和碰撞组。
+
+碰到「静止时僵硬、一动就转圈」，不要盲目反转重力或四元数的符号。先证明节点角色、终端结构、坐标系方向、重复路径和源 rest 姿势。
+
+### 5.5 碰撞是单独的变量
+
+重力 / 下垂和碰撞 / 穿模是两个不同的假设。链可以动得很自然却仍然穿进身体，也可以有碰撞却达不到想要的静止轮廓。
+碰撞候选和参数候选分开做。
+
+源碰撞体中心用物理 rest 骨架所用的同一个最终源到目标变换来映射，再按目标的旋转约定推导序列化的目标骨局部偏移，
+并把每个结果还原回世界空间核对。记录：
+
+- 源和最终的碰撞体中心；
+- 源 / 制作时的单位，以及应用过的所有缩放系数；
+- 目标所属骨及其最终 rest 变换；
+- 序列化局部偏移的大小；
+- 还原后的世界中心误差；
+- 按尺度定的边界，以及一个已知单位错误的负对照。
+
+不要让碰撞体经过一个带着制作缩放的过期骨架逆矩阵。Wasakura/Luis 的失败把源里的 `0.01` 缩放变成了几十米的偏移，
+而所有文件都能正常解析。具体数值是 `case-derived`；世界空间还原和单位合理性检查的方法是 `invariant`。
+
+### 5.6 Chain 验收
+
+对每条运行时路由：
+
+- 用正确的、当前路由的 Chain 模板 / 头；
+- 构建两遍，逐字节相同；
+- 用锁定版本的 Chain 编辑器再导入；
+- 比较组、settings、节点、终端、碰撞体、风和预期的语义差异；
+- 证明所有哈希 / 名字都能解析到 Mesh 骨；
+- 按项目阈值审计坐标系角度误差；
+- 证明没有意外的静态回退或重复驱动；
+- 参与的 rest 骨一变，之前的验收作废，跑影响审计；除非证明是保持所有相关方向、局部关系和序列化语义的公共刚性平移，否则重建。
+
+### 5.7 实机拒绝后的分支静态回退
+
+按分支隔离的方法是 `invariant`；某个分支能否保持静态的判断，以及实现时用到的每个挂点和数量，都是 `case-derived`。
+
+一个分支可以通过所有离线的 Chain 结构闸门，到了实机仍然旋转、上翘、散开或碰撞出错。静态的源、制作和导出 rest 位置都正确、
+生成的根也挂在正确的父骨上时，把运行时解算器当作第一个出错的层。不要一下子把候选扩大到 Mesh 几何、权重、FBXSKEL 和调参。
+
+按分支的静态回退可以保留几何、权重、物理骨和 FBXSKEL 局部层级，同时删掉所有可能驱动这个分支的 Chain 组。
+它只在以下条件全部满足时成立：
+
+- 保留下来的根有已证明的动画父骨和完整的序列化闭包；
+- 没有别的 PFB、JCNS、碰撞体或控制读取方需要这个分支由 Chain 驱动；
+- 每条路由都审计过，被拒分支的路径成员为零；
+- 无关的 Chain 组和所有非 Chain 运行时资源与一个匹配的、已接受的基线完全相同；
+- 静态姿势 / 变形检查通过；
+- 明确写出失去了二次运动；
+- 这个确切的包拿到实机证据。
+
+不要只过滤第一个节点等于原分支根的路径。合并或重叠分段会裁掉共享的前缀，留下从子骨开始的组。
+每个节点都对照显式的分支成员集合或已验证的源名前缀匹配，然后在每次确定性运行里断言：被抑制的组集合确切无误、
+保留的静态骨闭合、剩余的组符合预期、幸存者为零。
+
+运行时观察的标签和源分支的身份分开。截图能证明某一侧在画面上塌陷、鼓起或错位，但不能证明几何跨过了身体，
+也不能证明画面那一侧就是叫 `left` / `right` 的那个源分支。用只改一个分支的匹配候选建立因果。如果被抑制的那一侧恢复正常，
+而对侧仍在动态的镜像分支出现同类失败，下一个单一自洽变量可以是两侧一起抑制。仍然稳定的独立中间 / 背后分支或无关分支保留。
+
+实机接受的 DR03 Merchant 背包回退是这个做法的参考案例；它的挂点、骨范围、spring 组编号和组数量是 `case-derived`，
+不能照抄，见 [DR03 Merchant 案例](cases/MERCHANT_KARIN_DR03.md)。[Wasakura/Luis 案例](cases/LUIS_KARIN_WASAKURA.md)
+把证据扩展到镜像布料系统：两侧裙片都变成静态，中间 / 背后的物理保持开启。
+
+## 6. PFB、RSZ、JCNS、GPU Cloth 与骨架
+
+### 6.1 PFB 随 build 变化
+
+不要凭记住的偏移给 PFB 打补丁。偏移从锁定的当前输入和 schema 推导，然后要求：
+
+- 输入哈希一致；
+- 修改前后都能解析到文件末尾；
+- 预期的资源数组和 userdata 不变；
+- 文件大小符合预期（不变，或按计划改变）；
+- 字节差异数确切；
+- 语义字段差异确切；
+- 第二次构建结果相同。
+
+PFB 的资源表和 RSZ 组件字段是两层独立的路径绑定。替换路径出现在资源表里，不能证明 `via.render.Mesh`、
+`via.render.ComputeSkinning`、`via.motion.Chain` 或其他组件实例引用了它。对每个改动的依赖：
+
+- 从当前解析出的输入里找出资源表和组件里的全部出现位置；
+- 读取方需要时两层都改；
+- 最终的资源表路径和组件路径要解析到同一个打包资源；
+- 字符串长度变化时，保持或有意重建 RSZ 对齐；
+- 对每条读取方路由，断言预期的出现次数、确切的语义差异和依赖闭合。
+
+PFB 可能能解析、能加载，组件却仍在请求原生路径，结果自定义身体不出现。极小的占位体有更多可能的原因：
+读取方范围错了、抑制件、路由族或骨架合同。这些观察要分开：Nyako/Ada R2 把「资源表和 RSZ 不一致」与「身体不可见、
+而独立的道具几何仍可见」对上了；更早的 R1 出现的极小方块并不能专门证明这种不一致。该案例里的等长别名和出现次数是
+`case-derived`，不是通用的格式要求。
+
+旧的参考 PFB 可能在某个测试场景里能加载，同时仍带着过期或未知的字段。这只是限定范围的兼容证据，不是当前的权威。
+
+### 6.2 独立组件
+
+JCNS、GPU Cloth、GPUC 资源、GPUClothCharacterPart、dummy 骨架和其他组件可能各有独立的启用标记和依赖。
+关掉一个 Bool 不能证明相关的构建路径全都关掉了。
+
+把组件数组和当前 PFB 依赖当成一张图来审计。
+
+### 6.3 JCNS 与 JMAP
+
+必需的 JCNS 骨即使没有权重，也构成兼容合同。为它们建好父链闭包，并保持在格式 / 工具的骨数上限内。
+骨集合通过只是必要的结构，不能证明 JCNS 能配合重定向后的 rest 骨架工作。
+
+替换模型有意用静态脸时，在合适的地方保留原生 JMAP / JCNS，并声明不支持表情。拷一份旧的 JMAP 并不能带来表情兼容。
+
+### 6.4 骨架的波及范围
+
+优先用角色专属的 FBXSKEL / skeleton 路径。动共享骨架之前：
+
+- 解析出当前每个读取方；
+- 比较骨集合和控制关节；
+- 找出额外的关节，如灯光或武器挂点；
+- 做一个单变量的实机候选；
+- 准备一个不影响其他角色 / Mod 的回滚。
+
+跨作的骨架比例方法见 [RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)。
+
+**重定向后的腿和 Hip 轨**（Leon，Ichel r4，`offline-accepted`，实机待测）。Leon 的身体动作在 Hip 以下只键控旋转。
+Hip 的平移轨既带着按 Leon 腿长定的骨盆高度，也带着世界位移（摔落、爬梯、上台阶）。腿一旦换成角色自己的关节，
+任何常数偏移都不行：需要的偏移随姿势变化，站立时为 0，深蹲时约 −6 cm。按身高比例算的公式在摔落时失效，
+摔落的键能到 −20 m 至 −89 m。
+
+Ichel r4 原地修补战役身体 motlist 里每一个原始浮点格式的 Hip 平移键；这些轨道都没有压缩。对每个键，用同一组键控旋转
+分别摆出两套腿，按两者最低腿部接触点（脚跟点、踝球和膝球）的高度差平移 y。骨盆躺平时平移逐渐淡出。
+跳过叠加层。Toe / ToeEnd 接触点不计入：鞋底厚度不同时，它们会让骨盆每步上下颠簸最多 5 cm。
+
+修补过的列表替换的是 Leon 的那份，所有用它的地方都受影响：Leon 的其他服装，以及佣兵模式（如果它共用这些列表）。
+过场动作不修补。
+脚本：`pelvis_retarget.py`、`patch_pelvis_motions.py`。
+
+**把头移离 Leon 的 Head 关节**（Ichel r5，`offline-accepted`，实机待测）。让替换模型的 Head 关节对齐 Leon 的
+（常用的「地面到头部」缩放），动漫比例的角色会显得偏高：Ichel r4 实测眼睛比 Leon 高 4.3 cm、颅顶高 2.6 cm、
+发顶高 9.9 cm（`Scripts/probe_height.py`）。r5 改为从地面按发顶缩放，把 Spine_2 / Neck_0 / Neck_1 / Head 放到她自己的关节上；
+只有 root、Null_Offset 和 Hip 保持原生。要点：
+
+- Leon 的面部 motlist 在脸部件上键控了 Spine_2 / Neck / Head 的常量平移*和*旋转（Leon 的 rest）。游戏里脸仍然跟着身体转头，
+  所以推断脸部件的共享关节取自身体。这只是推断：先在实战里、眨眼和口型都在播放时检查（额外内容里的模型鉴赏不播放面部动作，
+  看不出来）。如果推断不成立，脸会离开脖子约 8 cm。
+- 脸的拟合在 Leon 的头部坐标系里做（源整体平移「原生 Head − 新 Head」），做好的脸部件再随 Head 刚性移动。
+  要做到精确，脸上的每个权重都必须落在 Head 子树内。
+- 部件 10 / 20 逐骨跟随身体。注意肩部绑定已经移动过头发部件的肩，所以参考状态取原生或「肩部绑定之后」都可以。
+- 只在 Mesh 里的辅助骨和挂点（枪套、刀鞘、包、胸 / 肩胛 / 斜方肌辅助骨）通过「旧坐标系 → 新坐标系」的相似变换
+  保持在身体上的原有位置，不按 Leon 的绝对 rest 放。
+- PMX 只有一根颈关节：Ichel r5 把 Neck_0 放在它上面，Neck_1 放在其上方 5 mm，这样 Leon 两关节的颈部弯曲会让
+  Neck_1 权重的脖子绕根部转动。
+- 斩首切面也用同一个相似变换移动。
+
+## 7. 抑制件与占位件
+
+有些原生读取方必须在结构上保留，同时把可见内容藏起来。经参考 / 对照和当前读取方审计证明后，一个限定范围的极小抑制件可以是正确做法。
+
+要求：
+
+- 目标 Mesh 版本有效，能再导入；
+- 几何最小，且在格式限制内；
+- 读取方路径确切；
+- 没有无关的 MDF / TEX / strand 依赖；
+- 不拿它当未知槽位的通用替代品；
+- 在读取方矩阵和禁用资源审计里有明确的条目。
+
+## 8. 资源版本
+
+资源后缀和 schema 随 build 变化。案例工作在 Steam build `22377325` 上观察到的版本：
+
+| 资源 | 版本 |
+| --- | --- |
+| Mesh | `221108797` |
+| MDF2 | `32` |
+| TEX | `143221013` |
+| Chain | `53` |
+| PFB | `17` |
+
+还有其他项目专属的版本。这些值属于那些案例快照。新任务开始制作之前，从当前原生资源读取 magic / 版本，
+并确认已安装的工具支持它们。
+
+## 9. 已知可用的工具链快照
+
+Ashley、Luis 和 Merchant 三个案例项目收敛到这套本地快照：
+
+- Blender `4.5.12 LTS`，经项目锁定的后台包装脚本调用；
+- RE Mesh Editor `0.66`；
+- RE Chain Editor `14.0`；
+- 需要时用 RE Asset Library `0.25`；
+- 项目锁定的 REasy schema，用于检查 PFB / RSZ 和修补字段；
+- DirectXTex CPU BC7，固定参数，保证贴图编码确定。
+
+这说明这些版本在锁定的 build 和资源上能用，不是长期推荐。每个新项目都记录插件哈希，并跑一次「导入 → 导出 → 再导入」恒等测试；
+Blender、游戏或 schema 更新后尤其要做。
+
+## 10. Wwise 语音路径别名
+
+替换语音可以是路径别名操作，而不是音频制作。参考 Mod 把一个角色逐字节相同的 Wwise 内容放在另一个角色的运行时路径下时，
+先证明两者相同，再考虑转换、改事件或重建 bank。文件名规律相同不算证明；按归档优先级顺序，把完整内容的哈希和当前官方资源比较。
+
+语音功能是一个依赖闭包，不是几个明显的媒体文件。审计所有适用的层：
+
+- Wwise sound bank 和 media bank；
+- 每个支持语言的语言专属 bank；
+- 有的话，流式 / 包容器，如 SPCK；
+- USER 的 banklist、container、package 和 trigger 资源；
+- 模式专属的别名，如佣兵模式路径。
+
+不要因为要的效果只是喘息或受伤反应，就假定名字带 `voice_emo` 的子集能单独加载。通用、`voice` 和 `voice_emo` 几类 bank
+可能经元数据和事件路由连在一起。只有当较小子集的依赖图和一个确切的实机候选都通过时，才把它晋级；否则保留已证明的参考闭包，
+并写明它的行为范围可能比用户举例的那几种声音更宽。
+
+当前路径字典可能缺少旧的或自定义 PAK 里的路径。对未解析的条目，生成一小组有语义依据的候选路径，计算引擎的小写 / 大写路径哈希，
+要求哈希对完全匹配。内容重复可以支持别名假设，但本身找不回逻辑路径。不要因为某个未解析 USER 条目的字节和另一个资源重复就丢掉它。
+
+独立的语音附加包要求：
+
+- 显式的逻辑路径白名单和预期条目数；
+- 源 / 参考 / 工具的哈希，以及写明的归档优先级快照；
+- 与所选资源相符的 magic 检查（观察到的例子：USER `USR\0`、SBNK `BKHD`、SPCK `AKPK`）；
+- 覆盖所有语言，或明确限定语言；
+- 两次逐字节相同的暂存，两次逐字节相同的 PAK 构建；
+- 对每个 PAK 条目独立解压并比较内容；
+- 与配套的模型包做文件名哈希交集检查；
+- 实机状态和离线打包验收分开记录。
+
+这份合同背后的个案快照是 Karin Umbrella / Leon 的语音附加包：55 条战役路径和当前官方 Ashley 的对应文件逐字节相同、
+与原生 Leon 不同；另有 8 条佣兵模式 USER 别名重复了战役的元数据，合计 63 个打包条目。其中的角色 ID、路径、数量、
+语言、字节和哈希都不是通用常量。

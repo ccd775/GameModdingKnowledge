@@ -1,59 +1,51 @@
-# Case: blood refurbish of eight Leon/Ada replacement packages
+# 案例：八个 Leon / Ada 替换包的出血翻新
 
-> Status: all eight `offline-accepted` (2026-12-08); runtime check pending
-> Build: 22377325 (all concrete values are `case-derived`)
-> Method source: [`LEON_KARIN_Y.md`](LEON_KARIN_Y.md) r10/r11 (`runtime-confirmed` blood at normal brightness)
-> Contract: [`TECHNICAL_CONTRACTS.md` §4.7](../TECHNICAL_CONTRACTS.md#47-dynamic-blood-dirt-and-wet-record-system)
+> 状态：八个包全部 `offline-accepted`（2026-12-08）；实机检查待做
+> Build：`22377325`（所有具体数值都是 `case-derived`）
+> 方法来源：[Karin_Y 替换 Leon 案例](LEON_KARIN_Y.md) r10 / r11（正常亮度下的出血 `runtime-confirmed`）
+> 合同：[技术合同](../TECHNICAL_CONTRACTS.md) §4.7
 
-After Karin Y on Leon showed native hit blood, the same four links were added to
-the other Leon and Ada replacements. The packages fell into three classes. Each
-needs a different amount of work.
+Karin Y 替换 Leon 能显示原生受击血迹之后，同样的四环被加到了其他 Leon 和 Ada 替换包上。这些包分成三类，每类要做的工作量不同。
 
-| Class | Packages | Masters before | Work |
+| 类 | 包 | 改之前的母材质 | 工作 |
 | --- | --- | --- | --- |
-| A | 2 (own builds) | already blood-capable | PFB record names, fade interval, new UV2 |
-| B | 3 (own builds) | `Character_Default` (no record slot) | master conversion from runtime-confirmed templates, then A |
-| C | 3 (third-party VRC conversions, emission already off) | `Env_Default_Emissive` | texture repack, master conversion, UV2 rewrite in place, PAK patched in sequence, then A |
+| A | 2 个（自建） | 已能出血 | PFB 记录名、淡出间隔、新 UV2 |
+| B | 3 个（自建） | `Character_Default`（没有记录槽） | 按实机确认过的模板转换母材质，然后同 A |
+| C | 3 个（第三方 VRC 转换，自发光已关闭） | `Env_Default_Emissive` | 重打贴图、转换母材质、原地改写 UV2、按顺序修补 PAK，然后同 A |
 
-## Steps that generalised
+## 可推广的步骤
 
-1. **Survey first.** For every Mesh, MDF, and PFB, record UV count and vertex elements, the master and record
-   slot of each material, record `MaterialParam` names, Stamps, and fade intervals. Each class above was
-   decided from this survey, not from file names.
-2. **Bind only what the package ships.** A PFB is retargeted only when it has record params, a Stamp, a
-   single Mesh, and the package ships that Mesh and MDF. Targets are the visible, blood-capable materials
-   by LOD0 triangle count, at most as many as the native params. Eyes and hair are excluded.
-3. **Determinism.** Two independent builds per package must give the same staging digest, and two
-   packaging runs must give identical bytes. After packing, re-extract and compare with staging.
+1. **先普查。** 对每个 Mesh、MDF 和 PFB，记录 UV 数和顶点元素、每个材质的母材质和记录槽、记录用 `MaterialParam` 的名字、
+   Stamp 和淡出间隔。上面的每个类别都是按这份普查定的，不是按文件名。
+2. **只绑定包里实际带的东西。** PFB 要同时满足这些条件才重定向：有记录参数、有 Stamp、只对应一个 Mesh，并且包里带了这个 Mesh 和 MDF。
+   绑定目标是可见且能出血的材质，按 LOD0 三角形数排序，数量不超过原生参数的个数。眼睛和头发除外。
+3. **确定性。** 每个包独立构建两次，暂存摘要必须相同；打包两次，字节必须相同。打包后重新解包，与暂存比较。
 
-## Class B: master conversion
+## B 类：转换母材质
 
-Cloth went to `Character_Detail`, using the cut-out template of a sibling package. Skin went to
-`Character_Player_Default`, using the Karin Y skin material. The source kept its name, flags, shader fields,
-base textures, and shared property values. Two traps:
+布料转到 `Character_Detail`，用同批另一个包的镂空模板。皮肤转到 `Character_Player_Default`，用 Karin Y 的皮肤材质。
+源材质保留名字、flags、着色器字段、基础贴图和共有属性的值。两个坑：
 
-- `Character_Detail` names `SSSChannel` what `Character_Default` names `SSS_Channel`. Without an alias, the
-  value is silently dropped.
-- `DissolveRate` exists only in the source master. Dropping it is safe only at its neutral value.
+- `Character_Detail` 里叫 `SSSChannel` 的属性，在 `Character_Default` 里叫 `SSS_Channel`。不加别名映射，这个值会被悄悄丢掉。
+- `DissolveRate` 只在源母材质里有。只有它是中性值时，丢掉才安全。
 
-## Class C: VRC-converted packages
+## C 类：VRC 转换的包
 
-| Observation | Evidence | Consequence |
+| 观察 | 证据 | 结论 |
 | --- | --- | --- |
-| The bound "NRMR" is Character layout: R/G normal, B 0, A 0.13-0.47 (highest on metal, so smoothness) | per-channel stats vs 8 native Env NRRC and 4 native Character NRMR | Env read it wrongly all along; a 10x emissive hid it |
-| Rebinding it unchanged into a Character slot went dark | earlier runtime attempt | B = 0 lands where native has about 1 |
-| Repair: NRMR to (R, G, 255, 255 - A), new path, BC7 with full mips | re-decode: B/A mean error < 1/255; resulting roughness 0.70-0.76 (native 0.55-0.9) | `reference-inferred` until runtime |
-| Existing UV2 overlaps (body about 97%, face equals UV1) | rasterized overlap per visible submesh | UV2 rewritten in place; hair submeshes set to 0 |
-| The converter's MDFs share strings | byte round trip fails, field round trip passes | compare material fields, not bytes |
-| One PAK was packed by REE.Packer with per-entry checksums | KPKA entry field 6 non-zero on all entries | changed entries rewritten with checksum 0; others byte-identical |
-| Some entries have no known path (audio, thumbnails, unreferenced MDF/PFB/TEX) | name resolution from known packages and PFB/MDF references | kept by hash in their original position; new textures appended |
-| A main-game PFB points at the Mercenaries mesh path | PFB resource strings | the binding follows the mesh the PFB actually loads |
+| 绑定的「NRMR」其实是 Character 布局：R/G 为法线，B 为 0，A 为 0.13–0.47（金属上最高，所以是光滑度） | 与 8 张原生 Env NRRC、4 张原生 Character NRMR 的逐通道统计对比 | Env 一直读错了；10 倍自发光把问题掩盖了 |
+| 把它原样重新绑进 Character 槽，角色变暗 | 早先的一次实机尝试 | B = 0 落在原生约为 1 的位置 |
+| 修复：NRMR 改为 (R, G, 255, 255 - A)，新路径，BC7 带完整 mip | 重新解码：B/A 平均误差 < 1/255；得到的粗糙度 0.70–0.76（原生 0.55–0.9） | 实机检查前为 `reference-inferred` |
+| 已有的 UV2 是重叠的（身体约 97%，脸与 UV1 相同） | 逐个可见子网格光栅化统计重叠 | 原地改写 UV2；头发子网格设为 0 |
+| 转换器写出的 MDF 共用字符串 | 字节往返失败，字段往返通过 | 比较材质字段，不比字节 |
+| 有一个 PAK 是 REE.Packer 打的，带逐条目校验和 | 所有条目的 KPKA 条目字段 6 都非零 | 改动的条目以校验和 0 重写；其余条目逐字节不变 |
+| 有些条目没有已知路径（音频、缩略图、未被引用的 MDF / PFB / TEX） | 从已知包和 PFB / MDF 引用里解析名字 | 按哈希保留在原位置；新贴图追加在后面 |
+| 有一个主线 PFB 指向佣兵模式的网格路径 | PFB 的资源字符串 | 绑定跟着 PFB 实际加载的网格走 |
 
-Encoder choice: re-encoding a noisy normal (neighbour difference about 20/255) costs about 8/255 mean
-error in R/G with the quick BC7 mode. The best mode costs 6.4/255 and takes 30x longer, so the quick
-mode is used, with a no-bias check.
+编码器的选择：重编码一张噪声大的法线（相邻像素差约 20/255），用快速 BC7 模式，R/G 平均误差约 8/255。
+最佳模式误差 6.4/255，但慢 30 倍，所以用快速模式，并检查没有系统偏差。
 
-## Open questions
+## 未解决的问题
 
-- Runtime brightness of the class C repair, and whether `Character_Detail` shading suits the converted skin.
-- Hair has no record slot in either master family, so hair blood is still out of scope (native Leon hair has none either).
+- C 类修复在实机上的亮度，以及 `Character_Detail` 的着色是否适合转换来的皮肤。
+- 两类母材质都没有给头发的记录槽，所以头发出血仍不在范围内（原生 Leon 的头发也没有血）。

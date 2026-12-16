@@ -33,7 +33,7 @@ python -B $Kit/build_xbg_from_fbx.py --fbx ../MyMod/Work/handoff.fbx --template-
 python -B $Kit/xbg_skeleton_patch.py ../MyMod/Ref/old_mod/E886A8DB.xbg ../MyMod/Work/targets.json ../MyMod/Work/template_fitted.xbg
 python -B $Kit/xbg_skeleton.py ../MyMod/Work/template_fitted.xbg --joint "L UpperArm"
 
-# 3. 贴图：PNG -> donor XBT（尺寸、格式、mip 数与 donor 一致），不需要 texconv
+# 3. 贴图：PNG -> 模板 XBT（尺寸、格式、mip 数与模板一致），不需要 texconv
 python -B $Kit/xbt_encode.py ../MyMod/Work/coat_d.png ../MyMod/Ref/old_mod/<hash>.xbt ../MyMod/Work/<hash>.xbt
 
 # 4. 替换条目重打 FAT/DAT（键可以是 8 位哈希或游戏路径）
@@ -43,7 +43,7 @@ python -B $Kit/repack_fat8.py ../MyMod/Ref/old_mod.fat ../MyMod/Output/my_mod.fa
 
 第 4 步的键也可以直接写哈希，例如 `E886A8DB=../MyMod/Work/char01.xbg`。游戏路径的哈希是小写反斜杠路径的 FNV-1 64 位值取低 32 位。
 
-最后把 `my_mod.fat`、`my_mod.dat` 和 `modconfig.json` 放进 zip，用 ModManager 安装。`modconfig.json` 的写法沿用旧包，`packs` 填 FAT 文件名（不带扩展名），见 [部署与回滚](../../games/watch-dogs/DEPLOYMENT_WATCH_DOGS_KARIN.md)。换了 `friendlyId` 和 pack 名的新 mod 可以与旧版并存，但同一时间只能启用一个。
+最后把 `my_mod.fat`、`my_mod.dat` 和 `modconfig.json` 放进 zip，用 ModManager 安装。`modconfig.json` 的写法沿用旧包，`packs` 填 FAT 文件名（不带扩展名），字段说明和安装步骤见 [部署与回滚](../../games/watch-dogs/DEPLOYMENT_WATCH_DOGS_KARIN.md)。换了 `friendlyId` 和 pack 名的新 mod 可以与旧版并存，但同一时间只能启用一个。
 
 ### 检查门
 
@@ -56,7 +56,7 @@ python -B $Kit/repack_fat8.py ../MyMod/Ref/old_mod.fat ../MyMod/Output/my_mod.fa
 
 ## VRM：直接构建替换包
 
-人形 VRM（1.0 或 0.x）一步生成 char01.xbg、全部 XBT 和 ModManager 包，不经过 Blender、FBX 和 texconv。需要一个现成的 char01 替换包作底包：它的 char01.xbg 必须是 ZModeler 布局（写出器的模板），它的 XBT 是贴图 donor，它引用的私有材质也随之保留。
+人形 VRM（1.0 或 0.x）一步生成 char01.xbg、全部 XBT 和 ModManager 包，不经过 Blender、FBX 和 texconv。需要一个现成的 char01 替换包作底包：它的 char01.xbg 必须是 ZModeler 布局（写出器的模板），它的 XBT 是贴图模板，它引用的私有材质也随之保留。
 
 ```powershell
 # 0. 看底包里有哪些 char01 条目（列出全部游戏路径和哈希）
@@ -76,7 +76,7 @@ python -B $Kit/package_mod.py --base-fat ../MyMod/Ref/old_mod.fat --out-dir ../M
   --replace graphics/characters/char/char01/char01.xbg=../MyMod/Work/char01.xbg
 ```
 
-构建步骤：从底包取出模板 XBG 和 donor XBT；按配置合成 4 个槽位的贴图并重排 UV；整体缩放到模板腿长，用双四元数蒙皮摆成模板绑定姿势；把 char01 的身体关节移到模型的关节位置（Pelvis 到 Spine2 保留模板位置）；映射权重；写 XBG（LOD1 复用 LOD0）并回读；把贴图编码进对应的 low/high 流 donor。`OUT/build_report.json` 记录输入哈希、缩放、朝向、骨架改动、各部件的槽位和回读结果。输出目录非空时拒绝写入，`--force` 覆盖。
+构建步骤：从底包取出模板 XBG 和模板 XBT；按配置合成 4 个槽位的贴图并重排 UV；整体缩放到模板腿长，用双四元数蒙皮摆成模板绑定姿势；把 char01 的身体关节移到模型的关节位置（Pelvis 到 Spine2 保留模板位置）；映射权重；写 XBG（LOD1 复用 LOD0）并回读；把贴图编码进对应的低流 / 高流模板。`OUT/build_report.json` 记录输入哈希、缩放、朝向、骨架改动、各部件的槽位和回读结果。输出目录非空时拒绝写入，`--force` 覆盖。
 
 ### 配置文件（profile）
 
@@ -114,7 +114,7 @@ Karin City Noir 加的可选项（2026-10-07，部分实机，见 [char01 物理
 - 贴图：
   - `repack_slots`：把某槽位各材质在各 atlas 页上的 UV 岛逐个拷进一张画布，并改写顶点 UV。适合多个槽位共用 atlas 页的模型；
   - `repack_density {"部件名前缀": 倍数}`：重排时放大某些部件的像素密度；
-  - `texture_size {"槽位": [宽, 高]}`：让漫反射比 donor 大，只改 DDS 头和低流的 0x19 字节，布局沿用 char01 已有的贴图。实机：头发 512→1024 后尾巴显示正常；同一版本里发带"镂空"的原因还没有确定；
+  - `texture_size {"槽位": [宽, 高]}`：让漫反射比模板大，只改 DDS 头和低流的 0x19 字节，布局沿用 char01 已有的贴图。实机：头发 512→1024 后尾巴显示正常；同一版本里发带"镂空"的原因还没有确定；
   - `crop_slots`：只按 UV 包围盒裁剪（对散布的岛无效，保留备用）。
 
 ### 检查门
@@ -252,7 +252,7 @@ python -B $Kit/audit_xbt_templates.py ../MyMod/Ref/textures ../MyMod/Work/xbt-au
 python -B $Kit/build_xbt_pair.py ../MyMod/Ref/source.png ../MyMod/Ref/low.xbt ../MyMod/Ref/low_high.xbt ../MyMod/Work/pair --texconv $Texconv --expected-texconv-sha256 $TexconvSHA256
 ```
 
-注入保留 donor header，拒绝 DDS 尺寸、mip、格式不一致的输入，也拒绝覆盖已有输出；`--force` 只用于格式实验。pair builder 限定 XBT 123 + legacy DXT1/DXT5，low 为完整 mip，high 为单 mip。模板审计只在同一目录内配对，不递归猜测。
+注入时保留模板文件头，拒绝 DDS 尺寸、mip、格式不一致的输入，也拒绝覆盖已有输出；`--force` 只用于格式实验。配对构建器只接受 XBT 123 版 + 旧式 DXT1/DXT5，低流为完整 mip 链，高流只有一级 mip。模板审计只在同一目录内配对，不递归猜测。详见 [XBT 贴图管线](../../games/watch-dogs/XBT_TEXTURE_PIPELINE.md)。
 
 ## 脚本
 
@@ -265,7 +265,7 @@ python -B $Kit/build_xbt_pair.py ../MyMod/Ref/source.png ../MyMod/Ref/low.xbt ..
 | `fbx_to_xbg.py` | ZModeler 约定的转换：坐标 `(−x, −y, z)`、绕序反转、v 翻转、前 4 个权重量化、按材质名匹配模板槽位 |
 | `xbg_skeleton.py` | 读取绑定姿势和逆绑定矩阵，做姿势和线性蒙皮；命令行检查残差 |
 | `xbg_skeleton_patch.py` | 移动关节并同步更新节点局部平移与逆绑定矩阵；写后验证，失败时删除输出 |
-| `xbt_encode.py` | PNG -> donor XBT，Pillow 逐级 DXT1/DXT5 编码，保留 donor 文件头 |
+| `xbt_encode.py` | PNG -> 模板 XBT，Pillow 逐级 DXT1/DXT5 编码，保留模板文件头 |
 | `extract_fat8.py`、`repack_fat8.py` | 未压缩 FAT v8 / DAT 解包与重打包；条目 16 字节对齐，键可用游戏路径 |
 | `build_from_vrm.py` | 入口：VRM + 配置 + 底包 -> char01.xbg、XBT、可选 ModManager 包；写 `build_report.json` |
 | `vrm_model.py` | 最小 glTF/VRM 读取（节点、蒙皮、网格、材质、贴图）；VRM 0.x 拇指改用 1.0 命名 |

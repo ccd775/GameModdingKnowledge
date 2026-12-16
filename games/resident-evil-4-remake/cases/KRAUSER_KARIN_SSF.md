@@ -1,224 +1,132 @@
-# Case Study: Karin SSF Replaces Krauser
+# 案例：Karin SSF 替换 Krauser（2026-08-07）
 
-> Status: r1-r9 rejected or superseded; r10 retained a Chapter 11 scoped
-> positive result but was rejected at the Chapter 14 Figure/event transition;
-> r11 is accepted for normal use in that continuous Chapter 14 retest context
-> Project: `RE4/Karin_SSF_Replace_Krauser`
-> Snapshot date: 2026-08-07
-> Game build: Steam `22377325`
-> Evidence level: r11 is `offline-accepted` and `runtime-confirmed` for the
-> exact prior Chapter 14 blocker and normal usability in the explicitly bound
-> user-test context; detailed visual rows and all unreported routes, actions,
-> cold start, lighting, conflicts, and physics remain `not-observed`
-> Reuse class: mixed invariant, build-sensitive, case-derived, and rejected;
-> every route, resource suffix, PFB offset, material name/hash, count, and
-> artifact hash below is a case value unless explicitly classified otherwise
+游戏 build：Steam `22377325`。项目目录 `RE4/Karin_SSF_Replace_Krauser`，当前状态以项目里的 SOP 为准。
+替换范围：当前 build 里读取 Krauser 资源的主线（Campaign）、变体、Figure（画廊）和佣兵（Mercenaries）路线。
+源模型：Karin SSF。优化过的 Blend / FBX 提供几何和权重；同源 VRM 提供保存的状态和物理语义。
+参考 mod：一个私有的、已经能用的 Krauser 替换 mod，只当作结构样例，每一处借鉴都单独审过。读取路线、资源后缀、文件头、
+PFB schema、原生材质语义、骨架配对和整包闭合都以当前 build 的资源为准。
 
-## Scope And Accepted Result
+离线构建没有启动游戏或 Fluffy Mod Manager，没写游戏目录，也没改官方 PAK；实机测试由用户做。源模型、源贴图、参考 mod、
+生成的游戏二进制、崩溃 dump 和用户截图都留在项目目录，不随本库发布。构建与审计脚本（Mesh / 骨架、Chain、兼容材质、
+MDF 闭包、隐藏子网格、Figure MDF / Mesh 构建；崩溃分析、BodyUpdater 反汇编、棋盘格、材质合同、比例、差分隔离审计；
+主合同、包校验、验收记录）也都在项目目录。输入锁定和源模型的许可元数据以项目为准，技术成功和用户验收不扩大再分发权利。
 
-This project replaces the current Krauser Campaign, variant, Figure, and
-Mercenaries consumers with Karin SSF. The optimized Blend/FBX supplied authored
-geometry and weights, the sibling VRM supplied saved-state and physics
-semantics, current build resources supplied consumer and binary authority, and
-a private successful Krauser Mod supplied only independently audited structural
-examples. The offline build did not launch RE4 or Fluffy Mod Manager, write the
-game directory, or modify official PAKs. Runtime testing remained user-owned.
+**结论。** r1–r9 被拒或被取代。r10 在第 11 章的范围内通过，但在第 14 章末的 Figure / event 切换时崩溃，被拒。
+r11（`Output/Karin_SSF_Replace_Krauser_RE4R_build22377325.zip`，63 个运行时资源）`offline-accepted`；
+用户在第 14 章连续重测的情境下确认可以正常使用，`runtime-confirmed` 的范围就是这个先前挡路的切换点，加上这个情境下的正常使用。
+主线身体的 Chain 是有意关掉的（静态）；脸和独立头部的二级分支沿用项目 SOP 里写明的限制。
 
-The accepted r11 archive is:
+下文所有路线、资源后缀、PFB 偏移、材质名与哈希、数量都是本案值（见 §12），除非另外标了分类。
 
-```text
-Output/Karin_SSF_Replace_Krauser_RE4R_build22377325.zip
-Size 82,771,534 bytes
-SHA-256 7EE99608F366B7572BAD124F806E49671F486B38A896BDFA66B9FD2F31D77ACE
-63 runtime resources / 69 total entries
-```
+## 1. 版本轨迹
 
-The earlier r10 archive first received scoped acceptance for Chapter 11
-stability and Campaign-body rendering, then failed later at the exact
-end-of-Chapter-14 transition. That later
-[runtime rejection](../../../SOURCE_REFERENCES.md#local-only)
-was bound to an exact 63/63 r10 install and narrowed the new failure to the
-`chf700` Figure/event consumer. r11 changed only the Figure body Mesh and its
-two existing MDF aliases, retaining the other 60 runtime resources exactly.
-
-After the unique r11 handoff, the user replied `可以正常使用了。`. The
-[r11 runtime acceptance report](../../../SOURCE_REFERENCES.md#local-only)
-binds that feedback to the archive above, the continuous Chapter 14 retest
-context, and a new read-only 63/63 installed-tree size/SHA-256 snapshot. This
-confirms that the prior blocking transition no longer prevents normal use in
-that context. The user did not repeat the archive hash or enumerate the visual
-subchecks, so complete body-material appearance, native mutation-arm
-visibility, subsequent fight entry, r11 Chapter 11 regression, model viewer,
-Mercenaries, cold start, actions, lighting, physics, conflicts, rollback, and
-long-session behavior remain `not-observed`.
-
-This is scoped acceptance, not a fabricated full-game matrix. Campaign body
-Chain motion remains intentionally disabled/static. The face and independent
-head secondary branches also retain the limitations declared in the project
-[SOP](../../../SOURCE_REFERENCES.md#local-only). The tested ZIP was not rebuilt
-to embed its later runtime status.
-
-## Candidate And Runtime Timeline
-
-| Candidate | Exact identity and evidence | Runtime result | Narrow durable conclusion |
+| 版本 | 改动 | 实机结果 | 留下的结论 |
 | --- | --- | --- | --- |
-| r1 | `BCD971AEDDF90DB7DB466963175A72CFD0437B9B2830FFB3D838C6D1C4940A28`; [rejected package report](../../../SOURCE_REFERENCES.md#local-only) | Infinite loading before the Chapter 14 encounter and in the model/display interface | Counting packaged TEX files did not prove MDF-to-runtime-path closure; all custom TEX files were under a punctuation-different namespace |
-| r2 | [rejected archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `70D82713BCD5AEC55E68FB957EC1AE6B49F62E1F49B0BD37C386BAE2D4384222` | Model/display loading succeeded, but the body was severely tall/thin and the tail crossed to the front | The r1 namespace diagnosis was valid; donor-rest warping, independent slot scales, and a reversed tail aim were separately wrong |
-| r3 | [rejected archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `B358AED56F5F5AF4FB1810B5BC3A6C38B64ACF2117136FB6A18A3DF15E64DE30`; [runtime rejection](../../../SOURCE_REFERENCES.md#local-only) | Source proportions and rearward tail loaded correctly in model/display; Campaign actor creation near the end of Chapter 11 crashed | Rest/proportion repair was valid but did not prove the gameplay-only Campaign consumer graph |
-| r4 | [rejected archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `BFE05CD4F65FCE9C5F09AC6C41D4EA034AA450B31E8FD7B825F0C2BC34ED9A1E`; [runtime rejection](../../../SOURCE_REFERENCES.md#local-only) | Corrected 100x collider-unit defect and four current-build JointConstraints patches still reached the same native crash stack | Collider reconstruction and PFB hardening were necessary offline corrections, but neither was sufficient for this crash |
-| r5 | [rejected archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `03F9DF2C4B66F1BEAE61979C1B44DE1F0FF65F2AB5764A2089D86E989CC34667`; [runtime rejection](../../../SOURCE_REFERENCES.md#local-only) | Removing only the loose Campaign Chain and falling back to the native Chain did not change the crash | The custom Campaign Chain asset was not required for the failure, and native Chain fallback alone was insufficient |
-| r6 | [rejected archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `5D9672E68940E891A1BB941BFEE534AA72A498B5A52965ECCE0ADFCFA23B81E1`; [runtime rejection](../../../SOURCE_REFERENCES.md#local-only) | A reference-structured, 231-bone body-only partition still reached the same native crash path | Eliminating the 256-bone/index-255 risk was sound hardening but not sufficient; install binding for this run is explicitly limited |
-| r7 | [rejected archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `A8FEBD973C085DC59ACD3E45A9ABDAD9F2DEEAA0D2C815C0E68388BCD65B17CD`; [runtime rejection](../../../SOURCE_REFERENCES.md#local-only) | With an exact 63/63 install binding and Campaign `via.motion.Chain.Enabled=false`, the same crash remained | Chain invocation was neither required nor the next useful variable; the stable dump exposed an unchecked failed material lookup instead |
-| r8 | [rejected archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `2E32A6799F960684EC662DBFA4BBF6A87065A5607A2ABCA54F2C2F6D6BECCF12`; [runtime rejection](../../../SOURCE_REFERENCES.md#local-only) | Appending complete native `Skin_Mat` advanced the same caller to a missing `Pants_Cloth_Mat`, then crashed | `Skin_Mat` was active and correctly diagnosed, but one material was only the first rung of a fixed five-material lookup sequence |
-| r9 | [rejected archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `B1D384C6834B91CDBF5A93669140A65F21ACE86FC28939202ED3623392926E5A`; [visual rejection](../../../SOURCE_REFERENCES.md#local-only) | The former Chapter 11 crash stopped, and the independent head rendered normally; the entire Campaign body route rendered brown checkerboard | The five-material/two-property MDF lookup closure fixed the observed crash boundary, but an 18-material MDF paired with a 13-material Mesh was structurally incomplete |
-| r10 | [archived rejected candidate](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `6E4B3460E027CDBF1F3215514B752CE01FFC2A0C8485E2FBF0C3620DF4F62F86`; [Chapter 11 acceptance](../../../SOURCE_REFERENCES.md#local-only); [Chapter 14 rejection](../../../SOURCE_REFERENCES.md#local-only) | Chapter 11 Campaign stability/rendering passed, but the exact 63/63 install later crashed when the Chapter 14 transition loaded `chf700` and failed the `R_Arm_Mat` lookup | Campaign Mesh/MDF closure remains valid for its route; an earlier route pass does not confirm a later event consumer, even for the same character |
-| r11 | [accepted archive](../../../SOURCE_REFERENCES.md#local-only), SHA-256 `7EE99608F366B7572BAD124F806E49671F486B38A896BDFA66B9FD2F31D77ACE`; [acceptance](../../../SOURCE_REFERENCES.md#local-only) | User reported normal usability in the continuous r11 Chapter 14 retest context; a read-only snapshot matched all 63 installed resources exactly | Closing the separately derived Figure Mesh/two-MDF-alias compatibility set cleared the prior blocker in the accepted scope; unreported visual and route rows remain `not-observed` |
+| r1 | 首版包 | `runtime-rejected`：第 14 章那场战斗之前、以及模型展示界面里，无限加载 | 数包里的 TEX 文件证明不了 MDF 到运行时路径的闭合：所有自定义 TEX 都放在一个标点不同的命名空间下（§2） |
+| r2 | 只改 TEX 的目标命名空间 | `runtime-rejected`：模型展示界面能加载，但身体严重拉高变瘦，尾巴穿到身前 | r1 的命名空间诊断正确；向参考 rest 扭骨、各槽位独立缩放、尾巴朝向反了，是另外几处错误（§3） |
+| r3 | 声明 `source-proportions`，路线级相似变换一致作用于几何和物理 rest 骨；尾巴六根骨加网格当刚性包 | `runtime-rejected`：模型展示里源比例和朝后的尾巴都对了；第 11 章末创建主线角色时崩溃 | rest / 比例修复有效，但证明不了只在实战中出现的主线读取方 |
+| r4 | 修正 100 倍的碰撞体单位缺陷；当前 build 的四处 JointConstraints 补丁 | `runtime-rejected`：同一个原生崩溃栈 | 碰撞体重建和 PFB 加固是必要的离线修正，但都不足以修好这次崩溃（§4.1） |
+| r5 | 只去掉散装的主线 Chain，回退到原生 Chain | `runtime-rejected`：崩溃不变 | 故障不需要自定义主线 Chain；单靠原生 Chain 回退也不够 |
+| r6 | 按参考 mod 的结构只做身体分区：去掉头部物理桥接，256 → 231 根骨，最后一根带权重骨挪离索引 255 | `runtime-rejected`：同一条原生崩溃路径 | 消除 256 骨 / 索引 255 的风险是合理的加固，但不够。这次的安装绑定受限（§4.1） |
+| r7 | 主线 `via.motion.Chain.Enabled=false`，保留 Chain 资源；确切的 63/63 安装绑定 | `runtime-rejected`：同一个崩溃 | Chain 调用既不是必要条件，也不是下一个有用的变量；稳定的 dump 暴露出一次没检查的失败材质查找（§4.2） |
+| r8 | 主线身体 MDF 追加完整的原生 `Skin_Mat` | `runtime-rejected`：同一调用方推进到缺 `Pants_Cloth_Mat`，然后崩溃 | `Skin_Mat` 生效、诊断正确，但它只是固定的五材质查找序列的第一个 |
+| r9 | 补齐五材质 / 两属性的 MDF 查找集合（MDF 18 个材质，Mesh 仍是 13 个） | `runtime-rejected`：第 11 章原来的崩溃没了，独立头部正常；整个主线身体渲染成棕色棋盘格 | MDF 查找闭合越过了崩溃点，但 18 材质的 MDF 配 13 材质的 Mesh，结构上不完整（§5.1） |
+| r10 | 只改主线身体 Mesh：索引 13–17 追加五个隐藏支撑子网格 | 第 11 章主线的稳定性和渲染通过；同一个 63/63 安装在第 14 章末切换、加载 `chf700` 时崩溃，`R_Arm_Mat` 查找失败 → `runtime-rejected` | 主线 Mesh / MDF 闭合对它自己的路线仍有效；前面的路线通过证实不了后面的 event 读取方，同一角色也一样（§5.2、§6） |
+| r11 | 只改 Figure 身体 Mesh 和它现有的两个 MDF 别名：Figure 自己的五材质集合加隐藏支撑子网格；其余 60 个运行时资源不变 | 用户在第 14 章连续重测的情境下确认可以正常使用；只读快照显示 63 个已安装资源完全一致 → `runtime-confirmed`（限该范围） | 补齐单独推导出的 Figure Mesh / 两个 MDF 别名的兼容集合，清除了先前的阻塞点；没报告的视觉和路线项仍未观察（§14） |
 
-Later candidates do not erase narrow positive results from rejected parents.
-For example, r2 validated the TEX namespace repair, r3 validated the proportion
-and tail repair, r8 proved lookup progression, r9 proved that the complete MDF
-lookup set crossed the former Chapter 11 crash boundary, and r10 validated the
-Campaign Mesh/MDF closure before exposing a different Figure/event failure.
-Their broader candidate promotion still stopped at each blocking runtime
-defect.
+被拒的版本也留下了正结果：r2 证明 TEX 命名空间修复有效，r3 证明比例和尾巴修复有效，r8 证明查找在推进，
+r9 证明完整的 MDF 查找集合越过了第 11 章原来的崩溃点，r10 证明主线 Mesh / MDF 闭合有效、之后才暴露出另一个 Figure / event 故障。
+这些版本整体的晋级仍停在各自阻塞性的实机缺陷上。
 
-## Runtime Resource Paths Must Close Semantically
+r11 的验收：交付后，用户在第 14 章连续重测的情境下确认可以正常使用。记录验收时，用只读方式对用户管理的 63 个已安装资源
+逐个做了大小和哈希快照，与 r11 主合同完全一致。用户没有复述包哈希，也没有逐项报告视觉检查，所以验收只确认先前挡路的切换
+在这个情境下不再妨碍正常使用。
 
-`invariant`, demonstrated by r1 rejection and r2 load success:
+## 2. 资源路径要按语义闭合（r1 → r2）
 
-The first package contained every intended custom texture byte, but the MDF
-referenced `_Chainsaw/Character/ch/KarinSSFKrauser/...` while the loose files
-lived under `_chainsaw/character/ch/karin_ssf_krauser/...`. Case folding cannot
-make inserted underscores disappear. REFramework recorded requests for 22
-unique resource paths and zero hits in the packaged punctuation-different
-namespace.
+`invariant`，由 r1 被拒、r2 加载成功证明。
 
-The failed validator counted TEX files; it did not parse every MDF binding and
-resolve the corresponding versioned destination. The corrected verifier had to:
+第一个包里每个自定义贴图的字节都在，但 MDF 引用的是 `_Chainsaw/Character/ch/KarinSSFKrauser/...`，散装文件却放在
+`_chainsaw/character/ch/karin_ssf_krauser/...`。大小写折叠消不掉多出来的下划线。REFramework 记录了 22 个不重复资源路径的请求，
+在包里那个标点不同的命名空间下命中为零。
 
-1. parse every final MDF resource path;
-2. preserve punctuation while applying only the engine-relevant case policy;
-3. resolve every reference to an exact packaged `*.tex.<version>` path;
-4. require zero missing destinations;
-5. track deliberately unbound outputs separately;
-6. prove that the old r1 archive fails the new gate.
+失败的校验器只数了 TEX 文件，没有解析每个 MDF 绑定、再解析到对应的带版本号的目标。修正后的校验器要：
 
-The negative control matters. A validator that accepts only the new candidate
-without rejecting the known bad archive may still be testing the wrong
-property. Texture bytes, DDS/TEX encoding, Mesh, and MDF parameters did not need
-to change in r2; only the destination namespace changed.
+1. 解析最终每个 MDF 的资源路径；
+2. 保留标点，只按引擎相关的大小写规则处理；
+3. 把每个引用解析到包里确切的 `*.tex.<version>` 路径；
+4. 要求缺失目标为零；
+5. 有意不绑定的输出单独记；
+6. 证明旧的 r1 包过不了新闸门。
 
-Evidence and implementation:
+反例很重要：只接受新候选、却不拒绝已知坏包的校验器，测的可能根本不是想测的那个性质。r2 没改贴图字节、DDS / TEX 编码、
+Mesh 和 MDF 参数，只改了目标命名空间。
 
-- [r1 rejection report](../../../SOURCE_REFERENCES.md#local-only)
-- [material builder](../../../SOURCE_REFERENCES.md#local-only)
-- [package verifier](../../../SOURCE_REFERENCES.md#local-only)
+## 3. 先定比例约定，再重定向（r2 → r3）
 
-## Choose The Proportion Contract Before Retargeting
+`case-derived` 的修复，支撑一条 `invariant` 的制作规则。
 
-`case-derived` repair supporting an `invariant` authoring rule:
+r2 对身体、脸、头用了不同的包络比例，并把源骨朝体型更大的男性参考角色（Krauser）的 rest 扭。这种映射能让单个锚点靠近目标，
+同时把源的躯干、腿和臂展拉伸。r3 改为明确声明 `source-proportions` 作为产品约定，把同一个路线级的相似变换一致地施加到源几何和
+物理 rest 骨上。当前 build 兼容所需的动画 / 核心骨名字和图结构要求，与源的形状依据分开处理。
 
-r2 used different body/face/head envelope ratios and warped source bones toward
-the larger male donor rest. The mapping could place individual anchors near
-their target while still stretching the source's internal torso, legs, and arm
-span. r3 instead declared `source-proportions` as the product contract and
-applied one route-level similarity transform coherently to source geometry and
-physical rest bones. Current-compatible animation/core names and graph
-requirements remained separate from source-shape authority.
+尾巴的问题同样是 rest 约定错了，不是 Chain 调得不好：源的朝向和目标的朝向正好相反，差不多翻了 180°。把六根尾巴骨和它们的网格
+当作一个刚性的源包处理后，根回到 Hip 后面，链条朝后下方。如果先改重力、阻尼或碰撞，就是在一个已经错了的静态坐标系上调运动。
 
-The tail defect was also a rest-contract failure, not evidence of bad Chain
-tuning. Its source aim and target aim pointed in opposite directions, producing
-an approximately 180-degree flip. Treating the six tail bones and their mesh as
-one rigid source package restored a root behind the Hip and a rearward/downward
-chain. Changing gravity, damping, or collision first would have tuned motion
-around an already wrong static frame.
+可复用的规则：
 
-Reusable rules:
+- 明确选择 rest 策略：贴合参考角色，还是保持源比例；
+- 所有需要相互对齐的可见槽位用同一个源坐标系；
+- 校验源地标之间的比例，不只看到目标锚点的距离；
+- 调 Chain 之前先看静态的根、朝向、末端和网格位置；
+- Mesh 和按路线生成的 FBXSKEL 当作一对 rest 约定，一起生成、一起校验；
+- 保留四视图证据，以及尾巴方向 / 连续性的数值检查。
 
-- choose donor-conforming versus source-proportion rest policy explicitly;
-- use one coherent source frame for all visible slots that must match;
-- validate source landmark ratios, not only target-anchor distances;
-- inspect static root, aim, terminal, and mesh placement before Chain tuning;
-- generate and validate Mesh and route-scoped FBXSKEL as a paired rest contract;
-- retain four-view evidence and numeric tail direction/continuity checks.
+具体的缩放、地标、比例、六根源骨和路线矩阵都是 `case-derived`。
 
-The exact scales, landmarks, ratios, six source bones, and route matrices remain
-case-derived. See the
-[proportion/tail contract](../../../SOURCE_REFERENCES.md#local-only)
-and [proportion audit script](../../../SOURCE_REFERENCES.md#local-only).
+## 4. 第 11 章主线崩溃：跟着稳定的崩溃点走（r3 → r9）
 
-## Campaign Crash Diagnosis Must Follow The Stable Fault
+### 4.1 正确的修正不等于足以修好（r4–r7）
 
-### Separate sound corrections from causal sufficiency
+`invariant` 的诊断方法，由 r3–r7 证明。
 
-`invariant` diagnostic method, demonstrated by r3-r7:
+第 11 章主线的崩溃只在实例化实战角色时出现，所以先怀疑 Chain / PFB / 特定读取方的结构是合理的。r4 找到了一个真实的
+100 倍碰撞体偏移缺陷：局部逆矩阵里带进了源 Armature 的 `0.01` 缩放。r4 在世界空间重建碰撞体，再把差值表达到最终目标骨的
+旋转坐标系里；同时关掉了当前 build 的四个 JointConstraints 组件。这些改动技术上正确、可确定复现，之后也一直保留，
+但完全相同的原生崩溃栈还在。
 
-The Chapter 11 Campaign crash appeared only when the gameplay actor was
-instantiated, so Chain/PFB/consumer-specific structures were reasonable first
-hypotheses. r4 found a real 100x collider offset defect caused by including a
-source Armature `0.01` scale in a local inverse. It reconstructed colliders in
-world space, then expressed the delta in the final target-bone rotation frame.
-It also disabled four current-build JointConstraints components. Those changes
-were technically valid, deterministic, and retained later, but the exact native
-crash stack remained.
+r5 只去掉主线 Chain 的覆盖。r6 去掉头部物理的桥接骨，把身体从 256 根骨减到 231 根，并把最后一根有效的带权重骨挪离骨架索引 255。
+r7 只关掉序列化的主线 Chain 组件（单字节补丁），保留 Chain 资源本身。每一步都是站得住的隔离探针，没有一步挡住这个稳定的崩溃。
 
-r5 removed only the Campaign Chain override. r6 removed head-physics bridges,
-reduced the body from 256 to 231 bones, and moved the last live weighted bone
-away from skeleton index 255. r7 then disabled only the serialized Campaign
-Chain component while retaining the Chain asset. Each was a defensible isolated
-probe; none prevented the stable fault.
+可复用的纪律：
 
-The reusable discipline is:
+- 重启游戏或动 Mod Manager 之前，冻结 dump 和所有运行时日志；
+- 能做到时，在故障时刻绑定已安装的路径和哈希；
+- 跨候选比较 RIP、异常、寄存器、有效地址、调用方和栈偏移；
+- 对照一个匹配的基线，每次只做一处可归因的资源或语义改动；
+- 后来的证据只否定「足够」时，保留那个正确的修正；
+- 受控候选已经证明某一层不是必要条件时，停止改那一层；
+- 安装树在被捕获前就变了时，给证据加限定。
 
-- freeze the dump and all runtime logs before restart or Mod Manager activity;
-- bind the installed paths and hashes at the failure instant when possible;
-- compare RIP, exception, registers, effective address, caller, and stack
-  offsets across candidates;
-- make one attributable resource or semantic change against a matched baseline;
-- preserve a valid correction when later evidence rejects only its sufficiency;
-- stop changing a layer after controlled candidates prove it is not required;
-- qualify evidence when the install tree changed before it could be captured.
+r6 是最后一条的反面例子：用户的归属和 dump 的身份都保留下来了，但在冻结可重放的确切安装快照之前，游戏重启了、
+受管的目录树也变了。所以 r6 记为 `runtime-rejected`（安装绑定受限），不等同于 r7 那种确切的 63/63 绑定。
 
-r6 is the cautionary example for the last rule. Its user attribution and dump
-identity survive, but the game restarted and the managed tree changed before a
-replayable exact install snapshot was frozen. It remains
-`runtime-rejected-install-binding-limited`, not equivalent to r7's exact 63/63
-binding.
+### 4.2 解码失败的索引，而不是猜子系统（r7 → r9）
 
-Key evidence:
+`invariant` 的逆向方法；地址和哈希是 `build-sensitive`。
 
-- [collider-unit contract](../../../SOURCE_REFERENCES.md#local-only)
-- [PFB JointConstraints patch](../../../SOURCE_REFERENCES.md#local-only)
-- [r6 successful-reference structure comparison](../../../SOURCE_REFERENCES.md#local-only)
-- [r7 one-byte Chain-component patch](../../../SOURCE_REFERENCES.md#local-only)
-- [r7 crash disassembly](../../../SOURCE_REFERENCES.md#local-only)
+r7 稳定的崩溃点上，指令是 `mov rcx, [rax + rdx*8]`，`RDX=0xFFFFFFFF`。把 dump 里的寄存器代进去，正好算出记录的无效读地址。
+调用方从一个 32 位 ID 查找拿到 `0xFFFFFFFF`，没有做另一个调用点上有的「未找到」检查就直接用了。用可执行文件里的字符串
+加上 RE 的宽字符 Murmur 哈希，把当时的两个键解出来是 `Skin_Mat` 和 `TexBlend_Weight`。
 
-### Decode the failed index instead of guessing the subsystem
+诊断由此从笼统的「主线物理崩溃」变成 `Ch1b7z0BodyUpdater` 里一次确切的、没检查结果的材质查找。当前 build 的 PFB 里也有一个
+目标为 `Skin_Mat` 的 `via.render.MaterialParam`，而自定义的主线身体 MDF 里没有它。
 
-`invariant` reverse-engineering method with build-sensitive addresses and
-hashes:
+有力的证明不只是找到一个说得通的哈希原像。r8 追加了完整的当前 build `Skin_Mat`，下一次的 dump 仍是同一个查找函数、
+同一个属性键，但材质键推进到了 `Pants_Cloth_Mat`。这同时证明了 r8 的材质生效了，也否定了「只补第一个查找就够」。
 
-At the stable r7 fault, the instruction was `mov rcx, [rax + rdx*8]` and
-`RDX=0xFFFFFFFF`. Substituting the dump registers reproduced the recorded
-invalid-read address exactly. The caller returned `0xFFFFFFFF` from a 32-bit ID
-lookup and consumed it without the not-found check present at another call
-site. Executable strings plus RE wide Murmur hashes resolved the active keys to
-`Skin_Mat` and `TexBlend_Weight`.
-
-That changed the diagnosis from a broad "Campaign physics crash" to an exact
-unchecked material lookup in `Ch1b7z0BodyUpdater`. The current-build PFB also
-contained a `via.render.MaterialParam` targeting `Skin_Mat`, while the custom
-Campaign body MDF did not contain it.
-
-The strong proof was not merely finding a plausible hash preimage. r8 appended
-the complete current-build `Skin_Mat`; the next runtime dump retained the same
-lookup helper and property key but advanced the material key to
-`Pants_Cloth_Mat`. This simultaneously proved that the r8 material was active
-and rejected the claim that restoring only the first lookup was sufficient.
-
-Caller disassembly then established ten lookups arranged as two groups of five:
-five material names, each paired with `TexBlend_Weight` and
-`TexBlend2_Weight`. The complete case-specific order was:
+随后反汇编调用方，确定共有十次查找、分两组各五次：五个材质名，每个都配 `TexBlend_Weight` 和 `TexBlend2_Weight` 两个属性。
+本案完整的顺序：
 
 ```text
 Skin_Mat
@@ -228,139 +136,82 @@ PropsA_Cloth_Mat
 LowerBody_Metal_Mat
 ```
 
-r9 restored that entire MDF lookup set and crossed the former crash boundary.
-The names, hashes, call offsets, class layout, and five-entry count are
-build-sensitive. The reusable method is to combine exact dump arithmetic,
-caller/control-flow proof, current resource semantics, and a progressive
-single-variable runtime probe.
+r9 补齐了整个 MDF 查找集合，越过了原来的崩溃点。名字、哈希、调用偏移、类布局和「五个」这个数都是 `build-sensitive`。
+可复用的是方法：精确的 dump 算术、调用方 / 控制流证明、当前资源的语义、逐步推进的单变量实机探针，四者结合。
 
-Evidence and implementation:
+## 5. Mesh 和 MDF 是同一份带索引的运行时合同（r9 → r10）
 
-- [Campaign crash analyzer](../../../SOURCE_REFERENCES.md#local-only)
-- [r8 `Skin_Mat` structured builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r8 material-lookup closure audit](../../../SOURCE_REFERENCES.md#local-only)
-- [r9 complete MDF closure builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r9 body-damage closure report](../../../SOURCE_REFERENCES.md#local-only)
+### 5.1 只修 MDF，崩溃停了，却出了棋盘格
 
-## Mesh And MDF Are One Indexed Runtime Contract
+`invariant` 的闭合原则，读取方的证明是 `build-sensitive`；由 r9 被拒、读取方反汇编和 r10 通过确立。通用规则见
+[技术合同](../TECHNICAL_CONTRACTS.md) §4.1。
 
-### Why MDF-only repair stopped the crash but produced checkerboard
+r9 的主线身体 MDF 里有需要的五个材质和两个属性。原来那次没检查的查找不再返回 `0xFFFFFFFF`，角色创建通过。独立的头部路线
+渲染正常，同一会话的日志显示主线身体 Mesh / MDF 和自定义 TEX 命名空间都被读取了。可身体、四肢、衣服、尾巴和翅膀还是渲染成
+棕色棋盘格。
 
-`invariant` closure principle with `build-sensitive` consumer proof, established
-here by r9 rejection, consumer disassembly, and r10 acceptance:
-
-r9 contained the required five materials and two properties in its Campaign
-body MDF. The former unchecked lookup no longer returned `0xFFFFFFFF`, so actor
-creation passed. The separate head route rendered normally, and same-session
-logs showed the Campaign body Mesh/MDF and the custom TEX namespace being read.
-The body, limbs, clothing, tail, and wings nevertheless rendered as a brown
-checkerboard.
-
-The decisive structural mismatch was:
+决定性的结构不匹配：
 
 ```text
-r9 Campaign body Mesh: 13 ordered materials
-r9 Campaign body MDF:  18 ordered materials
-MDF-only suffix:       five body-damage compatibility materials
+r9 主线身体 Mesh：13 个有序材质
+r9 主线身体 MDF：18 个有序材质
+只在 MDF 里的后缀：5 个身体损伤兼容材质
 ```
 
-`Ch1b7z0BodyUpdater` stores the returned material index at handle offset
-`+0x10` and the property index at `+0x14`, caches two five-handle groups, and
-later uses the stored material index directly against the Mesh component
-material array. Therefore an MDF entry is not merely a named parameter bag. Its
-runtime index must be valid on the paired Mesh side.
+`Ch1b7z0BodyUpdater` 把返回的材质索引存在句柄偏移 `+0x10`、属性索引存在 `+0x14`，缓存两组各五个句柄，之后直接拿存下的
+材质索引去访问 Mesh 组件的材质数组。所以 MDF 条目不只是一包有名字的参数，它的运行时索引在配套的 Mesh 侧也必须有效。
 
-This case strengthens the shared material contract to:
+本案把共享的材质合同加强为：
 
 ```text
-Mesh material names and order
-<-> submesh material indices and backing geometry
-<-> MDF material names and order
-<-> runtime components that cache or consume material indices
-<-> referenced TEX resources
+Mesh 材质名与顺序
+<-> 子网格材质索引与支撑几何
+<-> MDF 材质名与顺序
+<-> 缓存或使用材质索引的运行时组件
+<-> 引用的 TEX 资源
 ```
 
-Name existence alone is insufficient. Name-set equality alone may also be
-insufficient when order/index consumption is proven. A load pass is likewise
-insufficient when later render state can still reject the same structure.
+只有名字存在不够；已证明读取方按顺序 / 索引使用时，名字集合相等也可能不够；后面的渲染状态还能否定同一个结构时，加载通过也不够。
 
-Evidence:
+### 5.2 隐藏的支撑子网格
 
-- [r9 checkerboard screenshot and runtime rejection](../../../SOURCE_REFERENCES.md#local-only)
-- [all-route Mesh/MDF material audit](../../../SOURCE_REFERENCES.md#local-only)
-- [BodyUpdater construction/consumption audit](../../../SOURCE_REFERENCES.md#local-only)
-- [checkerboard audit script](../../../SOURCE_REFERENCES.md#local-only)
-- [material-contract audit script](../../../SOURCE_REFERENCES.md#local-only)
-- [BodyUpdater disassembly audit script](../../../SOURCE_REFERENCES.md#local-only)
+`case-derived`，对确切的 r10 候选实机通过（第 11 章范围）。
 
-### Hidden backing submeshes as a compatibility mechanism
+成功的私有参考 mod 的 Mesh / MDF 材质名集合是闭合的，五个兼容材质各有一个不退化的隐藏子网格（3 顶点 / 1 三角形）支撑。
+它的 Mesh 和 MDF 顺序并不相同，所以它证明的是「合法的支撑几何存在」，不是 r10 确切的索引布局。它是一个能工作的结构样例，
+不是照搬它不相关的贴图、骨架、材质、PFB 或物理的许可。
 
-`case-derived`, runtime-accepted for the exact r10 candidate:
+r10 保留 r9 原样的 18 材质 MDF，只改 `chb700_00.mesh.221108797`：按 MDF 的确切顺序，在索引 13–17 追加五个支撑子网格。每个三角形：
 
-The successful private reference had a closed Mesh/MDF material-name set and
-backed each of the five compatibility materials with a non-degenerate hidden
-3-vertex/1-triangle submesh. Its Mesh/MDF order was not identical, so it proved
-the existence of valid backing geometry rather than r10's exact index layout.
-That was a working structural example, not permission to import its unrelated
-textures, skeleton, materials, PFBs, or physics.
+- 三个顶点、一个不退化的微小面；
+- 沿用现有的 `[Position][Normals][UV1][Weight][Color]` 布局；
+- 100% 权重到现有的 `Hip` 骨；
+- 位于现有 Hip 加权顶点的加权中心附近；
+- 不扩大 141 根带权重骨中任何一根的包围盒；
+- 不把可见的 Karin shader 当作身体损伤兼容目标复用。
 
-r10 retained the exact r9 18-material MDF and changed only
-`chb700_00.mesh.221108797`. It appended five backing submeshes at indices
-13-17 in exact MDF order. Each triangle:
+编辑前，构建脚本先对锁定的制作 Blend 做一次空导出，要求和 r9 基线 Mesh 逐字节一致。这能在把新字节归因到预期改动之前，
+先抓住工具 / 配置 / 导出的漂移。两次全新的 r10 构建逐字节一致。审计随后证明 13 个可见子网格的坐标、面、法线、切线、UV、权重、
+索引和颜色都完全不变；骨名、层级、矩阵、权重 remap、顶点布局和所有骨包围盒也完全不变。
 
-- has three vertices and one non-degenerate micro-scale face;
-- uses the existing `[Position][Normals][UV1][Weight][Color]` layout;
-- is weighted 100 percent to the existing `Hip` bone;
-- lies around the weighted center of existing Hip-weighted vertices;
-- does not expand any of the 141 weighted-bone bounding boxes;
-- does not reuse a visible Karin shader as a body-damage compatibility target.
+相对 r9，r10 的 Mesh 正好多 15 个顶点、5 个三角形。这些数量、位置、材质名和 `Hip` 策略都是本案特有的。换目标时，
+要单独证明该用隐藏几何、现有的原生子网格，还是另一种读取方约定。
 
-Before editing, the builder performed a no-op export of the locked authoring
-Blend and required it to be byte-identical to the r9 baseline Mesh. This catches
-tool/profile/export drift before attributing the new bytes to the intended
-change. Two fresh r10 builds were byte-identical. The audit then proved all 13
-visible submeshes retained exact coordinates, faces, normals, tangents, UVs,
-weights, indices, and colors; skeleton names, hierarchy, matrices, weighted
-remap, vertex layout, and all bone bounds also remained exact.
+## 6. 后期过场切换会激活另一组读取资源的组件（r10 → r11）
 
-The accepted r10 Mesh is 9,275,472 bytes at SHA-256
-`2BBD56973F5FEFD27886654FC7313EB8A459416F3E356168F465CBA2297CA529`.
-Relative to r9 it adds exactly 15 vertices and five triangles. These counts,
-locations, material names, and `Hip` policy are case-specific. A future target
-must independently prove whether hidden geometry, an existing native submesh,
-or a different consumer contract is appropriate.
+`case-derived`。在 Steam build `22377325` 上，对第 14 章末这个确切的连续切换点，r10 是 `runtime-rejected`，r11 是 `runtime-confirmed`。
 
-Evidence and implementation:
+第 14 章的崩溃发生在加载变异 Krauser 的时候，所以一开始 `chb701`（变体）看起来是合理的路线。实际观察到的不是它：
+在崩溃前不到一秒的窗口里，accessed / loose 日志先记录了 `chf700_00.pfb.17`，然后是散装的 Figure 身体 Mesh 和 MDF，
+没有任何 `chb701` 的散装命中。dump 崩在和 r7 / r8 相同的那个没检查结果的材质索引函数里，`RDX=0xFFFFFFFF`；
+这次的键解出来是 `R_Arm_Mat` 和 `TexBlend_Weight`。
 
-- [r10 Mesh closure builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 Mesh/MDF semantic audit](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 Mesh re-import audit](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 master contract](../../../SOURCE_REFERENCES.md#local-only)
+可复用的原则：Figure（画廊）、变体、主线这类路线族标签，界定不了所有会实例化它的运行时场景。章节 / boss 的语义和文件名直觉
+都只是假设。后期切换要按故障窗口里时间对齐的 PFB / Mesh / MDF 命中来归属，再更新各路线读取哪些资源的对照表。
+前面的主线通过，证实不了一个恰好复用 Figure 路线族的后期 event 读取方。
 
-## Late Transitions Can Activate A Different Consumer Family
-
-`case-derived`; r10 is `runtime-rejected` and r11 is
-`runtime-confirmed` for the exact continuous end-of-Chapter-14 blocker on
-Steam build `22377325`:
-
-The Chapter 14 symptom was described as loading mutated Krauser, so `chb701`
-was an initially plausible route. It was not the observed route. In the
-sub-second crash window, accessed/loose logs recorded `chf700_00.pfb.17`, then
-the loose Figure body Mesh and MDF. They did not record a `chb701` loose hit.
-The dump failed in the same unchecked material-index helper as r7/r8, with
-`RDX=0xFFFFFFFF`; this time the active keys resolved to `R_Arm_Mat` and
-`TexBlend_Weight`.
-
-The reusable principle is that a route-family label such as Figure, gallery,
-variant, or Campaign does not define every runtime scene that can instantiate
-it. Chapter/boss semantics and filename intuition are hypotheses. Attribute a
-late transition from time-correlated PFB/Mesh/MDF hits at the fault window,
-then update the consumer matrix. An earlier Campaign pass cannot confirm a
-later event consumer that happens to reuse the Figure family.
-
-The compatibility namespace was consumer-scoped. The Chapter 11 Campaign
-updater required one five-material set, while current native Figure data
-identified a different five-material set carrying both queried properties:
+兼容查询的名字集合按读取方划分。第 11 章主线的更新器需要一组五个材质；当前原生 Figure 数据给出的是另一组五个、
+都带两个被查询属性的材质：
 
 ```text
 R_Arm_Mat
@@ -370,307 +221,158 @@ Belt_Leather_Mat
 Pants_Cloth_Mat
 ```
 
-r11 copied the complete current-native records for those names after the 13
-unchanged Karin materials, appended matching hidden non-degenerate backing
-submeshes in the same order, and updated both existing Figure body MDF aliases.
-It did not copy the Campaign material set into Figure, add a new route, or add
-visible native mutation-arm geometry. The exact r10-to-r11 runtime delta was
-three Figure resources changed and 60 resources byte-identical.
+r11 在 13 个不变的 Karin 材质之后，复制这些名字的完整当前原生记录，按同一顺序追加配套的不退化隐藏支撑子网格，
+并更新 Figure 身体现有的两个 MDF 别名。它没有把主线的材质集合复制到 Figure，没有加新路线，也没有加可见的原生变异手臂几何。
+r10 → r11 的运行时差异很确切：三个 Figure 资源改动，60 个资源逐字节不变。
 
-The user then reported normal usability in the continuous r11 retest context.
-At acceptance-record time, every one of the 63 user-managed installed resources
-matched the r11 master contract by size and SHA-256. This confirms the prior
-blocking transition within that context. It does not convert the offline proof
-of hidden `R_Arm_Mat` geometry into a separately observed runtime arm-visibility
-result; that and the other unreported matrix rows remain `not-observed`.
+之后用户在 r11 的连续重测情境下确认可以正常使用（§1）。离线证明了隐藏的 `R_Arm_Mat` 几何存在，不等于在实机里单独观察到了手臂的可见性。
 
-Dated supersession, 2026-08-07: r11 supersedes r10 as the current candidate and
-supersedes the claim that Chapter 14 remained pending. It does not erase r10's
-Chapter 11 positive scope or its later Figure/event rejection.
+2026-08-07 起，r11 取代 r10 成为当前候选，也取代了「第 14 章仍待测」的说法。它不抹掉 r10 在第 11 章的正结果，
+也不抹掉 r10 后来在 Figure / event 上被拒。
 
-Evidence and implementation:
+## 7. 成功的参考 mod 用来探路，不当依据
 
-- [r10 Chapter 14 rejection and route attribution](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 rejection auditor](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 Figure MDF builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 Figure Mesh builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 Figure Mesh/MDF closure](../../../SOURCE_REFERENCES.md#local-only)
-- [r10-to-r11 isolation](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 acceptance recorder](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 scoped runtime acceptance](../../../SOURCE_REFERENCES.md#local-only)
+`invariant`。参考 mod 在三个不同时刻很有价值：
 
-## Use A Successful Reference As A Probe, Not Authority
+- 它表明能用的主线身体可以用更少的身体侧物理骨，也不要头部物理桥接；
+- 它独立地含有那些与路线相关的材质名和两个混合属性，和通过当前原生资源、可执行文件分析找到的一致；
+- 它示范了主线和 Figure 兼容材质的合法隐藏支撑子网格。
 
-`invariant` authority lesson:
+这些观察都没有让参考 mod 成为当前 build 的依据。读取路线、资源后缀、文件头、PFB schema、原生材质语义、骨架配对和整包闭合，
+仍来自当前 build `22377325` 的证据。最有力的诊断用了四个独立的视角：
 
-The reference Mod was valuable at three different moments:
+1. 失败的候选；
+2. 当前原生资源和可执行文件的行为；
+3. 成功的参考结构；
+4. 确切的实机症状或 dump。
 
-- it showed a working Campaign body could use fewer body-side physical bones
-  and no head-physics bridge;
-- it independently contained the route-relevant material names and two blend
-  properties found through current native resources and executable analysis;
-- it demonstrated valid hidden backing submeshes for both Campaign and Figure
-  compatibility materials.
+几个视角一致，才支撑一次窄范围的重建；不支撑整批照搬私有内容，也不支撑把几处不相关的参考修复合进同一个候选。
 
-None of those observations made the reference current-build authority. The
-consumer routes, resource suffixes, headers, PFB schema, native material
-semantics, skeleton pairing, and exact package closure still came from current
-build `22377325` evidence. The strongest diagnosis used four independent views:
+## 8. 单变量差分保住因果证据
 
-1. the failing candidate;
-2. current native resources and executable behavior;
-3. a successful reference structure;
-4. the exact runtime symptom or dump.
+`invariant`，r4–r11 都很有力地证明了。
 
-Agreement across those views justified a narrow reconstruction. It did not
-justify copying private payloads wholesale or combining unrelated donor fixes
-into one candidate.
+每个诊断候选都要同时断言预期改动的路径和完整的不变集合。只列出预期的改动，抓不住顺带的重新导出、材质重建、过期基线、
+文档打包或路线漂移。
 
-## Single-Variable Deltas Preserve Causal Evidence
-
-`invariant`, strongly demonstrated by r4-r11:
-
-Every diagnostic candidate should assert both the intended changed paths and
-the complete unchanged set. Merely listing the intended edit cannot detect an
-incidental re-export, material rebuild, stale baseline, documentation package,
-or route drift.
-
-The decisive r9-to-r10 runtime delta had:
+决定性的 r9 → r10 运行时差异：
 
 ```text
-added runtime paths:   0
-removed runtime paths: 0
-changed runtime paths: 1 (Campaign body Mesh)
-unchanged resources:   62 byte-identical
-retained Campaign MDF: SHA-256 1CC536F261276B6C4E504DE4421730868AD730EDA47CAB33874286CD0BDF0A2B
+新增运行时路径：0
+删除运行时路径：0
+改动运行时路径：1（主线身体 Mesh）
+不变资源：62，逐字节一致（包括沿用 r9 原样的主线 MDF）
 ```
 
-The ZIP's documentation and manifest changed as expected, but runtime path-set
-comparison isolated the body Mesh as the only executable variable. Package
-verification separately re-extracted 69 entries, matched all 63 runtime
-resources against the master contract, resolved 263 custom MDF texture
-occurrences to 22 required paths with zero missing, and recorded one declared
-unbound flat-normal output.
+ZIP 里的文档和清单按预期变了，但运行时路径集合的对比把身体 Mesh 隔离成唯一的可执行变量。包校验另外重新解压，
+63 个运行时资源都与主合同一致，263 处自定义 MDF 贴图引用解析到 22 个必需路径、零缺失，并记下一个声明过的未绑定平直法线输出。
 
-The r10-to-r11 delta then isolated a different consumer without rebuilding the
-accepted Campaign fix:
+r10 → r11 的差异再隔离出另一个读取方，没有重建已验收的主线修复：
 
 ```text
-added runtime paths:    0
-removed runtime paths:  0
-changed runtime paths:  3 (Figure Mesh + two existing MDF aliases)
-unchanged resources:    60 byte-identical
-visible native arm:     not added
+新增运行时路径：0
+删除运行时路径：0
+改动运行时路径：3（Figure Mesh + 两个现有的 MDF 别名）
+不变资源：60，逐字节一致
+可见的原生手臂：未添加
 ```
 
-This made the subsequent scoped acceptance evidence for the Figure closure,
-not for an incidental Campaign, texture, rig, Chain, PFB, or Mercenaries
-change.
+所以之后的有范围验收是 Figure 闭合的证据，不是某个顺带的主线、贴图、骨架、Chain、PFB 或佣兵改动的证据。
 
-Evidence:
+## 9. 实机反馈要同时保住正面和负面范围
 
-- [r9-to-r10 isolation script](../../../SOURCE_REFERENCES.md#local-only)
-- [r9-to-r10 isolation report](../../../SOURCE_REFERENCES.md#local-only)
-- [package builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 package verification](../../../SOURCE_REFERENCES.md#local-only)
-- [r10-to-r11 isolation script](../../../SOURCE_REFERENCES.md#local-only)
-- [r10-to-r11 isolation report](../../../SOURCE_REFERENCES.md#local-only)
+`invariant`。
 
-## Runtime Feedback Must Preserve Positive And Negative Scope
+r9 既是有用的加载通过，也是被拒的候选。这次会话证明原来的实例化崩溃没有再出现、独立头部路线渲染了、目标散装资源被请求了；
+但身体棋盘格仍是阻塞问题，r9 不能晋级。简单说它「能用」会抹掉视觉上的拒绝，简单说它「崩了」会抹掉材质查找的进展。
 
-`invariant` evidence lesson:
+r9 的报告也示范了怎样给证据加限定：一次时点性的只读观察发现 63 个已安装资源都正确，但逐文件的记录在用户管理的目录树被移除之前
+没有保存下来。所以长期报告绑定的是截图、日志、身体 Mesh / MDF 命中、TEX 命中和包本身，把那次 63/63 观察当作佐证，
+不当作可重放的机器闸门。当时留下的旧 dump 是 r8 的，没有误算到不崩溃的 r9 会话上。
 
-r9 is both a useful load pass and a rejected candidate. The observed session
-proved that the former actor-instantiation crash did not recur, the independent
-head route rendered, and target loose resources were requested. The body
-checkerboard was still blocking, so r9 could not be promoted. Calling it simply
-"working" would erase the visual rejection; calling it simply "crashing" would
-erase the material-lookup progress.
+r10 的验收同样精确：它确认的是交付的这个包在第 11 章连续稳定性 / 渲染重测里没问题，不是所有路线和场景。同一候选后来在第 14 章
+被拒，没有否定那个窄的正结果；它只是停止了 r10 的晋级，暴露出另一个读取方。
 
-The r9 report also demonstrates evidence qualification. A point-in-time
-read-only observation found all 63 installed resources exact, but its per-file
-rows were not persisted before the user-managed tree was removed. The durable
-report therefore binds the screenshot, logs, body Mesh/MDF hits, TEX hits, and
-archive while treating the earlier 63/63 observation as corroboration rather
-than a replayable machine gate. The old remaining dump was r8's and was not
-misattributed to the no-crash r9 session.
+r11 改进了安装绑定的记录：验收报告保存了全部 63 个路径的预期 / 实际大小和哈希，而不是只留一个总体的「63/63」观察。
+用户的确认覆盖第 14 章连续重测情境下的正常使用，所有没报告的视觉和路线项都明确列出（§14）。两次测试的 ZIP 都保持逐字节不变，
+验收记录在外部报告和项目记录里。为了加一个「已验收」标签重新打包，就会产生新的、没测过的字节。
 
-r10 acceptance used the same precision. It confirmed the exact delivered
-package for the continuous Chapter 11 stability/render retest, not every route
-or scenario. Its later exact-candidate Chapter 14 rejection did not invalidate
-that narrow positive result; it stopped r10 promotion and exposed a separate
-consumer.
+## 10. 转折点
 
-r11 improves the install-binding record. Its acceptance report persists all 63
-per-path expected/actual sizes and hashes rather than retaining only an
-aggregate `63/63` observation. The user statement confirms normal usability in
-the continuous Chapter 14 retest context, while every unreported visual and
-route row remains explicit. In both cases the tested ZIP stays byte-identical:
-acceptance lives in an external report and the project record. Repacking an
-archive to add an "accepted" label would create new, untested bytes.
+- **r1 → r2**：「贴图都打进包了」不等于路径闭合。逐个解析 MDF 引用，才看出命名空间多了下划线。
+- **r4–r7**：四轮 Chain / PFB / 骨数探针都没动到崩溃点。r7 用 dump 算术精确复现了无效地址，问题才从「物理崩溃」变成没检查结果的材质查找。
+- **r8**：只补 `Skin_Mat`，崩溃点推进到 `Pants_Cloth_Mat`。这一步同时证明修复生效和集合不完整，随后反汇编调用方拿到完整的五材质集合。
+- **r9**：崩溃没了却出棋盘格。追 `Ch1b7z0BodyUpdater` 怎么使用返回的索引，才把问题从 MDF 转到 Mesh 侧的材质数组。
+- **r10 → r11**：第 14 章崩溃时，直觉上的路线是 `chb701`；按崩溃窗口里的路径命中才认出实际是 `chf700`（Figure），而它要的是另一组五个材质。
 
-## Rejected Shortcuts
+## 11. 已被证伪的捷径
 
-Preserve these conclusions narrowly:
+下面每条都是 `rejected`，结论只在写明的范围内成立：
 
-- `rejected`: packaged TEX count proves every MDF resource path resolves;
-- `rejected`: lowercasing makes punctuation-different resource namespaces
-  equivalent;
-- `rejected`: independent per-slot scales and donor-directional bone warping
-  preserve a source-proportion product;
-- `rejected`: a forward tail in static/model display is necessarily a Chain
-  tuning problem;
-- `rejected`: correcting real collider units and disabling JointConstraints is
-  sufficient to fix the Chapter 11 crash;
-- `rejected`: the custom Campaign Chain asset is required for the crash;
-- `rejected`: native Chain fallback is sufficient to prevent the crash;
-- `rejected`: reducing a 256-bone body and removing index-255 risk is sufficient
-  to prevent this crash;
-- `rejected`: disabling the Campaign Chain component is sufficient to prevent
-  this crash;
-- `rejected`: restoring only `Skin_Mat` closes the body updater's lookup set;
-- `rejected`: a complete MDF lookup set is a structurally complete material
-  repair when the paired Mesh still exposes fewer material indices;
-- `rejected`: same-session Mesh/MDF/TEX hits rule out a material-index contract
-  failure;
-- `rejected`: a crash-free actor load is sufficient for visual acceptance;
-- `rejected`: a Chapter 11 Campaign pass confirms Krauser's later Chapter 14
-  transition;
-- `rejected`: a mutation-scene description or `chb701`-like filename proves
-  which consumer route is active without crash-window path-hit evidence;
-- `rejected`: one consumer's fixed compatibility-material set is a universal
-  set that can be transplanted to another consumer family;
-- `rejected`: parser, round-trip, determinism, and package extraction prove
-  runtime behavior;
-- `rejected`: a successful reference Mod authorizes copying its unrelated or
-  private resources;
-- `rejected`: explicit user acceptance silently confirms every unreported
-  route, animation, lighting, physics, conflict, and cold-start state.
+- 包里 TEX 的数量能证明每个 MDF 资源路径都能解析；
+- 转小写就能让标点不同的资源命名空间等价；
+- 各槽位独立缩放、朝参考角色方向扭骨，能保持源比例的产品；
+- 静态 / 模型展示里尾巴朝前，一定是 Chain 调参问题；
+- 修正真实的碰撞体单位、关掉 JointConstraints，就足以修好第 11 章的崩溃；
+- 这次崩溃需要自定义的主线 Chain 资源；
+- 回退到原生 Chain 就足以避免崩溃；
+- 把 256 骨的身体减骨、去掉索引 255 风险，就足以避免这次崩溃；
+- 关掉主线 Chain 组件就足以避免这次崩溃；
+- 只补 `Skin_Mat` 就能闭合身体更新器的查找集合；
+- 配套 Mesh 暴露的材质索引仍然更少时，完整的 MDF 查找集合就是结构完整的材质修复；
+- 同一会话里 Mesh / MDF / TEX 都被命中，就能排除材质索引合同的故障；
+- 创建角色不崩，就足以通过视觉验收；
+- 第 11 章主线通过，证实了 Krauser 后面第 14 章的切换；
+- 没有崩溃窗口的路径命中证据，凭「变异」场景描述或 `chb701` 这样的文件名就能认定当前路线；
+- 一个读取方的固定兼容材质集合是通用的，可以移植到另一个路线族；
+- 解析、往返、确定性和包解压能证明运行时行为；
+- 成功的参考 mod 允许照搬它不相关的或私有的资源；
+- 用户明确的验收，默认也确认了所有没报告的路线、动画、光照、物理、冲突和冷启动状态。
 
-The corresponding positive corrections are not rejected merely because they
-were insufficient on their own. Resource-path closure, source proportions,
-rearward tail rest, collider units, bone-budget hardening, the complete MDF
-lookup sets, and deterministic package closure all survive in the accepted r11
-line within their measured scopes.
+对应的正面修正不会因为「单独不够」而被否定。资源路径闭合、源比例、朝后的尾巴 rest、碰撞体单位、骨数加固、完整的 MDF 查找集合、
+确定性的整包闭合，都在各自测过的范围内保留在已验收的 r11 里。
 
-## Reusable Diagnostic Sequence
+## 12. 只对本案有效的数值
 
-For a future character replacement that progresses from loading failure to
-native crash, checkerboard rendering, or a later-route recurrence:
+以下只属于 Steam build `22377325` 上的 Karin SSF / Krauser r11：
 
-1. Bind the candidate archive, manifest, installed resource tree, build, route,
-   and user observation before editing.
-2. Parse MDF paths and resolve exact packaged TEX destinations; use the rejected
-   archive as a negative validator test.
-3. Separate static source/rest defects from Chain motion. Validate one global
-   proportion policy and appendage root/aim/terminal frames.
-4. Freeze dumps and logs before restart. Compare the exact native fault across
-   isolated candidates rather than restarting the hypothesis from symptoms.
-5. Correlate PFB/Mesh/MDF hits in the immediate fault window. Treat chapter,
-   boss-form, Figure, gallery, and variant names as hypotheses until the active
-   consumer is observed.
-6. When the failed index is a sentinel, reproduce its effective address and
-   trace both handle construction and later consumption.
-7. Resolve hashed keys through executable/current-resource evidence, then use a
-   single-variable candidate to prove lookup progression.
-8. Audit every required member of a consumer-scoped lookup sequence; do not
-   stop at the first missing key or reuse another route's set.
-9. Close every existing/requested MDF alias for that consumer, and once lookup
-   succeeds but rendering fails, compare route-specific Mesh
-   material order, submesh indices, MDF order, consumer index use, and TEX
-   closure as one contract.
-10. Compare native, failing, and successful-reference structures, but rebuild
-   only the smallest current-compatible semantic requirement.
-11. Require a baseline-identical no-op export before the changed export, two
-    byte-identical builds, exact preservation of visible geometry and rig
-    semantics, clean re-import, and package re-extraction.
-12. Assert both the exact changed resource set and every unchanged path/hash.
-13. Record runtime rejection or acceptance outside the immutable tested ZIP,
-    and leave every unreported scenario `not-observed`.
+- 路线：主线 `chb700`、变体 `chb701`、Figure `chf700`、佣兵 `chi200`，以及所有资源后缀；
+- 资源版本：Mesh v221108797、MDF v32、Chain v53、TEX v143221013、FBXSKEL v5；
+- PFB 实例 / 偏移、可执行文件地址、哈希算法的用法、材质和属性哈希、`Ch1b7z0BodyUpdater` 的布局；
+- 主线和 Figure 各自的五材质兼容集合、两个属性名、索引 13–17、13 → 18 的材质数变化、隐藏三角形的策略；
+- 主线身体 231 根骨、141 根带权重骨、176,876 个顶点、238,975 个三角形；对应的 Figure 数量；`Hip` 权重；所有数值边界；
+- 63 个运行时资源、r9 → r10 的 62 个不变资源、r10 → r11 的 60 个不变资源；
+- 主线 Chain 关闭（静态）、佣兵 Chain 开启的策略。
 
-## Build-Sensitive Snapshot: Do Not Generalize
+换目标、模型、游戏 build、可执行文件、工具或插件版本时，重新提取当前资源，相关时重做读取方反汇编，每个数值都重新测量。
+可复用的是闭合与取证的方法，不是这些常量。
 
-The following belong only to Karin SSF/Krauser r11 on Steam build `22377325`:
+## 13. 可复用的诊断顺序
 
-- Campaign `chb700`, variant `chb701`, Figure `chf700`, and Mercenaries
-  `chi200` routes and all resource suffixes;
-- Mesh v221108797, MDF v32, Chain v53, TEX v143221013, and FBXSKEL v5;
-- the PFB instance/offsets, executable addresses, hash algorithm use, material
-  and property hashes, and `Ch1b7z0BodyUpdater` layout;
-- the distinct Campaign and Figure five-material compatibility sets, two
-  property names, indices 13-17, 13-to-18 transitions, and hidden-triangle
-  policies;
-- 231 Campaign body bones, 141 weighted bones, 176,876 vertices, 238,975
-  triangles; the matching Figure counts; `Hip` weighting; and every numeric
-  bound;
-- 63 runtime resources, 69 ZIP entries, the 62 unchanged r9-to-r10 resources,
-  the 60 unchanged r10-to-r11 resources, and every
-  Mesh, MDF, package, manifest, report, and archive hash;
-- disabled/static Campaign Chain motion and enabled Mercenaries Chain policy.
+从加载失败一路走到原生崩溃、棋盘格、后期路线复发时：
 
-Re-extract current resources, repeat consumer disassembly when relevant, and
-re-measure every value for another target, model, game build, executable, tool,
-or add-on version. The reusable result is the closure and evidence method, not
-these constants.
+1. 改动前绑定候选包、清单、已安装的资源树、build、路线和用户观察。
+2. 解析 MDF 路径，解析到包里确切的 TEX 目标；用被拒的旧包测试校验器（§2）。
+3. 静态的源 / rest 缺陷和 Chain 运动分开查；校验同一个全局比例策略，以及附属物的根 / 朝向 / 末端坐标系（§3）。
+4. 重启前冻结 dump 和日志；跨隔离候选比较确切的原生故障，不要从症状重新起假设（§4.1）。
+5. 对齐故障窗口里的 PFB / Mesh / MDF 命中；在观察到实际读取方之前，章节、boss 形态、Figure、画廊、变体的名字都只是假设（§6）。
+6. 失败的索引是哨兵值时，复现它的有效地址，并追踪句柄的构建和之后的使用（§4.2、§5.1）。
+7. 用可执行文件和当前资源的证据反解哈希键，再用单变量候选证明查找在推进（§4.2）。
+8. 审计读取方查找序列里的每一个成员；不要停在第一个缺失的键，也不要沿用另一条路线的集合（§6）。
+9. 补齐该读取方所有已有 / 被请求的 MDF 别名；查找成功而渲染失败时，把该路线的 Mesh 材质顺序、子网格索引、MDF 顺序、
+   读取方的索引用法和 TEX 闭合当作一份合同来比（§5.1）。
+10. 对比原生、失败的候选和成功参考的结构，但只重建当前 build 兼容所需的最小语义（§7）。
+11. 改动前先做和基线逐字节一致的空导出；要求两次构建逐字节一致、可见几何和骨架语义完全保留、干净的重新导入、包重新解压比对（§5.2）。
+12. 同时断言确切的改动资源集合和每个不变路径的哈希（§8）。
+13. 实机拒绝或验收记录在测试用的 ZIP 之外，ZIP 不再改动；每个没报告的场景都记为未观察（§9）。
 
-## Rights And Privacy Boundary
+各步的通用做法另见 [排障手册](../TROUBLESHOOTING.md) 的「实例化崩溃、棋盘格与后期路线复发」一节。
 
-No source Blend/FBX/VRM, source texture, private reference-Mod payload, generated
-game binary, runtime dump, or user screenshot is copied into SharedKnowledge.
-All such artifacts remain project-local and are referenced only by relative
-evidence links. The project input lock and source license metadata remain
-authoritative. Technical success and user acceptance do not expand
-redistribution rights.
+## 14. 未解决 / 未检查
 
-## Key Evidence
-
-Project state and identity:
-
-- [project SOP](../../../SOURCE_REFERENCES.md#local-only)
-- [input lock](../../../SOURCE_REFERENCES.md#local-only)
-- [consumer matrix](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 master contract](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 package verification](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 runtime acceptance](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 master contract](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 package verification](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 runtime acceptance](../../../SOURCE_REFERENCES.md#local-only)
-
-Runtime rejection chain:
-
-- [r3 runtime rejection](../../../SOURCE_REFERENCES.md#local-only)
-- [r4 runtime rejection](../../../SOURCE_REFERENCES.md#local-only)
-- [r5 runtime rejection](../../../SOURCE_REFERENCES.md#local-only)
-- [r6 runtime rejection](../../../SOURCE_REFERENCES.md#local-only)
-- [r7 runtime rejection](../../../SOURCE_REFERENCES.md#local-only)
-- [r8 runtime rejection](../../../SOURCE_REFERENCES.md#local-only)
-- [r9 visual rejection](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 Chapter 14 Figure/event rejection](../../../SOURCE_REFERENCES.md#local-only)
-
-Material lookup and Mesh/MDF closure:
-
-- [r7 crash disassembly](../../../SOURCE_REFERENCES.md#local-only)
-- [r8 material-parameter ladder audit](../../../SOURCE_REFERENCES.md#local-only)
-- [r8 five-material lookup closure](../../../SOURCE_REFERENCES.md#local-only)
-- [r9 body-damage MDF closure](../../../SOURCE_REFERENCES.md#local-only)
-- [r9 all-route material comparison](../../../SOURCE_REFERENCES.md#local-only)
-- [r9 BodyUpdater consumption proof](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 Mesh/MDF closure](../../../SOURCE_REFERENCES.md#local-only)
-- [r9-to-r10 exact delta](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 Figure MDF closure](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 Figure Mesh/MDF closure](../../../SOURCE_REFERENCES.md#local-only)
-- [r10-to-r11 exact delta](../../../SOURCE_REFERENCES.md#local-only)
-
-Core builders and auditors:
-
-- [Mesh/rig builder](../../../SOURCE_REFERENCES.md#local-only)
-- [Chain builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r8 compatibility-material builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r9 MDF-closure builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 hidden-submesh builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 closure auditor](../../../SOURCE_REFERENCES.md#local-only)
-- [r10 master-contract builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 Figure MDF builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 Figure Mesh builder](../../../SOURCE_REFERENCES.md#local-only)
-- [r11 acceptance recorder](../../../SOURCE_REFERENCES.md#local-only)
-- [package verifier](../../../SOURCE_REFERENCES.md#local-only)
+- r11 的实机证据只覆盖第 14 章连续重测情境下的正常使用。没有单独观察或报告：身体材质的完整外观、原生变异手臂的可见性
+  （隐藏的 `R_Arm_Mat` 几何只有离线证明）、之后进入战斗、r11 在第 11 章的回归、模型展示界面、佣兵模式、冷启动、各种动作、
+  光照、物理、与其他 mod 的冲突、回滚、长时间游玩。
+- 主线身体的 Chain 是有意关掉的，主线里身体没有二级运动。
+- 脸和独立头部的二级分支沿用项目 SOP 里写明的限制。
+- r6 的实机拒绝只有受限的安装绑定（§4.1）。

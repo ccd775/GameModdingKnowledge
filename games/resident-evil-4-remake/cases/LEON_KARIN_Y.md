@@ -1,41 +1,34 @@
-# Case: Karin_Y → Leon, native hit blood (r9-r11)
+# 案例：Karin_Y 替换 Leon，原生受击血迹（r9–r11）
 
-> Status: r9 `runtime-rejected` (no blood); r10 `runtime-confirmed` (user hit test
-> 2026-12-08: blood visible, brightness normal); r11 `offline-accepted` (slower fade)
-> Project: [`KarinYReplaceLeon/SOP.md`](../../../SOURCE_REFERENCES.md#local-only)
-> Evidence: `KarinYReplaceLeon/Work/reports/r10-release.json`, `r11-release.json`,
-> `Work/r10-blood/*/r10-build-report.json`, `Work/r11-blood/*/r11-build-report.json`;
-> scripts `Scripts/build_r9_blood_uv2.py`, `build_r10_record_bind.py`, `build_r11_slow_fade.py`
-> Build: 22377325 (all concrete values below are `case-derived`)
+> 状态：r9 `runtime-rejected`（没有血）；r10 `runtime-confirmed`（用户受击测试，2026-12-08：可见血迹，亮度正常）；
+> r11 `offline-accepted`（淡出变慢）
+> 项目：`KarinYReplaceLeon`；构建脚本 `Scripts/build_r9_blood_uv2.py`、`build_r10_record_bind.py`、`build_r11_slow_fade.py`
+> Build：`22377325`（下文所有具体数值都是 `case-derived`）
 
-The goal was the game's own hit blood on a replacement, at normal brightness. An earlier attempt on
-other Karin PAKs moved the materials onto a blood-capable master and the character turned very dark.
-Karin_Y r8 already used blood-capable masters (`Character_Detail`, `Character_Player_Default`,
-`BloodIntensity=1`) with its own correctly packed textures, so this case changed no material, master,
-or texture. The shared contract is
-[`TECHNICAL_CONTRACTS.md` §4.7](../TECHNICAL_CONTRACTS.md#47-dynamic-blood-dirt-and-wet-record-system).
+目标是让替换角色显示游戏自己的受击血迹，并且亮度正常。早先在其他 Karin PAK 上的一次尝试把材质移到了能出血的母材质上，结果角色变得很暗。
+Karin_Y r8 已经在用能出血的母材质（`Character_Detail`、`Character_Player_Default`、`BloodIntensity=1`），贴图也是自己正确打包的，
+所以本案没有改任何材质、母材质或贴图。共享合同见[技术合同](../TECHNICAL_CONTRACTS.md) §4.7。
 
-## Sequence
+## 过程
 
-| Candidate | Single variable | Result |
+| 候选 | 单一变量 | 结果 |
 | --- | --- | --- |
-| r9 | UV2 stream added to all 9 Karin meshes: UV1 islands rescaled to world area and shelf-packed with a 0.0025 gutter, hidden compatibility submeshes UV2 = 0; Ashley's borrowed wet mask (sampled via UV2) set to `NullWhite` | `runtime-rejected`: user walked into a group of enemies and took hits, no blood |
-| r10 | In 23 costume/face PFBs, the first N `MaterialParam(RecordSys_rtt)` renamed from hidden native names to visible Karin materials (body: Skin, Fabric, MetalDark, MetalBlue; face: Skin) | `runtime-confirmed`: blood visible, brightness unchanged |
-| r11 | `ReLibMarkStampController.IntervalFrameR/G/B/A` 24 to 240 in the same 23 PFBs (8 bytes each) | `offline-accepted`; fade expected about 10x slower, dirt and wet included |
+| r9 | 给全部 9 个 Karin 网格加 UV2 流：UV1 的岛按世界面积缩放，以 0.0025 的间隙按行（shelf packing）排布，隐藏的兼容子网格 UV2 = 0；借来的 Ashley 湿身遮罩（经 UV2 采样）设为 `NullWhite` | `runtime-rejected`：用户走进一群敌人中挨打，没有血 |
+| r10 | 在 23 个服装 / 脸部 PFB 里，把前 N 个 `MaterialParam(RecordSys_rtt)` 从隐藏的原生材质名改成可见的 Karin 材质名（身体：Skin、Fabric、MetalDark、MetalBlue；脸：Skin） | `runtime-confirmed`：可见血迹，亮度不变 |
+| r11 | 同样的 23 个 PFB 里，`ReLibMarkStampController.IntervalFrameR/G/B/A` 从 24 改为 240（各 8 字节） | `offline-accepted`；预计淡出慢约 10 倍，污渍和湿身也一样 |
 
-## Reusable lessons
+## 可复用的教训
 
-| Class | Lesson |
+| 分类 | 教训 |
 | --- | --- |
-| `invariant` | Blood needs four links: master slot, UV2, PFB name binding, Stamp. A missing UV2 and a name binding that points at hidden materials both look the same in game (no blood), so check all four before changing anything. |
-| `invariant` | The record binding is by material name, not index. Keeping native names on hidden compatibility submeshes (needed for gameplay lookups) silently steals the binding from the visible surface. |
-| `build-sensitive` | `RecordSys_rtt` slot present: `Character_Detail`, `Character_Player_Default`. Absent: `Character_Hair`, `Character_ReflectiveTransparent`, `Character_FakeGem`, `Env_Default_Emissive`. |
-| `case-derived` | Leon's native hair PFB (`cha000_21`) has no Stamp or record components; native Leon hair never shows blood either. Hair blood would need a different master and new PFB components; not attempted. |
-| `case-derived` | PFBs whose MDF the Mod does not ship (alternate costume variants) were skipped: the native MDF has no Karin materials to bind. |
-| `case-derived` | The no-fade face variant `cha000_11` uses interval 240, update 0, operand 0, which is a native example of a slower or frozen record layer. |
-| `reference-inferred` | The earlier dark result came from rebinding a Character-layout NRMR that a converter had bound to the Env NRRC slot (B = 0, smoothness in A) straight into `Character_Player_Default`: native Character NRMR has B near 1. Native texture statistics and the repair are in [`BLOOD_REFURBISH_BATCH.md`](BLOOD_REFURBISH_BATCH.md); not yet runtime-checked. |
+| `invariant` | 出血需要四环：母材质槽、UV2、PFB 名称绑定、Stamp。缺 UV2，和名称绑定指向隐藏材质，在游戏里看起来一模一样（都没有血），所以改任何东西之前，四环都要查一遍。 |
+| `invariant` | 记录绑定按材质名，不按索引。隐藏的兼容子网格保留原生名字（游戏逻辑查找需要），会把绑定从可见表面上悄悄抢走。 |
+| `build-sensitive` | 有 `RecordSys_rtt` 槽：`Character_Detail`、`Character_Player_Default`。没有：`Character_Hair`、`Character_ReflectiveTransparent`、`Character_FakeGem`、`Env_Default_Emissive`。 |
+| `case-derived` | Leon 的原生头发 PFB（`cha000_21`）没有 Stamp 和记录组件；原生 Leon 的头发也从不显示血迹。头发出血需要换母材质并新增 PFB 组件；没有尝试。 |
+| `case-derived` | Mod 不带其 MDF 的 PFB（替代服装变体）被跳过：原生 MDF 里没有可绑定的 Karin 材质。 |
+| `case-derived` | 不淡出的脸部变体 `cha000_11` 用间隔 240、update 0、operand 0，是一个原生的「更慢或冻结的记录层」示例。 |
+| `reference-inferred` | 早先变暗，是因为把一张被转换器绑在 Env NRRC 槽里的 Character 布局 NRMR（B = 0，光滑度在 A）直接重新绑进了 `Character_Player_Default`：原生 Character NRMR 的 B 接近 1。原生贴图统计和修复见[出血翻新批次](BLOOD_REFURBISH_BATCH.md)；尚未实机检查。 |
 
-## Deployment note
+## 部署说明
 
-Runtime tests used a single-file `re_chunk_000.pak.patch_007.pak` (KPKA v4, raw deflate) swapped in
-with the game closed, followed by a hash check. The Fluffy ZIP carries the same staging tree.
+实机测试用一个单文件 `re_chunk_000.pak.patch_007.pak`（KPKA v4，raw deflate），在游戏关闭时换入，然后核对哈希。Fluffy ZIP 带的是同一棵暂存树。

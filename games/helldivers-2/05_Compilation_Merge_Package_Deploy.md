@@ -1,36 +1,37 @@
 # 编译、合并、打包、部署与回滚
 
-> 置信度：流程在 New_SR24 多个版本中重复执行；最终 V21 R2 通过 52/52 集成和两次独立构建逐字节一致。具体 patch index、资源计数和哈希仍是案例数据。
+这套流程在 New_SR24 的多个版本里反复跑过；最终的 V21 R2 通过 52/52 集成检查，两次独立构建逐字节一致。patch 编号
+和资源计数是案例数据。
 
-## 编译前冻结
+## 1. 编译前冻结
 
-进入编译前必须冻结：
+进编译前冻结：
 
-- authoring `.blend` 的 SHA-256。
-- donor triplet、target FileID 映射、local palette 合同。
-- 本次允许改变的对象/权重/rest/material section。
-- 编译器脚本 SHA-256 和参数。
-- 输出目录必须不存在且位于 `Work/candidates/`。
+- 制作 `.blend` 的 SHA-256。
+- 供体三件套、目标 FileID 映射、局部骨调色板合同。
+- 本次允许改变的对象、权重、rest 和材质 section。
+- 编译脚本的 SHA-256 和参数。
+- 输出目录：必须还不存在，且在 `Work/candidates/` 下。
 
-不要让编译脚本在原 `.blend` 上保存；运行前后重新哈希所有不可变输入。
+编译脚本不能保存回原 `.blend`；运行前后重新哈希所有不可变输入。
 
-## 推荐编译阶段
+## 2. 编译阶段
 
-### 1. Preflight
+### 2.1 预检
 
-在写 archive 前拒绝：
+写 archive 之前，遇到以下情况直接拒绝：
 
-- 缺失 `Z_ObjectID` / `Z_SwapID_N`。
-- donor/target 数量或 ID 不符合项目清单。
-- object transform 非 identity。
-- 未知 `0_N`、未加权点、超过 influence 上限、权重和异常。
-- 材质 section 数/LOD 数超出 donor 合同。
-- draw range、vertex stride、UV 数与预期不符。
-- 输入报告或脚本哈希不匹配。
+- 缺 `Z_ObjectID` / `Z_SwapID_N`。
+- 供体 / 目标的数量或 ID 和项目清单不符。
+- object transform 不是 identity。
+- 有未知的 `0_N`、未加权点、超过 influence 上限、权重和异常。
+- 材质 section 数或 LOD 数超出供体合同。
+- draw 范围、vertex stride、UV 数和预期不符。
+- 输入报告或脚本的哈希对不上。
 
-### 2. Visible compile
+### 2.2 可见 Unit 编译
 
-以 whole-unit donor 方式编译可见 Unit。每个 Unit 报告应记录：
+按整 Unit 换入（[资源合同](02_HD2_Resource_Contracts.md) §4）编译可见 Unit。每个 Unit 的报告记录：
 
 ```text
 target FileID
@@ -44,185 +45,189 @@ vertex / triangle / index counts
 material sections
 local palette and BoneInfo
 TransformInfo / MeshInfo / inverse-bind provenance
-patch/gpu/stream byte ranges
+patch / gpu / stream byte ranges
 ```
 
-多目标使用完整 carrier clone 时还必须报告：
+走完整载体克隆（[资源合同](02_HD2_Resource_Contracts.md) §5 B）时还要报告：
 
 - `compile_count_by_role == 1`。
-- 保存/回读前后的 `TransformInfo` 与核心 bone-bind signature 一致。
-- AQ 因材质 section 重建的 BoneInfo remap 落在显式允许列表。
-- 同角色所有 clone target 的完整 Toc/GPU/Stream payload 唯一哈希数为 1。
-- culling body 与不属于本次修改的 Unit/LOD 保持冻结。
+- 保存 / 回读前后的 `TransformInfo` 和核心 bone-bind 签名一致。
+- AQ 因材质 section 重建的 BoneInfo remap 落在允许列表内。
+- 同一角色所有克隆目标的完整 TOC / GPU / Stream 数据唯一哈希数为 1。
+- culling body 和本次不改的 Unit / LOD 保持冻结。
 
-不要把同一 RawMesh 分别编入多个未经证明相容的 target-native Unit。Umbrella v1 的运行时反例与 v2 carrier-per-role 方法见 [案例](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)。
+不要把同一 RawMesh 分别编进多个未证明兼容的目标原生 Unit，反例见
+[Umbrella 案例](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)。
 
-### 3. Compiled postflight
+### 2.3 编译后回读
 
-使用独立读取路径解析刚生成的 triplet，检查：
+用独立的读取路径解析刚生成的三件套：
 
-- 目标 FileID 存在且无重复。
-- donor 字段确实被携带。
-- RawMesh 与 authoring 的位置、indices、UV、weights 对应。
-- 所有 LOD、Slim/Stocky、左右分件都存在。
-- 修改域外字段/Unit 与冻结基线一致。
+- 目标 FileID 存在且不重复。
+- 供体字段确实带过来了。
+- RawMesh 和制作文件的位置、indices、UV、权重对应。
+- 所有 LOD、Slim / Stocky、左右分件都在。
+- 修改域以外的字段和 Unit 与冻结基线一致。
 
-编译器自己的“成功”日志不是独立证据。
+编译器自己打印的「成功」不是独立证据。
 
-### 4. Complete Main
+### 2.4 完整主包
 
-将 visible compile 与冻结 suppression Unit 合并，覆盖 manifest 中完整目标集合。此阶段只允许新增/替换明确列出的 Unit，不加入材质或无关参考包 payload。
+把可见编译结果和冻结的隐藏用 Unit 合并，覆盖 manifest 里的完整目标集合。这一步只增加或替换明确列出的 Unit，不带
+材质，也不带参考包里无关的数据。
 
-### 5. Material pipeline
+### 2.5 材质流水线
 
-保持模型和材质 patch 分开演进，直到最后合并。建议顺序：
+模型和材质 patch 分开推进，到最后才合并。顺序：
 
 ```text
-base materials/textures
--> special head/alpha material
--> face material
--> private namespace migration
--> model material-ID rewrite
--> opaque/AlphaClip final draw correction
--> emission/color final patch
+基础子材质 / 贴图
+-> 头部特殊材质（头发、alpha）
+-> 面部材质
+-> 私有命名空间迁移
+-> 模型的材质 ID 改写
+-> opaque / AlphaClip 的最终 draw 修正
+-> emission / 颜色的最终 patch
+-> emission、sRGB、alpha 和引用闭包验证
 ```
 
-每一步使用新路径并生成 delta 报告；不要原地覆盖前一阶段。
+每一步用新路径并出差分报告，不在前一阶段的文件上原地改。各步的材质细节见
+[材质与命名空间](04_Materials_Textures_Namespace.md)。
 
-## AQ / ArchiveQT 并发限制
+## 3. AQ 并发限制
 
-已确认 AQ 会使用共享系统临时贴图路径。两个 Blender/AQ 进程并发执行 archive merge、material rewrite 或 integration audit 时，可能出现：
+AQ 用共享的系统临时贴图路径。两个 Blender / AQ 进程同时做 archive 合并、材质改写或集成审计时，可能出现：
 
 - 临时 DDS 被另一个进程替换。
 - `OSError 22`。
-- 单资源 load-save 不一致。
-- 报告失败，但最终三件套碰巧与成功候选同哈希。
+- 单个资源 load-save 不一致。
+- 报告失败，但最终三件套碰巧和成功候选同哈希。
 
-执行规则：
+所以：
 
 1. 所有 AQ 写操作串行。
-2. 集成审计也串行，避免读写共享临时文件。
-3. 必要时为单个进程指定独立 `TEMP`/`TMP` 目录。
-4. 任务结束后验证输入哈希未变。
-5. 失败报告永远保留为失败；即使输出碰巧正确，也重新串行运行并生成新接受报告。
+2. 集成审计也串行，避免读写共享的临时文件。
+3. 必要时给单个进程指定独立的 `TEMP` / `TMP` 目录。
+4. 任务结束后核对输入哈希没变。
+5. 失败报告永远是失败。即使输出碰巧正确，也要串行重跑，生成新的接受报告。
 
-`--factory-startup` 可能使 AQ 插件未注册。使用前先做插件导入/版本 preflight，不能把 Blender 正常启动当作 AQ 可用。
+`--factory-startup` 可能让 AQ 插件没注册。用 AQ 之前先做插件导入 / 版本预检，Blender 正常启动不代表 AQ 可用。
 
-## 合并合同
+## 4. 合并检查
 
-最终合并器应验证：
+最终合并器验证：
 
-- 资源类型和 FileID 唯一。
-- 资源数量与显式 manifest 完全一致。
-- 每个资源 payload 来自指定上游，SHA-256/区间一致。
-- GPU/stream offset、size 和边界合法，无重叠。
-- Unit 使用 load-only 语义验证，Material/TextureMap 按工具能力 load-save。
-- model -> child Material -> TextureMap 引用闭合。
-- 私有 full-ID 和 high32-ID 不与 donor/已安装资源冲突。
-- 最终 Head/特殊 draw 的 material ID、start/count 逐 LOD 正确。
-- 完整 archive roundtrip 后三文件达到项目定义的字节身份。
+- 资源类型和 FileID 唯一；资源数量和显式 manifest 完全一致。
+- 每个资源的数据来自指定上游，SHA-256 和区间一致。
+- GPU / stream 的 offset、size 和边界合法，不重叠。
+- Unit 用只加载的语义验证，Material / TextureMap 按工具能力 load-save。
+- 模型 -> 子 Material -> TextureMap 的引用闭合。
+- 私有的完整 ID 和 high32 ID 不和供体或已安装资源冲突。
+- 最终 Head / 特殊 draw 的材质 ID、起点 / 数量逐 LOD 正确。
+- 整个 archive 往返后，三个文件达到项目定义的字节身份。
 
-合并报告必须绑定所有上游正式报告的路径和哈希，且拒绝 `accepted != true` 的 binding report。
+合并报告绑定所有上游正式报告的路径和哈希，拒绝 `accepted != true` 的绑定报告。
 
-## 确定性三成员 ZIP
+## 5. 确定性三成员 ZIP
 
-推荐合同：
+- 成员恰好是 patch、`.gpu_resources`、`.stream` 三个，顺序固定。
+- `ZIP_STORED`，不用可能随库版本变化的压缩参数。
+- 时间戳固定为 1980-01-01 00:00:00，文件 mode 固定。
+- 写完后 `testzip()` / CRC 通过；每个成员解包后的 SHA-256 与源三件套一致。
+- 输出 ZIP 和报告的路径必须还不存在，不覆盖旧的发布证据。
+- 打包器不写 live 的游戏 data 目录。
 
-- 成员恰好为 patch、`.gpu_resources`、`.stream`。
-- 成员顺序固定。
-- `ZIP_STORED`，不使用可能受库版本影响的压缩参数。
-- 时间戳固定为 1980-01-01 00:00:00。
-- 文件 mode 固定。
-- 写入后 `testzip()`/CRC 通过。
-- 每个成员的解包 SHA-256 与源 triplet 一致。
-- 输出 ZIP 和报告路径必须不存在；不覆盖旧发布证据。
-- 打包器禁止写入 live game data tree。
+已验证的实现入口见 [tools/README.md](tools/README.md)：项目脚本检查源三件套哈希、固定 ZIP 元数据并写机器报告。
 
-已验证实现入口见 [tools/README.md](tools/README.md)。项目脚本会检查源三件哈希、固定 ZIP 元数据并写机器报告。
+## 6. 独立复现
 
-## 独立复现
+「重跑同一命令」至少要：
 
-“重新运行同一命令”至少要做到：
+1. 用新的输出目录和报告路径。
+2. 输入三件套、脚本和参数完全相同。
+3. 涉及 AQ 时串行、隔离临时目录。
+4. 比较两份打包报告的源 / 成员合同。
+5. 比较两个 ZIP 的大小、SHA-256 和逐字节内容。
+6. 再次确认输入文件前后没变。
 
-1. 使用新输出目录和新报告路径。
-2. 输入 triplet、脚本和参数完全相同。
-3. 如涉及 AQ，使用串行、隔离临时目录。
-4. 比较两份 package report 的 source/member contract。
-5. 比较 ZIP 大小、SHA-256 和逐字节内容。
-6. 再次确认输入文件前后未变化。
+复制第一份 ZIP 不算第二次构建。
 
-不能用复制第一份 ZIP 伪造“第二次构建”。
+## 7. 部署
 
-## 部署前检查
+部署是写外部状态，只在用户明确授权后执行。生成了替换包不等于拿到了部署授权。
 
-部署是外部状态写入，只有用户明确授权后才能执行。
+### 7.1 先选定部署模式
 
-### 先冻结互斥部署模式
+| 模式 | 用途 | 前提 |
+| --- | --- | --- |
+| 新槽安装（默认） | 新 Mod，或可以和旧版共存的新版本 | 目标三个路径都不存在；patch 编号高于同 archive 当前最大值 |
+| 精确旧版替换（例外） | 用户明确要求替换同一 Mod 来源链里的某个旧版 | live 三件套逐个匹配已诊断旧版的哈希；碰撞扫描只排除这一个旧三件套；新旧版不能以任何编号共存；任一 live 哈希变了就停止 |
 
-- **新槽安装（默认）**：目标三路径必须不存在，patch index 高于当前同 archive 最大值。
-- **精确旧版替换（例外）**：只用于用户明确要求替换的同一 Mod lineage。live 三件套必须逐份匹配已诊断旧版哈希；碰撞扫描只排除这一个精确旧 triplet；旧新版禁止以任何 index 共存。任一 live 哈希变化即停止。
+替换优先让 Mod Manager 先禁用 / 卸载精确的旧版，再装替换包。直接替换文件需要另外的明确授权、可恢复的旧三件套和
+逐文件的前后哈希。替换包不能当成随便找个空槽就能装的包。替换时能不能沿用旧的私有资源 ID，见
+[材质与命名空间](04_Materials_Textures_Namespace.md) 的命名空间一节。
 
-replacement 包的生成不等于已获部署授权。优先由 Mod Manager 禁用/卸载精确旧版后安装替换包；若执行直接文件替换，必须另有明确授权、可恢复旧三件套和逐文件前后哈希记录。
+### 7.2 前置条件
 
-### 必须满足
+- `helldivers2.exe` 没在运行，暂存之后再查一次。
+- 游戏数据目录解析后恰好是 `...\Helldivers 2\data`。
+- 源三件套的三个哈希和发布报告一致。
+- 部署模式已选定并满足对应前提。新槽：目标三个路径不存在、编号高于当前最大值；替换：archive 和编号恰好等于被
+  替换的来源链，旧三件套哈希完全匹配。
+- 部署报告的输出路径不存在。
 
-- `helldivers2.exe` 未运行，并在 staging 后再次检查。
-- `game-data` resolve 后恰为 `...\Helldivers 2\data`。
-- source triplet 三份哈希与发布报告一致。
-- 部署模式已明确且满足对应前置条件；新槽要求目标三路径不存在，精确替换要求旧三件套哈希完全匹配。
-- 新槽模式的 patch index 高于当前同 archive 最大值；替换模式的 archive/index 精确等于被替换 lineage。
-- 部署报告输出路径不存在。
-
-### 安全写入算法
+### 7.3 安全写入
 
 ```text
-source -> unique hidden temporary file in game data
+源文件 -> 游戏 data 里唯一的隐藏临时文件
        -> flush + fsync
-       -> SHA-256 verify
-       -> recheck game process and mode-specific destination contract
-       -> atomic rename each exact member
-       -> post-deploy SHA-256 verify
+       -> SHA-256 校验
+       -> 再查游戏进程和该模式的目标条件
+       -> 逐个成员原子改名
+       -> 部署后 SHA-256 校验
 ```
 
-中途失败时，仅回滚/删除本次生成且哈希仍匹配的精确文件。不得用递归删除、glob 或“清理所有 patch”命令。replacement 模式必须在写入前记录可恢复的旧 triplet；不得只保留旧文件名而没有内容/哈希。
+中途失败时，只回滚 / 删除本次生成、且哈希仍匹配的精确文件，不用递归删除、glob 或「清理所有 patch」之类的命令。
+替换模式要在写入前记录可恢复的旧三件套，不能只留旧文件名而没有内容和哈希。
 
-## 直拷部署
+### 7.4 直拷与部署报告
 
-对于此类 HD2 patch Mod，部署的资源单元仍是精确三份文件，不需要 Arsenal。新槽模式直接复制到空目标；replacement 模式先由已授权流程移除/替换哈希匹配旧版。不要额外复制 ZIP、manifest、参考 Mod 子目录或多个候选 triplet。
+这类 patch Mod 的部署单元就是精确的三个文件，不需要 Arsenal。新槽模式直接复制到空目标；替换模式先由已授权的
+流程移除或替换哈希匹配的旧版。不要额外复制 ZIP、manifest、参考 Mod 子目录或多个候选三件套。
 
 部署报告至少记录：
 
-- 时间、游戏目录、archive ID、patch index。
-- 部署前后 index 列表。
-- source 与 installed 三份的路径/大小/SHA-256。
-- 新槽模式记录 `preexisting_files_overwritten: false`；replacement 模式记录旧文件是否由 Mod Manager 先移除或被精确替换，并绑定旧内容备份/恢复证据，禁止未记录覆盖。
-- `deployment_mode: new_slot | exact_lineage_replacement`；replacement 时另记旧三件套路径/大小/SHA-256、恢复位置和 `old_and_new_coexist: false`。
-- `game_launched: false`，除非另有单独启动证据。
-- 回滚所需精确路径和哈希。
+- 时间、游戏目录、archive ID、patch 编号，以及部署前后的编号列表。
+- 源文件和已安装文件三份的路径、大小、SHA-256。
+- `deployment_mode: new_slot | exact_lineage_replacement`。新槽记 `preexisting_files_overwritten: false`；替换记旧
+  三件套的路径 / 大小 / SHA-256、旧文件是 Mod Manager 先移除的还是被精确替换的、备份恢复位置，以及
+  `old_and_new_coexist: false`。不允许没有记录的覆盖。
+- `game_launched: false`，除非另有单独的启动证据。
+- 回滚需要的精确路径和哈希。
 
-## 回滚
+## 8. 回滚
 
-回滚不是“删掉最新 patch”。必须：
+回滚不是「删掉最新的 patch」：
 
-1. 确认游戏未运行。
-2. 对部署报告中的三个精确路径逐一读取。
-3. 三份都存在且 SHA-256 与部署报告匹配。
-4. 只删除这三个精确文件。
-5. 如果任何一份不匹配，停止并报告外部状态变化。
+1. 确认游戏没在运行。
+2. 逐个读取部署报告里的三个精确路径。
+3. 三个都在，且 SHA-256 和部署报告一致。
+4. 只删这三个文件。
+5. 任何一个对不上，就停下来，报告外部状态变了。
 
-历史 index、文件名排序或修改时间都不能替代哈希匹配。
+历史编号、文件名排序、修改时间都不能代替哈希匹配。
 
-## 发布物卫生
+## 9. 发布物整理
 
-- `Output/` 只保留当前接受的交付物和绑定报告。
-- 用户拒绝、门禁失败或 superseded 的包可恢复地移至 `Work/candidates/<reason>_do_not_use/`。
-- 不删除失败证据；它们是避免回归的重要输入。
-- 不把 `.blend1`、autosave、TEMP、preview、日志或解码纹理塞入 ZIP。
-- README 中诚实声明复制 LOD、gibs、splat、透明或其他未验证限制。
+- `Output/` 只放当前接受的交付物和绑定报告。
+- 被用户拒绝、闸门失败或被取代的包，可恢复地移到 `Work/candidates/<原因>_do_not_use/`。不删失败证据，它们是防止
+  回归的输入。
+- ZIP 里不放 `.blend1`、autosave、TEMP、预览、日志或解码出的贴图。
+- 发布说明如实写明复制的 LOD、gibs、splat、透明或其他没验证的限制。
 
-## 示例命令形态
+## 10. 命令示例
 
-路径和哈希仅作占位，必须替换为当前项目值：
+路径和哈希都是占位，换成当前项目的值：
 
 ```powershell
 python .\Work\scripts\package_karin_hd2_single_triplet.py `
@@ -236,4 +241,4 @@ python .\Work\scripts\package_karin_hd2_single_triplet.py `
   --report .\Output\character_v1_patch12-package.json
 ```
 
-部署命令不得放进无人复核的自动流水线；执行前重新确认授权和 live 目录。
+部署命令不要放进无人复核的自动流水线，执行前重新确认授权和 live 目录。
