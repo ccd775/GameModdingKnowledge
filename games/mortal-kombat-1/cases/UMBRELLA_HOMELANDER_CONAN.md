@@ -6,6 +6,8 @@
 
 v8两者材质、身体和胯部获用户“其他都还好”反馈，另指出柯南武器被误隐藏。柯南v9-weapon仅撤销两处武器覆盖并通过离线检查，因MK12运行而未安装；不能声称武器已恢复。祖国人维持v8。详见[当前证据范围](../STATUS.md)。
 
+2026-11-22 后续：柯南 v9-weapon 的三件套经 hash 核对与九月版本逐字节一致，加上物理和脸后作为 pg 1.1.0 安装。安装器 verify 通过（E1）。agent 实机在选人、对战和攻击中都看到了原生剑（E3，agent 观察），用户没有单独签收。加物理时去掉了柯南的 4 个原生 ControlRig，见 [物理与表情](../PHYSICS_FACE.md#1-结构按角色生效)。
+
 ## 资源内容与包表必须一致
 
 v5将材质内容换回原生，但容器store仍留旧构建的size=0、2 bundles、3个依赖，包含未安装资源。v6从同build恢复原生MI store的size、bundle和29项依赖顺序，body/纹理按已识别单export合同修正bundle及store。native多export不套此normalize。

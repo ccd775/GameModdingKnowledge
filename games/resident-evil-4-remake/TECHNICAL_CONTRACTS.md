@@ -527,6 +527,11 @@ MaterialParam，身体 PFB 有 14–32 个。所以脸部件里只有一个材�
 改为逐个比较材质字段。KPKA 条目的最后一个字段是 REE.Packer 填的校验和；本流程的 PAK 填 0，运行时照常加载，
 所以改过的条目写 0，没动的条目保持逐字节相同。
 
+**RE Mesh Editor 0.66 写 MDF 时的 `GPUBufferOffset`**（Karin_SSF lilToon；先 `runtime-rejected`，修复后在展柜 `runtime-confirmed`）。
+值非 0 时写出器沿用读入值。材质转换（换母材质，贴图表或参数表变大小）之后旧偏移错位，整个 MDF 读不回来，
+游戏里展示模型一直转圈加载。写前把每个材质的 `GPUBufferOffset` 置 0 让写出器重算；每个写出的 MDF 立刻用同一解析器读回，
+核对材质名列表。案例：[Karin_SSF lilToon](cases/KRAUSER_KARIN_SSF_LILTOON.md)。
+
 **RSZ 字符串修改。** 改 `MaterialName` 会改变数据长度。逐字段重新序列化实例块，对齐从数据起点算（`offset % 16`）。
 修改前先要求逐字节往返一致，修改后重新解析，断言只有计划内的字段变了。
 
@@ -588,6 +593,12 @@ lilBlendColor 的四种模式。matcap 和边缘光写进 albedo，让延迟光�
 （本例 heap 变体各 16 个）。阴影也会跟着抖动。`Character_Default_Emissive` 的参数布局不同，不要从它推导
 `Character_Detail` 的偏移。
 
+**后来的层版本**（向后兼容，新参数全 0 = 关）。r8：Emission1 可以从源 UV 映射取 UV，带 16 位 tiling 和一块 1024² 高分辨率发光
+（Karin_SSF）。r9：Glitter（逐行移植 `lilCalcGlitter`，`_Time.x` = t / 20，相机前向取 SceneInfo 寄存器 6）和 Backlight。
+G-buffer 通道没有光方向，逆光用替身光 `L = normalize(lerp(up, −V, lblend))`；lblend 0.5 会把朝上的黑布照灰，交付用 0.9（Ramune）。
+改注入器时只加辅助函数，然后用旧层代码重建已交付的母材质，逐字节相同才算回归通过。母材质路径同时带层版本和角色后缀
+（`_r8_ssf`、`_r9_rsl`）。案例：[Ramune Leon](cases/LEON_RAMUNE_SALTLINE.md)、[Karin_SSF lilToon](cases/KRAUSER_KARIN_SSF_LILTOON.md)。
+
 ### 4.9 Unity 源材质与优化图集
 
 > 证据：Karin WatchCat 替换 Leon，2026-12-10。金属度修正为 `runtime-confirmed`（远程测试机上服装重新变白）；
@@ -604,8 +615,13 @@ lilBlendColor 的四种模式。matcap 和边缘光写进 albedo，让延迟光�
   `RibStitch1_Array_MSK4`（平铺 90 x 65，`Detail_Cavity` 1，`RimColorDetail` 0.65）：皮肤和套装上出现针织条纹，
   是在用户的背面截图里发现的。没有细节的原生材质用 `_Chainsaw/MasterMaterial/Textures/NullGrayArray.tex`，
   `Detail_Cavity` 为 0，照抄这个状态。这个槽是数组槽，里面要放数组贴图。
-- **包自带的哈希清单。** 改了发布 ZIP 里的 MDF 或替换了 TEX 之后，按最终字节重写它的 `manifest.sha256`，并列入新增文件；
-  之前几轮留下了 17 行过期的 MDF 记录。
+- **包的哈希清单。** 改了发布 ZIP 里的 MDF 或替换了 TEX 之后，按最终字节重写 `manifest.sha256`，并列入新增文件；
+  之前几轮留下了 17 行过期的 MDF 记录。现在清单作为旁文件放在 ZIP 旁边，不进 ZIP（验证与发布 §11）。
+- **主色叠层。** lilToon 的 `_Main2ndTex` / `_Main3rdTex` 同样不在图集里；Karin_SSF 的连体衣图案、袖色和鞋底色都在这两层里。
+  在线性空间按 lilToon 公式重烤 ALBD。
+- **发光子网格的图集 UV 可能是退化的**（挤成一小块或一条线），按源 UV 滚动的渐变在图集上无法还原。把该子网格 UV0 原地改成
+  Unity 源 UV，只在配准双射、最大残差 < 1e-4 时写；之后 lilToon 包的 Mesh 与基础包不同。
+- **能不拼图集就不拼。** 优化器的无图集交付保留源 UV 和每个源材质，遮罩可以直接画在源 UV 上，上面几条大多不再需要（Ramune）。
 
 ## 5. Chain 物理
 

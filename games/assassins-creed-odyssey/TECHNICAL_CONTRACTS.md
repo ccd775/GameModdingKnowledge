@@ -13,6 +13,8 @@
   - 读奥德赛贴图的顶层 mip 会弹 GUI 文件对话框，无界面时卡死：只能读内联 mip 的贴图，也只拿它们做模板；
   - `TextureMapType` 枚举里没有奥德赛的 Mask0（值 12）：按数字传；
   - Reflex3 读取器只认影 / 幻景的格式，读不了奥德赛的物理 blob（[物理](PHYSICS.md) §1）。
+- lilToon 层（2026-12-13 起，[lilToon](LILTOON.md)）另用：`fxc`（Windows SDK 10.0.19041，`ps_5_0`、`/O3`）、系统 `d3dcompiler_47.dll` 的反汇编、scipy；
+  UnendingFlame 的源 UV 用 Blender 5.0 读原始 FBX。测试机 2026-11-15 重装过游戏，版本仍是 v1.5.6。
 
 ## 2. forge v28 布局（`build-sensitive`）
 
@@ -43,6 +45,9 @@
   （装进去会怎样没有测过，`hypothesis`）。
 - **不需要改 `.prefetch`**：数据文件的根引用（LOD 网格、`ACD_Tex1` 模板）按需加载（v2 起，`runtime-confirmed`）。v1 曾替换游戏根目录的 `.prefetch`
   （安装器的 `payload\root\`），v2 去掉后没有影响。
+  - **2026-12-13 / 15 收窄**：上面成立是因为 `ACD_Tex1` 本来就常驻。Karin 的材质改指一个只在区域 forge 里、平时没加载的模板（`ACD_Tex1_ParallaxEmissive`）时，
+    它**不会**按需驻留，Karin 整个是品红色（回退材质）；给身体 LODSelector 容器在 `patch.prefetching.manifest.json` 里加依赖项后，模板能驻留（换成原版角色模板
+    `ACD_CHS_Tex1` 时有画面，agent 对照）。最终路线不需要改 manifest：模板的私有副本直接放进 LOD0 数据文件（[lilToon](LILTOON.md) §3）。
 - `aco_locate.py` 的「生效的那一份」是按名字排序的启发式：主 forge 的 patch（0）、其它主 forge（1）、DLC 的 patch（2）、DLC（3）；名字含 `_dlc`、`connection`、
   `throneroom` 的算 DLC。它把 `DataPC_SharedGroup_00` 排在 DLC 副本前面，和上面实测的覆盖顺序不一致：一个 ID 没有 `DataPC_patch_01` 副本时，
   它选出的那份可能不是主世界里生效的那份，覆盖顺序要紧时要按 forge 明确提取。DLC 区域加载自己的副本，Karin 在 DLC 区域是否正常没有测过。
@@ -105,6 +110,17 @@ v8 的 payload（`build_mod.py`，字节数是 v8 的）：
 - 新对象 ID（`case-derived`）：材质 `0x2A0CA5A0001`–`0004`（Face、Body、Hair、Costume；十进制 2889612918785–788，导出时用作材质名）、
   纹理组 `…11`–`14`、漫反射 `…21`–`24`、共用平法线 `…31`、Mask0 `…32`。动手前核对过 `0x2A0CA5A00xx` 这一段在 v1.5.6 的索引和文件列表里没人用。
 - LODSelector 里 LOD1 的路径：`DataPC_patch_01\ACD_CHF_PLA_B01_A01_BodyKassandra_LOD1\ACD_CHF_PLA_B01_A01_BodyKassandra_LOD1.Mesh`。
+- 后来的模型沿用同样的 7 个数据 ID，只是 LOD0 数据文件里的对象更多。各模型的新对象 ID 区段（`case-derived`；来源没有记录这些区段是否像 `0x2A0CA5A00xx` 那样
+  逐个核对过没人用，换版本时要先查）：
+
+  | 模型 | 材质 / 贴图（`id_base`） | lilToon 私有模板、容器、算子、遮罩（`lt_base`） |
+  | --- | --- | --- |
+  | Karin_Original | `0x2A0CA5A00xx` | — |
+  | Karin_PicodraTech | `0x2A0CA5B00xx` | `0x2A0CA5C0xxx` |
+  | Karin_UnendingFlame | `0x2A0CA5D0xxx` | `0x2A0CA5E0xxx` |
+  | Karin_WatchCat | `0x2A0CA5F0xxx` | `0x2A0CA600xxx` |
+
+  lilToon 版的 LOD0 数据文件 = 网格 + 材质 / 纹理组 / 贴图 + 私有 `MaterialTemplate` + 私有 `CompiledMaterialTemplateContainer`（[lilToon](LILTOON.md) §2）。
 
 ## 6. 坐标系（`build-sensitive`：游戏 v1.5.6 的数据、AnvilToolkit 1.3.6 的轴约定）
 
@@ -132,7 +148,9 @@ v8 的 payload（`build_mod.py`，字节数是 v8 的）：
   骨架裁到用到的骨和它们的祖先；LOD 比例 1、0.5；`--keep-full Body` 让 Karin 的脸（源模型里网格名叫 `Body`）在 LOD1 不减面并拷回自定义法线；
   `Karin_Alpha` 的面（眼泪、红晕等只靠表情形状键露出来的叠加层）删掉。
 - 骨数：没有物理骨时 52 根、4 个图元（v2）；加上 KP 物理骨后 152 根（v4 起）。Karin_PicodraTech（`--profile aco_pt`，每张图集一个材质 0x2A0CA5B0001…4，
-  脸的网格名 `Body.009`）是 235 根，离 255 的上限只差 20 根：链根再多就要减 KP 骨或合并链。
+  脸的网格名 `Body.009`）是 235 根，离 255 的上限只差 20 根：链根再多就要减 KP 骨或合并链。Karin_WatchCat 212 根、Karin_UnendingFlame 163 根（2026-12-15，`--config`）。
+- 顶点预算（项目约定）：WatchCat / UnendingFlame 的源网格很密，导出比例选成让 LOD0 的 GLB 顶点数留在 65 536 以下（WatchCat 0.7 / 0.35 → 63 913，
+  UnendingFlame 0.3 / 0.15 → 63 959），按 16 位索引的假设留余量；超过以后导入器或游戏会怎样没有试过（`hypothesis`）。
 - 游戏用网格自己的绑定矩阵蒙皮（影项目里验证过，奥德赛 v4 起虹膜和眼睑在静止时正常，`runtime-confirmed`），表情的绑定偏移依赖这一点（[表情](FACE.md) §2）。
 
 ## 8. 材质（`ACD_Tex1`）与贴图
@@ -154,8 +172,15 @@ v8 的 payload（`build_mod.py`，字节数是 v8 的）：
 - **法线的 Y 约定**（`build-sensitive`）：原版卡珊德拉的身体 / 头部法线贴图是「绿色朝图像上方」。判断方法是旋度测试（`normal_curl.py`）：
   ∂nx/∂行 与 ∂ny/∂列 的相关系数 < 0 = 朝上（原版身体 −0.30、头 −0.25），> 0 = 朝下（PicodraTech 的头发图集 +0.78 → 翻转 G）；
   编织 / 细节纹理不是高度场，结果约为 0，判断不了。这只是贴图统计，**翻转后的头发在游戏里没有看过**。
-- `ACD_Tex1` 没有自发光输入：源模型的自发光贴图不用，发光的部分应该只显示底色（推断，未在游戏里看过）。
-- 未做 / 未查：4K 贴图（现在 2048）；头发透明卡片的透明效果没有单独检查。
+- 原版 `ACD_Tex1` 没有自发光输入，它的 G-buffer PS 把自发光目标 o4 写成 0：基础版（不带 lilToon 层）不用源模型的自发光贴图，发光的部分只显示底色。
+  lilToon 版改用私有模板副本里自写的 PS 写 o4（[lilToon](LILTOON.md) §4、§10）。
+- **配置驱动的材质**（2026-12-15，WatchCat / UnendingFlame，`configs/<模型>.json`）：每张图集页一个或两个 `ACD_Tex1` 材质 `Karin_<页>` / `Karin_<页>_Cutout`；
+  源材质 → [页, opaque | cutout]，`null` = 丢掉（`Karin_Alpha`）。cutout 变体 = `AlphaTestEnabled` + `AlphaTestValue` 128，漫反射是 BC7 RGBA（`-sepalpha`，不用
+  `-keepcoverage`）。WatchCat 7 页 → 12 个材质，UnendingFlame 5 页 → 8 个。UnendingFlame 的布料 / 金属 / 皮革绳子三页叠加了源模型的细节法线（强度 0.3 / 0.6 / 0.35，
+  沿用另一个项目里调过的值）。
+- 法线 G 的约定逐页用旋度测试判断，测不出（≈ 0）时按源资产标的 OpenGL 约定翻转：WatchCat 第 02–06 页翻转（02 +0.37、03 +0.35、04 +0.13，05 / 06 ≈ 0），
+  00 / 01 保持（−0.37 / −0.48）；UnendingFlame 皮肤脸（+0.28）、头发（+0.10）、布料和皮革绳子（≈ 0）翻转，金属（−0.27）保持。翻转后的凹凸方向没有在游戏里逐页核对。
+- 未做 / 未查：4K 贴图（现在 2048）；头发透明卡片的透明效果没有单独检查（WatchCat / UnendingFlame 的头发透明卡片按 alpha test 50 % 镂空，实机看过外观）。
 
 ## 9. 表与 XML 编译
 
@@ -170,3 +195,8 @@ v8 的 payload（`build_mod.py`，字节数是 v8 的）：
 - `unpack-export` 不给二进制资源导出 XML（Mesh、TextureMap、CompiledMip、Animation、CompiledTextureMap、HairMesh、RawAsset、CompiledMesh）。
 
 头部骨架、表情姿势和视线定义见 [表情](FACE.md) §1；Reflex3 物理记录见 [物理](PHYSICS.md) §1。
+
+## 10. 材质模板、编译容器与 G-buffer（概要）
+
+lilToon 层要求的合同（模板 → `CompiledMaterialTemplateContainer`、UCodeHash = MurmurHash3、PropertyID = CRC32、G-buffer 的 5 个目标、instanced 排列、
+cb0 / cb2 / cb4 的字段偏移、没有曝光值）都写在 [lilToon](LILTOON.md) §2、§4、§5，那里的偏移和排列编号是 v1.5.6 的（`build-sensitive`）。

@@ -3,7 +3,8 @@
 > 类别标注：`invariant` = 与 build 无关的工程规则；其余为 `build-sensitive` 快照。
 > 快照绑定：Steam App `2246340` / build `24705561` / exe `1.42.0.2`（2026-08-15）。
 > 1.042.00.00（2026-08-05，`patch_015`）的材质迁移见
-> [案例](cases/KARIN_1042_MDF_MIGRATION.md)。新 build 必须重新提取与复验。
+> [案例](cases/KARIN_1042_MDF_MIGRATION.md)。2026-12-05 的更新（build `26623353`，exe `1.43.0.0`）
+> 重建了装备母材质，见 §5.5。新 build 必须重新提取与复验。
 
 ## 1. 资源版本（build-sensitive）
 
@@ -16,6 +17,7 @@
 | 关节约束 | `.jcns.29` | — | |
 | TEX | `.tex.241106027` | — | |
 | 骨架 | `.fbxskel.7` | — | |
+| 母材质 | `.mmtr.240906211` | `patch_015` | build `26623353` 起后缀不变、容器头版本 4 → 5（§5.5） |
 
 `invariant` 方法：
 
@@ -162,12 +164,14 @@ BC7_UNORM、头字节 28/29 = `0x80 / 0x06`），R = 衣物/头发 0.90、皮肤
 打包闸门（`invariant`）：解包后逐个检查 MDF 引用的贴图，要么在包内，要么在官方 PAK
 索引里。一张找不到的贴图会让开机永久黑屏（见 [加载](LOADING_AND_REFRAMEWORK.md)）。
 
-### 5.4 私有母材质补丁：lilToon 材质层（2026-12-09/10）
+### 5.4 私有母材质补丁：lilToon 材质层（2026-12-09 → 12-12）
 
-> 证据：Karin WatchCat / PicodraTech PT 的 lilToon 版，exe `1.42.0.2` / build `24705561`。
+> 证据：Karin WatchCat / PicodraTech PT / SSF 的 lilToon 版，exe `1.42.0.2` / build `24705561`。
 > v1 在存档选择前的角色画面加载、无崩溃，debug 视图遮罩对位正确（`runtime-load-pass`，
-> 未进存档）；v2 只做了离线核对。方法本体（DXIL 改写、私有路径、层贴图、空句柄保护、
-> lilToon 公式）见 RE4 技术合同 §4.8（`games/resident-evil-4-remake/TECHNICAL_CONTRACTS.md`），
+> 未进存档）；WatchCat v2 在主菜单正常（`runtime-load-pass`）；SSF v1 在存档选择界面看到流光循环
+> （`runtime-confirmed`，仅这一画面）。这些包在 build `26623353` 上不可用，见 §5.5。
+> 方法本体（DXIL 改写、私有路径、层贴图、空句柄保护、lilToon 公式）见 RE4 的
+> 技术合同（`games/resident-evil-4-remake/TECHNICAL_CONTRACTS.md`）（私有母材质一节），
 > 这里只记本作不同之处。案例：[cases/KARIN_LILTOON_VARIANTS.md](cases/KARIN_LILTOON_VARIANTS.md)。
 
 - **mmtr pass 记录步长 0x110**（RE4 为 0x108）。
@@ -188,6 +192,30 @@ BC7_UNORM、头字节 28/29 = `0x80 / 0x06`），R = 衣物/头发 0.90、皮肤
 - 本作的变体流水线底色本来就是非金属（ALBD A = 255）、NRRO 为常量、细节遮罩为空，所以
   没有 RE4 那种「整片金属」和模板罗纹细节问题；lilToon 的 HSVG 色调校正要自己套到 ALBD 上。
   写 sRGB 格式时同样要 `-srgb`，alpha 里有独立数据的贴图要 `-sepalpha`（RE4 §4.6）。
+- 层 r8（SSF）：Emission1 可以从 tall layer 的源 UV 映射取 UV，带 16 位 tiling 和一张 1024² 高分辨率发光块；
+  发光子网格的图集 UV 退化时，把该子网格的 UV0 原地改成 Unity 源 UV（只在双射、最大残差 < 1e-4 时写）。
+  做法见 RE4 的 Karin_SSF lilToon 案例（`games/resident-evil-4-remake/cases/KRAUSER_KARIN_SSF_LILTOON.md`）。
+- 每个包的母材质用自己的私有路径（v2 `LilToonRE_Base_Equip_r5`、SSF v1 `_r6`），不共用文件。
+
+### 5.5 游戏更新后私有母材质失效（2026-12-05，build `26623353`）
+
+> 证据：WatchCat v2 在新 build 上只剩脸（用户实机，`runtime-rejected`），同一个包在 `24705561` 上正常；
+> 原因来自新旧原版母材质的二进制对比。重建的 v3 / SSF v2 `offline-accepted`，未实机。
+> 数值均为 `build-sensitive`。案例：[cases/KARIN_LILTOON_VARIANTS.md](cases/KARIN_LILTOON_VARIANTS.md)。
+
+- **私有母材质绑定在打补丁时的原版母材质上。** 更新重建了 `Base_Equip_NoMultiBlend.mmtr.240906211`：文件后缀不变，
+  容器头 `SDF\0` 后的版本 4 → 5，大小 17,095,892 → 20,217,355 字节，着色器容器 571 → 662。旧补丁版在新游戏里不画，
+  所有指向它的材质消失；没有 lilToon 特性、仍用原版母材质的材质（脸、Karin_Alpha）照常显示。游戏不崩溃。
+- 新版 `PS_GBuffer`：Env cbuffer 5184 → 5216 B（寄存器 2 之后插 32 B，浮点寄存器 ≥ 4 后移 2；层用到的 i32 reg 0 / reg 2 不变）；
+  新增 t6 绑定与 16 B StructuredBuffer；贴图索引仍在 reg 71–77；SceneInfo 632 B 不变；RT4 写 xyzw；
+  入口处有一个对全部输出写 0 的提前退出块。
+- 注入器（`invariant` 规则）：按 cbuffer 大小识别布局时，同时接受新旧两种；注入点放在**最后一组连续 `storeOutput` 之前**，
+  不要取第一条 store（会落进提前退出块，验证器报 `Instruction does not dominate all uses`）。改了注入器，要用旧源重建已交付的
+  母材质，逐字节相同才算回归通过。
+- 重建后仍要 rehash（§5.4）。新母材质：patched 48 / skipped 20 / failed 16。
+- 重打包只换母材质，并换一个同长度的新私有路径（r5 → r7、r6 → r8），旧包与新包不会共用文件；README 写明各自适用的 build。
+- **每次游戏更新后都要重查**：比对新 PAK 里原版母材质与补丁源的 SHA-256、容器头版本、大小和着色器容器数。
+  build `25921695` 没有核对过。
 
 ## 6. chain2 与 clsp
 

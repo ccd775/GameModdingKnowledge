@@ -2,6 +2,12 @@
 
 先读STATUS.md的当前证据：T1000 v8材质后续复发，不能以历史接受停止调查；Umbrella v8其它可见效果接受，但柯南v9武器候选尚未安装。文中本机工程相对路径是未公开证据名称，只有本仓库真实提供的脚本可作为可运行入口。
 
+2026-11/12 后续（详见STATUS.md）：
+
+- **物理 + 表情**：pg 1.1.0 给九月角色加了物理和表情；T1000改走原生槽名，柯南v9-weapon已安装并带物理，两者都只有agent实机观察，用户未签收。规则读PHYSICS_FACE.md：物理和脸按角色生效；短链静置自激时降刚度或把重力设0，不放宽门限；飘的链改到chest空间。
+- **从零构建**：Ichel→Nitara v4、Karin Wasakura→Kitana v2都已安装、待实机，读cases/ICHEL_NITARA.md、cases/WASAKURA_KITANA.md和PLAYBOOK 4.1。整网格hider必须覆盖全部LOD；为已接受基线设计的门禁对从零目标恒为false，读JSON并改用独立回读；每个项目一份流水线副本，修复要手动移植到其它副本。
+- **分发与联网**：两源只限私人使用，只记方法，各自单独做私有分发包。已经adopt的mod只用包里的.cmd换版本。直接换脸的包不需要HeadRemover，启动参数留空。联网前卸载mod，不带mod用用户账号联网测试。
+
 Riptide 三角色于2026-09-14获当前可见效果接受：Ermac v7、Noob v6、Ashrah v5，见cases/RIPTIDE_TRIO.md。Ermac实际MI带_Emissive后缀，Noob原生标量3→0，Ermac需新增标量0；跨角色Ashrah路线未通过。先读NATIVE_MATERIAL_PATCHING.md，不重绑已接受脚鞋。源high heel脚型与整鞋底朝向分别检查，手机灰屏先查源Glass_Hidden。实际版本与本机验收清单优先于历史pending，不扩大到全动作/断肢。
 
 Karin Y→Rain/Smoke/Scorpion v9于2026-09-14获用户可见效果接受，见cases/KARIN_Y_TRIO.md。手部须检查掌面/各指段方向；收头颈后量同源顶点的腰封→上衣→领口距离；相关挂件共用所属表面锚点，见UPPER_BODY_HANDS.md。Gear并非必然服装：Rain的Gear001_A/B/C实际是手杖，不能默认隐藏。已接受角色的遗留离线untested字段不覆盖后续用户验收，另记反馈清单。

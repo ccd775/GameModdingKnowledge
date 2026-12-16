@@ -12,6 +12,12 @@
 | PSK/PSA导入 | 本机有Blender4.x兼容修改，迁移要保留diff | [插件来源](https://github.com/matyalatte/blender3d_import_psk_psa) |
 | MK12TTH | 本机使用v0.5.0；前置加载支持 | [作者release](https://github.com/thethiny/MK12TTH/releases/tag/v0.5.0) |
 
+2026-11 补充：
+
+- 物理 + 表情翻新和从零构建用的是本机 pg 流水线和 mk1mod 1.1.0 安装器，两者都未公开。来源没有逐项记录这批构建的工具版本，上表是九月的版本，不能直接当作这批构建的版本证据。
+- UModel 读原生 paks 时要用参数提供 AES 密钥，否则会卡在一个看不见的输入提示上。密钥只放本机安全配置。
+- MK12TTH 作者的说明要求联网前关掉 mod，见 [打包](PACKAGING.md#托管安装器与私有独立分发)。
+
 Epic/GitHub访问入口：[Unreal on GitHub](https://www.unrealengine.com/ue-on-github)。需要关联和接受组织邀请的情况由用户在正常登录网页中完成。仓库404可能是授权不可见，不应直接判断仓库不存在；不要让用户在会话里给密码。
 
 HeadRemover/Dismember Hider使用本机已保存、用户已授权的包和随包说明，记录title/作者/版本/hash。此指南不复制未经重新核验的Nexus数字ID，也不把不同角色hider视作通用文件。

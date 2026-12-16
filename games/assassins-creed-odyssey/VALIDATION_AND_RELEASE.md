@@ -15,6 +15,10 @@
 - **payload**：每张表 `compile_fixed` 打印 `restored N null-ref padding bytes`；末行 `BUILD_OK`；7 个 `.data` 加 `skip.tsv`。改动大时把打好的数据文件重新解包
   核对对象（v1 做过）。
 - **安装**：`install` 为每个 ID 打印它写进的 forge 列表；`status` 的 `source` 指向这一版的 payload。
+- **lilToon 层**（[lilToon](LILTOON.md) §12）：`build_lt.py` 日志有 `replacing 12 G-buffer PS`（含 4 个 instanced）、新的 `MaterialTemplateHash`，每个 PS 过了签名检查；
+  `KARIN_LT=0` 编出的 PS 在模拟器里对原版位精确（o0–o4、discard），交付的 LT 构建在 8 个变体 × 300 个随机输入上 0 个坏值、o4 ≤ 0.001；
+  重新解包 LOD0，材质 → 私有模板 → 私有容器、算子句柄都在副本内；交付构建不带任何 `--define`。
+- **共用着色器 / 表生成脚本改过**：PicodraTech 的表和 fxc 输出不变；配置模型的 `lt_masks.py` 加新功能后，WatchCat 的输出逐字节不变（UnendingFlame v1.1 时核对过）。
 
 ## 2. 实机闸门
 
@@ -23,7 +27,9 @@
 3. 跑动、急停：裙片和大腿、双马尾 / 尾巴 / 耳朵的摆动。
 4. 脸部特写：静止几秒和眨眼。眼睑的问题是几帧之内的切换，**请用户录 10–20 秒的录像**，逐帧看两只眼（[开发工具](DEV_TOOLING.md) §5）。
 5. 对话 / 过场里的强表情（至今没做）。
-6. 收尾：退出游戏或留给用户；删掉测试机上的临时文件；释放桌面锁。
+6. lilToon 版（[lilToon](LILTOON.md) §15）：先确认不崩、Karin 不是品红；白天户外看明暗交界、matcap、发光；**再去一个暗处**（墓穴、洞穴或夜里）看发光有没有过曝、
+   有没有把画面压黑 —— 只在白天看会漏掉曝光问题；拉远看 matcap / 发光 / 细线流光还在不在；近景、远景看抖动渐隐的边。
+7. 收尾：退出游戏或留给用户；删掉测试机上的临时文件和计划任务；释放桌面锁；告诉用户测试期间写了哪些自动存档。
 
 ## 3. 可重新部署的包
 
@@ -69,7 +75,28 @@ ACOd_KarinOriginal_v8\
 - **第二个包 `ACOd_KarinPicodraTech_v1`（2026-10-24）**：结构、安装器（SHA-256 `7672e2bd…`）、`.cmd` 入口与 v8 包相同，`BUILD_INFO.json` 和 `MANIFEST.sha256`
   由 `make_dist.py <包目录> <payload> <info.json>` 写出并打 zip（13 884 565 字节，SHA-256 `455a08b4b4c3934d5fc86b5a295673f3ee5ab5579b99d36e0f0e062d37668117`；
   payload 哈希见 [案例](cases/KARIN_PICODRATECH.md) §4）。payload 的 7 个 ID 与 v8 相同，两个包共用安装器和 `<游戏目录>\.karin_aco_state.json`；
-  卸载只依据状态文件，所以按安装器的逻辑，任一包的 `install.cmd` 都会先卸掉另一个再装自己（推断，没有实测过两个包之间的切换）。`MANIFEST.sha256` 用 `sha256sum -c` 核对通过；**这个包没有装过**。
+  卸载只依据状态文件，所以按安装器的逻辑，任一包的 `install.cmd` 都会先卸掉另一个再装自己（当时是推断；2026-12-13 起在测试机上实际切换过，见下文）。`MANIFEST.sha256` 用 `sha256sum -c` 核对通过；2026-10-24 时**这个包没有装过**（后来装到了测试机上，[案例](cases/KARIN_PICODRATECH.md) §6）。
+
+- **自带 Python（2026-10-28）**：两个包都加了 `python\`（python.org 3.13.9 embed-amd64，只留 `python.exe`、`python313.dll`、`python313.zip`、`python313._pth`、
+  两个 VC 运行库和 LICENSE，约 9.8 MB），`_env.cmd` 优先用它，系统的 `py` / `python` 只作后备；入口只有 `.cmd`，不受 PowerShell 执行策略影响。
+  payload 不变（哈希比对）；zip 变成约 12.3 MB / 20.4 MB（v8 包现在的 zip SHA-256 `ddf20986…`，上面的 `697c02e2…` 是 10-23 那一版）。在合成的游戏目录上测过：
+  PATH 只有 system32、`PYTHONHOME` / `PYTHONPATH` 是乱值、包路径带空格、括号、`&`、引号和中文，安装 / 状态 / 卸载都正常、卸载后 forge 逐字节还原。
+- **双 payload 包（2026-12-15 起）**：lilToon 版放 `payload\`（`install.cmd`），不带 lilToon 层的基础版放 `payload_basic\`（`install_basic.cmd`），
+  lilToon 版在别的环境里出问题时可以直接换。两个 install 都先卸载再安装。
+
+| 包（私有，不发布） | 日期 | zip | lilToon 版 LOD0 SHA-256 | 状态 |
+| --- | --- | --- | --- | --- |
+| `ACOd_KarinPicodraTech_v3` | 12-16 | 33 161 308 B，`2519f6eb…` | `acefd305…`（基础版 = v2，`1396f634…`） | agent 实机：墓穴、火光室内；白天未复看 |
+| `ACOd_KarinWatchCat_v1.1` | 12-16 | 49 562 474 B，`6dada24e…` | `5f1d37fa…`（基础版 `b55677df…`） | agent 实机：黄昏、室内、墓穴 |
+| `ACOd_KarinUnendingFlame_v1` | 12-15 构建，12-16 重新打包（payload 不变） | 38 476 446 B，`11ac010c…` | `86759fce…`（基础版 `69bdedfd…`） | agent 实机：火光室内 |
+| `ACOd_KarinUnendingFlame_v1.1` | 12-16 | 38 534 134 B，`e0689a97…` | `e18c5d56…`（基础版同 v1） | **没有进游戏** |
+
+- 四个包的安装器都是同一个（SHA-256 `7672e2bd…`），payload 都是同样的 7 个 ID 加 `skip.tsv`；`BUILD_INFO.json` 记每一步的参数和每个 payload 文件的字节数与哈希。
+  PicodraTech v1 / v2 的包在 2026-12-16 的清理里删掉了（v2 的 payload 就是 v3 的 `payload_basic\`）；WatchCat v1 的包被 v1.1 取代后删掉；UnendingFlame v1 留到 v1.1 在游戏里看过为止。
+- **打包卫生**：WatchCat v1 的 zip 在 `payload_basic\` 里带进了同步客户端的一个上传临时文件（安装器只读 `*.data`，所以无害）。之后一律在临时目录里组好包、打 zip，
+  复制进发行目录后对 `MANIFEST.sha256` 再核对一次，并查一遍有没有同步客户端的临时文件（[开发工具](DEV_TOOLING.md) §7）。
+- **包之间的切换已实测**（安装层面）：2026-12-13 测试包的 `install.cmd` 先按状态文件卸掉了 PicodraTech v1（patch_01 forge 回到原长）再追加；
+  12-16 依次装了 PicodraTech v3、WatchCat v1.1、UnendingFlame v1 进游戏看，最后留下 PicodraTech v3。
 
 ## 4. 证据分层与未测场景
 
@@ -91,7 +118,24 @@ ACOd_KarinOriginal_v8\
 | 包的重新部署 | 安装层面（注册表定位、卸载旧状态、写入全部副本、状态指向包） |
 | Karin_PicodraTech v1（模型、材质、物理、表情） | `offline-accepted`（拟合渲染、姿势预览、材质 XML 回读；用户要求暂不做自主测试，没有安装） |
 | 改过的共用脚本对 Karin_Original 的影响 | v8 重建：骨架 XML 逐字节相同、24 个内部文件逐个相同（离线） |
+| Karin_PicodraTech v2（12-15 贴图转烘） | `runtime-load-pass`（agent：读档正常、新贴图显示） |
+| lilToon 路线：内嵌私有 `ACD_Tex1` 副本能加载；PE 一驻留就崩；玩家走 instanced 排列 | agent 实机对照（[lilToon](LILTOON.md) §3、§4） |
+| lilToon LT1–LT3（12-15） | `runtime-load-pass`（agent）；LT1 的发光白天太弱 |
+| lilToon LT4（12-15 晚）：明暗交界、matcap 光泽、发光线、袜子常亮、没有错材质的斑块 | `runtime-load-pass`（agent 截图，白天和黄昏） |
+| LT4 的左袜：没有流光、没有膝盖渐隐 | `runtime-rejected`（用户实机） |
+| LT4 修正：左袜的电路流光和膝盖渐隐 | `runtime-load-pass`（agent，两张相隔 4 秒的截图） |
+| LT4 的发光强度在洞穴 / 暗处 | `runtime-rejected`（用户实机：过亮、暗处看不见） |
+| PicodraTech v3（发光拆分） | `runtime-load-pass`（agent：墓穴、火光室内）；白天未复看，用户未评价 |
+| WatchCat v1（12-15） | 没有进游戏（被 v1.1 取代） |
+| WatchCat v1.1 | `runtime-load-pass`（agent：黄昏、室内、墓穴；外观、镂空、发光，物理不乱飞不穿插） |
+| UnendingFlame v1 | `runtime-load-pass`（agent：火光室内；外观、镂空，双马尾 / 尾巴 / 披风自然下垂） |
+| UnendingFlame v1.1（真实 lilToon 参数） | `offline-accepted`（模拟器 8 × 300 无坏值）；**没有进游戏** |
+| 包之间的切换 | 安装层面实测（12-13、12-16） |
 
 未测或未做：对话和过场里的强表情（全闭 / 眯眼姿势在 25° 闭合下可能越过闭合位置，`hypothesis`）、DLC 区域（DLC forge 里的副本装了，但没去看）、
 年老的（现代篇）卡珊德拉、其它游戏版本 / 平台、4K 贴图（现在 2048）、头发透明卡片的透明效果、物理链与身体的穿插、骑马 / 游泳 / 战斗中的
-裙片和尾巴（未逐项检查）。已知限制：眨眼预计只闭约 20–35 %（v7d 量出的褶骨眨眼峰值 5–9° ÷ 25°，v8 没有逐帧量过）；v7 录像里两眼有时不一样，v8 是否还看得出没有单独确认（`hypothesis`）；弓和箭袋仍显示；嘴的幅度小。
+裙片和尾巴（未逐项检查）。2026-12 新增的未测或未做：PicodraTech v3 在白天的发光（只剩受光份额）、Emission 2nd 图案（左袜电路以外）在夜里的样子、WatchCat rim-UV 发光的滚动和闪烁、
+UnendingFlame v1.1 的任何实机检查；WatchCat / UnendingFlame 的物理调校（只粗看过）、眨眼 / 虹膜 / 嘴（没有专门看）；三个 lilToon 版在 DLC 区域、过场、
+照相模式下的外观；卡通明暗在局部光（火把）和夜里的效果（只看过一次火光室内）；描边没做。用户还没有对 v3、WatchCat v1.1、UnendingFlame 给出评价。
+
+已知限制：眨眼预计只闭约 20–35 %（v7d 量出的褶骨眨眼峰值 5–9° ÷ 25°，v8 没有逐帧量过）；v7 录像里两眼有时不一样，v8 是否还看得出没有单独确认（`hypothesis`）；弓和箭袋仍显示；嘴的幅度小。

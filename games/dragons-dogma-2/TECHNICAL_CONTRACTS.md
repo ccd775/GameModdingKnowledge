@@ -1,6 +1,6 @@
 # 技术合同
 
-版本号与偏移全部是 `build-sensitive`（build `24831693` 实测，`25290080` 复核相同）。
+版本号与偏移全部是 `build-sensitive`（build `24831693` 实测，`25290080`、`26256634` 复核相同，见 §6）。
 
 ## 1. 整包格式（TU3.2 起）
 
@@ -79,6 +79,8 @@
 - 身体 Mesh 的 PartsEnable 默认只开 group 0；自定义网格的其它组要 `setPartsEnable(i, true)`（`getPartsEnableCount` = 256）。
 - 体型：`PartSwapper:get_Meta()` → `app.CharacterEditDefine.MetaData` 的 `_Gender` / `_Species`（`app.Gender.Female`、
   `app.Species.Human`）。网格路径只分男女、皮肤材质路径只分人 / 兽人，判断体型要看 MetaData，不能看路径。
+- 其他角色（随从、NPC）的角色 ID、`app.PawnManager` 字段、NPC 的 PreBake 皮肤材质、男体骨差异，见 [运行时注入](RUNTIME_INJECTION.md) §8；
+  过场 / 对话事件里玩家的替身（`app.CloneBuilder` 对象）见同文 §9。
 
 ## 5. 贴图与材质
 
@@ -93,6 +95,40 @@
 - 身体的 4 个原生材质名（`body_mat/hand_mat/nail_mat/vfx_mat`）要留在替换网格里（零面积兼容桩），MDF 中这 4 条从运行时
   `body_runtime_human.mdf2` 复制——游戏的材质系统按名字找它们（[构建流水线](BUILD_PIPELINE.md) §5）。
 
+### 5.1 自发光（PicodraTech v1.7.0 → v1.7.1，2026-12-09，build `26256634`）
+
+**结论：`Character_Default` 的发光范围来自 `EquiipmentVfxMap`（游戏里的拼写如此）的 A 通道，不是 MaskMap。**
+证据：从 `Character_Default.mmtr` 的着色器读出公式（`reference-inferred`，读法见 [开发工具](DEV_TOOLING.md) §4），再经 agent 本机对照实测，
+用户随 v1.7.1 的反馈确认发光已正确（`runtime-confirmed`；白天亮度未验证）。
+
+- 可用参数：`Emissive_Enable`、`Emissive_Intensity`、`EmissiveColor1/2`（Float4）、`EmissiveColorGrad`、`Emissive_DetoneMapBlend`、
+  `Use_RimLightEmissive`、`RimLightGrad`。角色着色器**没有彩色发光贴图**（只有 `Character_Eye` 有 `EmissiveMap`），只能「蒙版 × 两色渐变」。
+  原生带发光的有 Golem、敌人、Talos、武器、道具，强度约 0.03–3，道具的 DetoneMapBlend 为 1。
+- 公式（G-buffer 与前向 pass 的多个变体相同）：
+  `x = EquiipmentVfxMap.a × lerp(1, exp2(RimLightGrad · log2(1 − |N·V|)), Use_RimLightEmissive)`，
+  `发光 = x · Emissive_Intensity · lerp(EmissiveColor1, EmissiveColor2, x^EmissiveColorGrad)`，之后按 DetoneMapBlend 做曝光补偿。
+- 采样 UV 由 `EquiipmentVfxMap_UseSecondaryUV` 决定（0 = 主 UV，与 BaseDielectricMap 相同；基线 MDF 的值是 1）。只要任一特效项 > 0
+  （包括 `Emissive_Enable × Intensity`）就采样这张贴图，否则 x 取默认值。
+- **MDF 默认的特效贴图 `Character/shared/vfx/Null_VfxCommon.tex` 是 8×8 RGBA8，每个像素 (128, 255, 255, 255)：A = 1，一开发光整个材质都亮。**
+  这就是 v1.7.0 整套服装都在发光的原因（用户实机反馈不只蒙版区域在发光，v1.7.0 的发光 `runtime-rejected`）。
+- 做法：每个要发光的材质一张自己的 `<key>_EVFX.tex`（BC7_UNORM，2048）：RGB 保持 Null_VfxCommon 的 (128, 255, 255)，A = 灰度蒙版
+  （解码回读平均误差 0.05/255）。MDF 里该材质的 `EquiipmentVfxMap` 指向它、`EquiipmentVfxMap_UseSecondaryUV` = 0；其余材质保持
+  Null_VfxCommon、Enable 0。MaskMap 的 B、A 通道另有用途，保持基线 NullWhite。
+- 案例值（`case-derived`）：只有两套衣服材质发光，强度 0.03、颜色 A (0.2, 0.5, 1.0) / B (0.3, 0.65, 1.0)、Grad 1、DetoneMapBlend 1；
+  蒙版覆盖约 9.8 % / 8.7 %。强度在远端测试机的夜间营地对比选定：0.1–1 发白过曝，0.02 太暗，0.08 已偏白。
+- UserMaterial cbuffer 偏移（`build-sensitive`）：EmissiveColor1 @64、EmissiveColor2 @80、MaskMap_UseSecondaryUV @740、
+  EquiipmentVfxMap_UseSecondaryUV @776、Emissive_Enable @780、Intensity @784、DetoneMapBlend @788、Grad @792、Use_RimLightEmissive @796、
+  RimLightGrad @800；bindless 描述符序号 = 4 + MDF 贴图序号（BaseDielectric 4、NormalRoughness 5、ATOC 6、MaskMap 7、EquiipmentVfxMap 8）。
+- 运行时 API（`via.render.Mesh`，即时生效）：`getMaterialVariableNum/Name/Type`、`setMaterialFloat(mi, vi, f)`、`setMaterialFloat4`、
+  `setMaterialTexture`。Lua 必须传浮点（`x + 0.0`），整数 1 会按整数位写入、读回 0。调亮度只改浮点参数；蒙版要打进 PAK、读档后验证。
+- 最小复现：运行时把发光材质的强度临时调到 0.5、颜色改成洋红，只有蒙版区域变色（v1.7.1 实测：光环、尾端缎带、靴子），改回后只剩淡蓝；
+  `DD2Tool mdfinfo` 回读：只有发光材质挂 EVFX、UV 选主 UV、Enable 1，其余仍是 Null_VfxCommon、Enable 0。
+
+被否决 / 被取代：
+
+- `rejected`：「MaskMap 的 RGB 通道决定发光范围」。v1.7.0 的探针里「某个通道点亮对应区域」很可能是把整件发光误读成了蒙版效果（当时的截图没有复查）。
+- 被取代：v1.7.0 记录的「运行时换一次 MaskMap 后整个材质都会发光」。按上面的公式，Enable × Intensity > 0 时本来就整件发光，与换 MaskMap 无关。
+
 ## 6. 版本更新的影响（2026-10，build 25290080 + DLC「Dark Arisen」）
 
 - `re_chunk_000.pak` 整包重写（31.9 万条目，remap 表 24.3 万条），**格式版本全部不变**（旧路径表只丢 38 条，后缀全部相同）。
@@ -104,3 +140,13 @@
 - 复核方法：新 TOC → 用旧路径表 resolve → 比较依赖文件哈希 → 冷启动看脚本「失败即关闭」检查有无缺项。
 - 新版本首次启动：Steam 弹 Capcom EULA；标题依次弹「已应用附加内容」「新增困难模式」两条公告；每次读档后弹
   「还有未收取的附加内容」。自动化脚本要处理这些弹窗。
+
+### 6.1 2026-12-06 更新（build 26256634）
+
+agent 在主开发机上复核（这台机器此时也装了 DLC），方法同上：
+
+- TOC 31.92 万条：新增 240 条、删除 0 条、5146 条大小变化；旧路径表 27.81 万条**全部解析，后缀全部相同**。
+- 依赖的原生文件（男 / 女身体网格、runtime / prebake 皮肤材质、`body_chain`、clsp、jcns、fbxskel、hair / mantle chain）逐字节不变；
+  变了的只有 `face.clsp`（本项目不用）。
+- REFramework 01424：TDB 83，`pak_mods` 注入正常；Karin Original v1.0.1 读档构建、物理、表情正常（`runtime-load-pass`）。结论：无需重建。
+- 之后的 PicodraTech v1.4.0–v1.7.2、Original v1.0.2–v1.0.3、Karin Party v0.1.x 都在这个 build 上构建和测试。

@@ -80,7 +80,9 @@ core.x += (target_half_width - s_perp*source_half_width)
 | 已认可体型后的胯部修复 | 共同空间场、非修改集合、裤子/鞋、最终body回读 | body + 必须的容器元数据 |
 | 已认可肩宽后的颈长修复 | 头组刚性平移、颈部接口/姿势、非头颈集合不变、最终body回读 | body + 必须的容器元数据；肩宽/纹理/隐藏冻结 |
 | 图集位置修复 | 同一UV矩形清单、源页与Cook逐页比较 | D及明确要改的UV；其它页/资产冻结 |
-| 原发/饰物隐藏尾项 | 原版渲染资源、完整PSK索引、native store及差异 | 单个已审查hider新增/更新 + header/manifest |
+| 原发/饰物隐藏尾项 | 原版渲染资源、完整PSK索引、native store及差异；整网格隐藏时检查全部LOD缓冲 | 单个已审查hider新增/更新 + header/manifest |
+| 从零构建（没有已接受cooked基线） | 共同尺度、臂线窗口、头组平移、肩枢轴偏移与锁骨过渡、逐指段、鞋；精确对应表；cooked与绑定基线的独立回读 | 新的body/脸/物理/hider；原生骨架与RefPose不变；见 [PLAYBOOK 4.1](PLAYBOOK.md#41-从零构建没有已接受-cooked-基线时) |
+| 已接受body上加物理/表情 | 原生权重保护阈值、静置抖动/摇晃、FACE、store例外 | PostCR、脸、KP链；body几何/UV/贴图与接受版逐顶点一致；见 [物理与表情](PHYSICS_FACE.md) |
 
 每套容器必须独立ID。不同输出目录都使用同名`cooked.utoc`可能派生同一ID；不能以最终文件名不同视为独立。核对当前格式toc/header ID一致及活动自定义包的ID唯一性。已认可纹理/隐藏chunk优先逐字节复用，避免重Cook引入无关元数据变化。
 

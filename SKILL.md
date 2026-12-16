@@ -48,12 +48,14 @@ before authoring. Never use this root document as a live candidate state file.
 - Assassin's Creed Odyssey (PC, Ubisoft Connect v1.5.6) -> `games/assassins-creed-odyssey/`
 - Assassin's Creed Unity (PC, Steam build 21970519, v1.5.1) -> `games/assassins-creed-unity/`
 - Assassin's Creed Syndicate (PC, ACS.exe 2016-08-16, forge v27) -> `games/assassins-creed-syndicate/`
+- Assassin's Creed Shadows (PC, Steam BuildID 24716659, forge v42) -> `games/assassins-creed-shadows/`
 - Death Stranding 2: On the Beach (PC, DS2.exe 1.0.48.0; release ported to Steam 1.10.89.0) -> `games/death-stranding-2/`
 - Hogwarts Legacy (PC, game version 1613387) -> `games/hogwarts-legacy/`
 - Phantom Blade Zero (PC, Steam buildid 26266538; 26367565 since 2026-11-04) -> `games/phantom-blade-zero/`
 - Nioh 3 (PC, Nioh3.exe v2.0.0.2) -> `games/nioh-3/`
 - The Legend of Zelda: Tears of the Kingdom (1.2.0, yuzu-family emulators) -> `games/zelda-tears-of-the-kingdom/`
 - Nioh 2 Complete Edition (PC 1.25, 3DMigoto / Nioh 2 Mod Enabler) -> `games/nioh-2/`
+- Batman: Arkham Knight (PC, Steam build 13250859, UE3 UPK) -> `games/batman-arkham-knight/`
 
 - Hitman: World of Assassination -> `games/hitman-world-of-assassination/`
 - Watch Dogs -> `games/watch-dogs/`
@@ -68,6 +70,14 @@ RE Engine titles (Onimusha, DMC5, MHWs, DD2, PRAGMATA, RE4R, RE9): before
 changing a character's proportions or rest, read
 [`references/RE_ENGINE_SKELETON_PROPORTIONS.md`](references/RE_ENGINE_SKELETON_PROPORTIONS.md)
 (who writes each joint's local translation, two equivalent routes, gates).
+
+Cross-game references (read the one that matches the task):
+[`references/LILTOON_ACROSS_ENGINES.md`](references/LILTOON_ACROSS_ENGINES.md)
+for porting a Unity lilToon look or emission into another engine,
+[`references/SECONDARY_PHYSICS_DIAGNOSTICS.md`](references/SECONDARY_PHYSICS_DIAGNOSTICS.md)
+when chains feel stiff, float, jitter or ignore running, and
+[`references/TESTING_AND_PACKAGING_HYGIENE.md`](references/TESTING_AND_PACKAGING_HYGIENE.md)
+before driving a game on a shared or remote desktop or packaging a release.
 
 Use a game's detailed documents only after routing. Do not transfer a resource
 path, bone count, threshold, archive index, material ID, or transform from one

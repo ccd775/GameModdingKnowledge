@@ -2,7 +2,7 @@
 
 ## 范围
 
-这里整理 Steam《Resident Evil 4》重制版（RE Engine）角色替换的可复用合同，来自 2026-08 到 2026-12 的十三个 Karin 案例：
+这里整理 Steam《Resident Evil 4》重制版（RE Engine）角色替换的可复用合同，来自 2026-08 到 2026-12 的十四个 Karin 案例、一个 Ramune 案例和一份新源模型评估：
 
 | 交付 | 内容 | 最高证据级 |
 | --- | --- | --- |
@@ -19,6 +19,9 @@
 | [血迹批量翻新](cases/BLOOD_REFURBISH_BATCH.md)（2026-12-08） | 8 个 Leon / Ada 替换包分三类补上原生血迹，其中 3 个是第三方 VRC 转换包 | 全部 `offline-accepted`，实机未测 |
 | [lilToon 着色层](cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md)（2026-12-09/10） | WatchCat → Leon、PicodraTech → Leon / Ada：私有母材质 DXIL 补丁、matcap、边缘光、流光、抖动半透明 | 注入、层、流光、源 UV 滚动、alpha 渐隐在展柜 `runtime-confirmed`；最后的 WatchCat LILTOON5 `offline-accepted` |
 | [骨架重定向推广](cases/KARIN_RETARGET_ROUND_2026-12-12.md)（2026-12-12） | WatchCat / PicodraTech Leon r2、SSF Krauser r12（另有 r13 短裙修正）、PicodraTech Ada r5 | `offline-accepted`，实机未测 |
+| [Karin_SSF → Krauser lilToon](cases/KRAUSER_KARIN_SSF_LILTOON.md)（2026-12-12） | r11 底包上的 lilToon 层 r8：重烤主色叠层、Emission1 走源 UV、退化图集 UV 改写、MDF `GPUBufferOffset` 写出坑、借槽测试锁定角色 | r11 lilToon 包在 Extras 展柜借槽 `runtime-confirmed`，范围只到展示路线外观；r12 / r13 lilToon 组合 `offline-accepted` |
+| [Ramune Salt Line → Leon](cases/LEON_RAMUNE_SALTLINE.md)（2026-12-14） | 从 unitypackage 做起的无图集底包和 lilToon 层 r9（Glitter、替身光 Backlight）；展柜灰黑布诊断；Fluffy 包只放 natives | lilToon BLOOD 版 `runtime-load-pass`：最终包只在展柜看过，只差两个参数的诊断包进过一局佣兵；血迹 `not-observed` |
+| [新源模型评估检查表：DOA Kasumi](cases/SOURCE_ASSESSMENT_DOA_KASUMI.md)（2026-12-16） | 保存版本、许可、变体、身高与姿势、真正的头骨、骨骼面部、物理、影响数等十项检查 | `reference-inferred`，尚未选目标角色 |
 
 所有路线、资源后缀、骨数、偏移、哈希、变换和 Chain 参数都是 `build-sensitive` 或 `case-derived` 快照，只对
 build `22377325` 有效。
@@ -45,6 +48,8 @@ lilToon 层移植到 MHWs 的做法见 MHWs 技术合同 §5.4。
 - **鞋和地面**（Ada）：脚骨角度不能代替平底鞋底，要拟合鞋的低接触平面；同一案例还有按变体求值的形态可见性、
   分段的袖子坐标系、对称的静态胸部策略，以及一个末端完整的尾巴候选（离线通过，静止效果实机未观察）。
 - **2026-12 的三轮**：原生受击血迹的四环闭合、lilToon 私有母材质，以及把骨架重定向推广到一轮包时发现的跨角色副作用。
+  之后 lilToon 层又在 Karin_SSF Krauser（r8）和 Ramune Leon（r9）上推进：图集漏掉的主色叠层、材质转换后的 MDF 写出坑、
+  展柜对深色的误判、只放 natives 的 Fluffy 包；另有一份新源模型评估检查表（DOA Kasumi）。
 
 ## 核心方法
 
@@ -62,6 +67,10 @@ lilToon 层移植到 MHWs 的做法见 MHWs 技术合同 §5.4。
   只让 mod 的材质指向它；每个材质的参数放进空闲的贴图槽。半透明渐变还要给深度预通道 `PS_ShadowCast` 打同样的补丁。
   照 Unity 源材质核对图集：金属度要乘金属度贴图，HSVG 不在图集里，模板继承来的细节贴图（RibStitch 罗纹）要清掉；
   texconv 对 alpha 里存独立数据的贴图要加 `-sepalpha`，sRGB 格式要加 `-srgb`（技术合同 §4.6、§4.8、§4.9，lilToon 案例）。
+  层 r8 让 Emission1 走源 UV，r9 加了 Glitter 和替身光 Backlight（G-buffer 通道没有光方向）；lilToon 的主色叠层
+  （Main2nd / Main3rd）也不在图集里；材质转换后写 MDF 前把 `GPUBufferOffset` 置 0 并读回（Ramune、Karin_SSF lilToon 案例）。
+- Fluffy 包只放 `natives/` 和 `modinfo.ini`，README 与清单放在 ZIP 旁边（验证与发布 §11）。本机简单测试只看 Extras 展示模型；
+  存档里没解锁的角色借已解锁的槽位看（验证与发布 §12，Karin_SSF lilToon 案例）。
 
 ## 证据纪律
 

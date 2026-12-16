@@ -35,6 +35,9 @@
 | [cases/LEON_KARIN_Y.md](cases/LEON_KARIN_Y.md) | Karin_Y 替换 Leon 的原生受击血迹（2026-12-08）：记录系统 UV2、PFB `RecordSys_rtt` 按材质名绑定（`runtime-confirmed`）、褪色间隔、头发的限制、早先换母材质为什么变暗 |
 | [cases/BLOOD_REFURBISH_BATCH.md](cases/BLOOD_REFURBISH_BATCH.md) | 八个 Leon / Ada 替换包的血迹翻新（2026-12-08，`offline-accepted`）：三类包、母材质转换、VRC 贴图重打包、重叠的 UV2、按顺序修补 PAK |
 | [cases/KARIN_RETARGET_ROUND_2026-12-12.md](cases/KARIN_RETARGET_ROUND_2026-12-12.md) | 骨架重定向推广到 WatchCat / PicodraTech Leon r2、SSF Krauser r12、PicodraTech Ada r5（2026-12-12，`offline-accepted`）：包里缺运行时骨架、cha0 骨盆补丁影响其他角色与私有副本重定向、自身比例 FBXSKEL 上的 Krauser 骨盆、Ada 全身动作位移键重定（共享块改指或丢弃）、高跟换平底的踮脚限制、lilToon 版变基、Krauser r13 裙根改挂 Hip |
+| [cases/KRAUSER_KARIN_SSF_LILTOON.md](cases/KRAUSER_KARIN_SSF_LILTOON.md) | Karin_SSF 替换 Krauser 的 lilToon 版（2026-12-12，展柜借槽 `runtime-confirmed`）：图集缺 Main2nd / Main3rd / HSVG、层 r8、退化图集 UV 改写 UV0、MDF `GPUBufferOffset` 写出坑、借槽测试锁定角色、本机简单测试 |
+| [cases/LEON_RAMUNE_SALTLINE.md](cases/LEON_RAMUNE_SALTLINE.md) | Ramune「Salt Line」替换 Leon（2026-12-14，lilToon 版 `runtime-load-pass`）：unitypackage → 无图集源、克隆底包的隔离门禁、层 r9（Glitter、替身光 Backlight）、头发转换、展柜灰黑布诊断、Fluffy 包只放 natives |
+| [cases/SOURCE_ASSESSMENT_DOA_KASUMI.md](cases/SOURCE_ASSESSMENT_DOA_KASUMI.md) | 新源模型评估检查表（2026-12-16，`reference-inferred`），以 DOA Kasumi .blend 为例：保存版本、许可、真正的头骨、骨骼面部、无物理参数、辅助骨带来的 16–20 个影响 |
 | [templates/PROJECT_RECORDS.md](templates/PROJECT_RECORDS.md) | 可复制的读取方对照、候选、交接和测试记录模板 |
 
 ## 以谁为准

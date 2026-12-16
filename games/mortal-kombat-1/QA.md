@@ -1,5 +1,14 @@
 # 指南与工具自检记录
 
+## 2026-12-16：11 月至 12 月记录整理（物理 + 表情、从零构建、分发）
+
+- **新增**：`PHYSICS_FACE.md`、`cases/ICHEL_NITARA.md`、`cases/WASAKURA_KITANA.md`。
+- **扩充**：README、STATUS、AGENTS、PLAYBOOK（4.1 从零构建）、MATERIALS_VISIBILITY（全部 LOD、alpha 叠层、Skully）、PACKAGING（托管安装器、私有分发、原版视图、流水线隔离、磁盘与同步盘）、TROUBLESHOOTING、VALIDATION、RETARGET_CHECKS、UPPER_BODY_HANDS、SHOULDER_CONTOURS（Kenshi 两层试点）、NATIVE_MATERIAL_PATCHING 与 9b3d / Umbrella 案例（T1000、柯南后续）、NECK_PROPORTIONS、APPENDAGES、TOOLS、项目模板。
+- **来源**：两个项目的 PROJECT_STATE、脚本目录里的 tune / 报告 JSON、私有分发包 README、主 Karin 分发包 README、Karin Original 六人的状态记录，以及维护者的会话记忆摘要（物理翻新、清理、Kenshi 试点）。记忆摘要里关于 agent 实机观察的条目，能在分发包 README 的「实机看过」一节找到对应时才写入。
+- **证据**：本轮没有运行游戏，没有重跑构建、Cook、部署或合成测试；文中数值都引自来源的离线报告，等级如文中所注。Ichel v4 与 Kitana v2 在来源截止时都在等实机复看，本次没有新的实机结论。
+- **公开边界**：不含源模型、贴图、三件套、截图、zip、机器名、本机绝对路径和 AES 密钥。两个源模型只限私人使用，只写方法。用户和外部反馈都改写为事实陈述，不引原话。
+- **检查**：运行了仓库 `tools/check_repository.py`；结果见本次交接，只关注 `games/mortal-kombat-1/` 下的错误。
+
 ## 2026-09-15：公开仓库迁入
 
 新增STATUS与Umbrella案例，明确T1000历史正常后复发、Conan武器候选离线通过但未安装。MK1接入仓库游戏目录、便携入口、公共init和单游戏/全游戏导出，工具只保留一份源码。历史本机证据名称保留说明，不上传原模型/游戏资源/私人报告。

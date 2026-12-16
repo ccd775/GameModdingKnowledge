@@ -10,6 +10,10 @@
  AcoHarness export-glb → 卡珊德拉骨架 GLB     export_karin_lods.py ─► karin_lod0/1.glb ─► glb_rotate.py −90 ─► import-glb ─► karin_lod0/1.Mesh
    └─ glb_rotate.py +90                     aco_phys_skel.py ─► Hair_NEW_karin.Skeleton.xml
                                             build_mod.py ─► payload\（7 个 .data + skip.tsv）─► aco_install.py ─► 实机
+
+lilToon 版（2026-12-13 起，只改 LOD0 数据文件）
+ 源 UV（pt_vrm_srcuv.py / fbx_src_dump.py + fbx_srcuv.py）+ unitypkg_dump.py ─► pt_lt_masks.py / lt_masks.py ─► Mask0 + karin_lt_table.hlsli
+ build_lt.py <build_mod 的输出> <out> --stage … | --config … [--define …] ─► 私有 ACD_Tex1 副本 + 12 个替换的 G-buffer PS ─► payload\
 ```
 
 ## 0. 准备（一次）
@@ -102,6 +106,8 @@ v1 构建后把打好的容器重新解包，所有对象完好（`offline-accep
 ## 6. 安装与实机
 
 - 把 `payload\` 拷到测试机（项目里打成 zip、分块传过去），游戏关闭时 `aco_install.py uninstall`（旧版）→ `install <payload>` → `status`。
+  所有 Karin 包共用安装器和状态文件，发行包的 `install.cmd` 先按状态文件卸掉已装的那个再装自己；2026-12-13 起在测试机上这样切换过多次
+  （12-13 的测试包先卸掉 PicodraTech v1，patch_01 forge 回到原长后再追加；12-16 依次装 PicodraTech v3、WatchCat v1.1、UnendingFlame v1 进游戏看），安装层面每次都正常。
 - 实机测试和截图流程见 [开发工具](DEV_TOOLING.md) §4、[验证与发布](VALIDATION_AND_RELEASE.md) §2。
 
 ## 7. 可重复性
@@ -109,3 +115,40 @@ v1 构建后把打好的容器重新解包，所有对象完好（`offline-accep
 没有像别的项目那样做过 Blender 一段（拟合、表情、导出）的逐字节重建比较。Python 一段（2026-10-24 测过）：`aco_phys_skel.py` 的骨架 XML 在相同输入下逐字节相同；
 `build_mod.py` 重建出的 **`.data` 容器每次字节都不同**，但解包后的内部文件逐个相同 —— 比较两次构建时解包后比内部文件，不要直接比 `.data` 的哈希。可重新部署的包用 `BUILD_INFO.json` 记下每一步的参数、
 用 `MANIFEST.sha256` 记下每个文件的哈希，发行身份以 payload 的哈希为准（[验证与发布](VALIDATION_AND_RELEASE.md) §3）。
+
+## 8. 源模型更新：贴图转烘到旧布局（PicodraTech v2，2026-12-15）
+
+模型作者更新了 PicodraTech 的贴图和材质参数（新的 blend / FBX / unitypackage：16 个网格、281 根骨、新的材质名、4 张 4096 图集 + ORM），几何和世界坐标与旧 blend 相同，
+只少了一件内衣、改了左耳旁的两个饰件。为了不动已经发出去的网格、骨架和物理，只把新贴图搬进旧的图集布局：
+
+1. `pt_tri_dump.py`（Blender）分别导出新旧 blend 的世界空间三角形、UV、材质、每个材质的颜色页。
+2. `pt_tex_transfer.py <旧> <新> <新贴图目录> <输出> --keep <旧贴图目录>`：按三角形精确匹配或形状匹配（页的种类要兼容）把新 texel 拷进旧布局，匹配不上的旧三角形保留旧 texel；
+   法线按 texel 从新的切线空间换到旧的切线空间；另写出 `<部位>_matid.png` + `legend.json`（每个 texel 的新材质序号，后来给 lilToon 的类别用）和改动图、报告。
+   这一次：82 504 个三角形精确匹配、3 367 个形状匹配，2 641 个保留旧 texel（内衣和两个改过的饰件）。
+3. `build_mod.py … --model pt --tex-dir <转烘结果>`。网格、骨架、物理不变：27 个内部文件里 20 个和 v1 逐字节相同，只有 7 张贴图不同。
+
+新旧源各自备份到同步目录之外（上游更新会覆盖旧源，旧网格的转烘离不开它）。
+
+## 9. 配置驱动的模型（WatchCat / UnendingFlame，2026-12-15）
+
+每个模型一份 `configs/<模型>.json`（`model_cfg.py` 读）：材质 ID 区段（`id_base`、`lt_base`）、图集页（部位、漫反射 / 法线 / 细节法线、细节强度、是否翻 G）、
+源材质 → [页, opaque | cutout]（`null` = 丢掉）、lilToon 的 `lt` 块。原来写死在脚本里的按模型分支都搬进了配置（[技术合同](TECHNICAL_CONTRACTS.md) §8）。
+
+1. WatchCat 先跑 `prep_strip_uuid.py`（Blender）：源骨架里 17 根骨的名字带 `_xxxxxxxx_xxxx_…` 的 UUID 后缀，去掉后链根名字才能被物理参数表匹配。
+2. 拟合 / 表情同 PicodraTech：`fit_karin.py … --phys "<phys_roots.txt>"`（两个模型各 21 个链根；UnendingFlame `--foot-squash 0.75`），`face_rig.py` 参数 = v8。
+3. `export_karin_lods.py -- <dir> --config <模型> --ratios <LOD0>,<LOD1> --keep-full Body`（WatchCat 0.7,0.35、UnendingFlame 0.3,0.15，顶点预算见
+   [技术合同](TECHNICAL_CONTRACTS.md) §7）→ `glb_rotate.py −90` → `import-glb`。
+4. `aco_phys_skel.py … --params <phys_params_v1.json>`（[物理](PHYSICS.md) §7）。
+5. `build_mod.py <mesh> <build> --config <模型> --skeleton <骨架 XML>` = 基础版 payload。
+6. lilToon：每三角形的源 UV 和 Unity 材质（WatchCat：`pt_vrm_srcuv.py` 对 VRM，`--alias "belt_2=belt 2"`；UnendingFlame 没有 VRM：`fbx_src_dump.py` + `fbx_srcuv.py`
+   对原始 Unity FBX）→ `unitypkg_dump.py` 导出 lilToon 参数 → `lt_masks.py <模型> <masks>` → `build_lt.py <基础版构建> <out> --config <模型> --lt-dir <masks>`
+   （[lilToon](LILTOON.md) §6–§8）。
+7. 打包：`make_dist.py <包目录> <lilToon payload> <info.json>`，包里同时放基础版 `payload_basic\`（[验证与发布](VALIDATION_AND_RELEASE.md) §3）。
+
+## 10. lilToon 构建（`build_lt.py`）
+
+- 输入是一份完成的 `build_mod.py` 输出；只重写 LOD0 数据文件（材质改指私有模板，加上私有模板 + 容器 + Mask0 等贴图），其它 6 个数据文件和 `skip.tsv` 原样复制。
+- PicodraTech 用 `--stage`（`lt4` 是交付的那一个；`t1`…`lt3` 是 [lilToon](LILTOON.md) §3 的对照阶段，都能重建）；配置模型用 `--config` + `--lt-dir`。
+- 每个替换的 PS 编译后都和原版做签名检查，不过就停；日志里要有 `replacing 12 G-buffer PS` 和新的 `MaterialTemplateHash`。
+- `--define NAME=VALUE` 覆盖着色器宏，做电平扫描和诊断构建（`KARIN_EM_AB`、`KARIN_EXPDIAG`；[lilToon](LILTOON.md) §11）。交付构建不带任何 `--define`。
+- 改了共用着色器或表生成脚本后，确认 PicodraTech 的表和 fxc 输出没变（配置模型的新功能用宏和表行开关，不影响 PicodraTech）。

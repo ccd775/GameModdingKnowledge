@@ -8,11 +8,14 @@
 - **Karin_Original → 女性装备 `ch03_060_000`**：VRM 来源角色，使用社区 BoneSystem
   独立骨骼 + 表情映射 + chain2 物理，r1 → r6（2026-09-29 → 09-30），r6 用户验收。
 - **旧 Karin mod 的 1.042 材质修复**（2026-08-05）：游戏更新后装备 MDF 合同变化的迁移。
-- **Karin WatchCat / PicodraTech PT 的 lilToon 材质层**（2026-12-09/10）：给
-  `Base_Equip_NoMultiBlend` 的私有副本打 DXIL 补丁，v1 加载确认（未进存档），v2 未实机。
+- **Karin WatchCat / PicodraTech PT / SSF 的 lilToon 材质层**（2026-12-09 → 12-13）：给
+  `Base_Equip_NoMultiBlend` 的私有副本打 DXIL 补丁。旧 build `24705561` 上 v1 / WatchCat v2 加载确认
+  （未进存档），SSF v1 在存档选择界面看到流光；2026-12-05 的更新（build `26623353`）让这些包只剩脸，
+  为新 build 重建的 v3 / SSF v2 未实机。
 
 所有具体后缀号、骨数、半径和参数都是 `build-sensitive` 或 `case-derived` 快照，只对
-文中注明的 build 有效（主要为 exe `1.42.0.2` / build `24705561`）。
+文中注明的 build 有效（主要为 exe `1.42.0.2` / build `24705561`；lilToon 母材质另有
+build `26623353` 的记录）。
 
 与 RE4R、Onimusha 目录的关系：同为 RE Engine，Mesh/MDF/TEX/chain2 的**方法**相通，但
 本作的资源版本、装备部位结构、加载路线（REFramework + Fluffy）都不同，不能直接套用
@@ -21,7 +24,8 @@
 - **REFramework 版本决定散装贴图能否加载**，而加载失败表现为「标题前永久黑屏」；
 - **装备部位的引擎挂点骨**（武器挂点、投射器骨）是占位件不能删除的合同；
 - 基于 **BoneSystem** 的独立骨骼 + 表情映射替换路线；
-- 一套**只停在标题画面**的自动化自测夹具与负对照矩阵。
+- 一套**只停在标题画面**的自动化自测夹具与负对照矩阵；
+- 游戏更新**悄悄重建原版母材质**（后缀不变）时，私有母材质补丁失效的识别与重建流程。
 
 ## 核心方法
 
@@ -36,6 +40,8 @@
 - 黑屏时先做环境负对照（原版字节原样放回原版路径），再二分 mod 文件。
 - 自定义着色走私有母材质副本（方法同 RE4 §4.8），本作追加的补丁容器**必须重算尾哈希**，
   否则游戏复用缓存的旧着色器。
+- 私有母材质只对打补丁时那一版原版母材质有效。游戏更新会悄悄重建原版母材质（后缀不变），
+  旧补丁版随之失效，症状是「只剩脸」；每次更新后比对原版母材质，变了就重建并换新私有路径。
 
 ## 证据纪律
 
@@ -47,13 +53,14 @@
 ## 阅读入口
 
 - [技术合同](TECHNICAL_CONTRACTS.md)：资源版本、装备部位与挂点骨、骨架/BoneSystem、
-  脸部、材质与 TEX/NRRO、私有母材质补丁（lilToon）、chain2/clsp
+  脸部、材质与 TEX/NRRO、私有母材质补丁（lilToon）、游戏更新后母材质失效与重建、chain2/clsp
 - [加载与 REFramework](LOADING_AND_REFRAMEWORK.md)：散装 vs PAK、版本门槛、开机机理、Fluffy
 - [验证与发布](VALIDATION_AND_RELEASE.md)：离线闸门、自测夹具、负对照矩阵、发布纪律
 - [排障手册](TROUBLESHOOTING.md)：症状定位表、已证伪的捷径、元错误
 - [案例：Karin_Original 替换 ch03_060_000](cases/KARIN_ORIGINAL_CH03_060.md)
 - [案例：1.042 更新后的 MDF 合同迁移](cases/KARIN_1042_MDF_MIGRATION.md)
-- [案例：Karin 变体的 lilToon 材质层](cases/KARIN_LILTOON_VARIANTS.md)
+- [案例：Karin 变体的 lilToon 材质层](cases/KARIN_LILTOON_VARIANTS.md)：WatchCat / PicodraTech PT / SSF，
+  以及 2026-12-05 更新（build `26623353`）后只剩脸的原因与重建
 - 跨作：[RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)：谁在写每根骨的 local T、两种等价写法、缩放锚点、闸门与参考实现
 
 ## 公开边界

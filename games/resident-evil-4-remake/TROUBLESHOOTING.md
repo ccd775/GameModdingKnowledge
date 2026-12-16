@@ -1,7 +1,7 @@
 # 排障手册
 
 按症状定位 RE4R 角色替换的问题。主体整理于 2026-08-07，之后随新案例追加了表格行（血迹记录系统、断头、
-lilToon 私有母材质、texconv、Unity 材质意图）。文中的组号、骨名、数量、阈值都是对应案例在 Steam build `22377325`
+lilToon 私有母材质、texconv、Unity 材质意图、MDF 写出、展柜与借槽测试）。文中的组号、骨名、数量、阈值都是对应案例在 Steam build `22377325`
 上的值，换 build 或换角色要重新测量。
 
 ## 排查顺序
@@ -33,6 +33,8 @@ lilToon 私有母材质、texconv、Unity 材质意图）。文中的组号、�
 | 默认服装正常，替代服装显示原角色 | 各路线读取哪些资源的对照表；路径命中日志 | 缺别名或缺替代路线 | 改几何、改材质 |
 | 角色不可见，或只出现一个很小的占位物 | 当前 PFB 资源表的路径、RSZ 组件字段、出现次数、运行时路径命中 | 资源表和组件字段的路径不一致；缺依赖；特定槽位的抑制件或回退 | 先改模型缩放或重建材质 |
 | 候选的 Verify 失败，但它自己的文件都对 | 主合同 / 磁盘 / 事务状态 / 游戏目录四方比对 | 与候选无关的底层漂移 | 删掉多出来的文件 |
+| 改写 MDF 后（例如 `--convert` 换了母材质），展示模型一直转圈加载，游戏不崩溃 | 用同一解析器读回每个写出的 MDF，核对材质名列表；转换过的材质的 `GPUBufferOffset` | 写出器沿用了读入的非 0 `GPUBufferOffset`；贴图表或参数表大小变了以后偏移错位，MDF 读不回来 | 先怀疑私有母材质补丁或贴图。应在写前把 `GPUBufferOffset` 置 0 让写出器重算，并加读回门禁（[技术合同](TECHNICAL_CONTRACTS.md) §4.7，[Karin_SSF lilToon](cases/KRAUSER_KARIN_SSF_LILTOON.md)） |
+| 借槽显示的展示模型没有头发 | 原版底包在同一借槽下是否也没有头发 | 换槽的副作用 | 去改头发材质或 lilToon 层（[Karin_SSF lilToon](cases/KRAUSER_KARIN_SSF_LILTOON.md)） |
 
 ### 实例化崩溃与棋盘格
 
@@ -100,6 +102,8 @@ lilToon 私有母材质、texconv、Unity 材质意图）。文中的组号、�
 | 皮肤和光滑紧身衣上有细密的针织 / 罗纹条纹 | 每个材质的 `DetailMap`、tiling、`Detail_Cavity`、`RimColorDetail` | 从克隆的模板继承了 detail 贴图 | 先重画贴图或压平法线。应改成 `NullGrayArray` 且 cavity 为 0（§4.9） |
 | 打过补丁的私有母材质没有任何变化，或 GPU 挂起（TDR） | 场景实际用的是哪个 shader 家族（每个家族各打一个纯色探针）；堆索引保护；MDF 是否真的指向私有路径 | 没打补丁的那个家族；直接采样了堆索引 -1 | 盲目给更多入口打补丁（[技术合同](TECHNICAL_CONTRACTS.md) §4.8） |
 | 抖动 alpha 渐隐在 alpha test 阈值处变成硬边 | `PS_ShadowCast`（深度预通道）有没有打同样的 discard | 预通道已经给 G-buffer 阶段丢掉的像素写了深度 | 继续调低 `AlphaTestRef`（§4.8） |
+| 展柜里黑色布料读成浅灰（只关了 `Sheen` / 边缘光的诊断包在实战里是黑的） | 先解码 TEX 排除 sRGB 二次编码；再出一个只把该材质反照率置 0 的诊断包，比较同角度像素；看同一展柜里原版物件是否也被冲淡；查模板的 `Sheen` / `RimColorIntensity` 和 lilToon 逆光的 lblend | 底材质 PBR（模板 Sheen、边缘光、粗糙度）加展柜曝光，不是反照率；lblend 太低时替身逆光会把朝上的黑布照灰 | 为了展柜去压暗或提亮反照率（[Ramune Leon](cases/LEON_RAMUNE_SALTLINE.md)） |
+| 发光部件的渐变或滚动在图集上怎么调都不对 | 该子网格的图集 UV 包围盒：是否挤成一小块或一条线 | 发光子网格的图集 UV 退化 | 去调 tiling 或速度。应把该子网格 UV0 原地改成 Unity 源 UV，配准双射且残差 < 1e-4 才写（§4.9，[Karin_SSF lilToon](cases/KRAUSER_KARIN_SSF_LILTOON.md)） |
 
 ### 血迹、泥污、湿身与断头
 

@@ -19,6 +19,20 @@
   `LooseTextureLoader_Enabled=true`。散装文件不是 PAK，不经过签名校验，**绕开整个
   闸门**。
 
+> **收窄（2026-12-12，Ramune 案例）**：上面的「默认开启」是 REFramework nightly `01414`
+> （2026-09-04）那份日志里的值。nightly `01470` 新装到没有任何 Mod 的游戏里时，
+> `re2_fw_config.txt` 还不存在，散装加载**默认关闭**，`natives/` 下一个文件都不会被读
+> （agent 本机实机，build `24769601`）。
+>
+> - 测试部署器在用自带的 REFramework 时写一份最小配置：`LooseFileLoader_Enabled=true`，
+>   需要清单时再加 `LooseFileLoader_LogLooseFiles=true`。
+> - 随包 README 写明打开方法：游戏内按 Insert 打开 REFramework 菜单 → LooseFileLoader →
+>   Enabled，或在 exe 旁的 `re2_fw_config.txt` 写 `LooseFileLoader_Enabled=true`，然后重启游戏。
+> - 换 nightly 后重查默认值。最小检查：看配置文件里的这一行，再看已加载散装文件清单是否为空。
+>
+> 另一个有用的日志：REFramework 的**已访问文件日志**列出游戏实际请求的资源路径与后缀。
+> Ramune 案例用它找到要屏蔽的原生部件，并确定母材质的真实后缀（[技术合同 §9](TECHNICAL_CONTRACTS.md)）。
+
 因此现行安装方式是把 payload 直接铺到游戏根目录下的 `natives/STM/...`。卸载 = 删除
 该 `natives` 目录，不覆盖任何官方文件。
 
@@ -71,6 +85,9 @@
 
 ZIP 要可复现：固定 `date_time`、条目排序、无外层包装目录。
 
+第 6 道的「根目录只有 `natives/` 与 `README.txt`」适用于手工解压安装；给 Fluffy 装的
+ZIP 根目录**只能有** `natives/`，见 §8。
+
 ## 4. 运行时状态必须分层写
 
 本项目在这一条上被自己的继承代码咬过：派生的打包器原样打印了
@@ -102,3 +119,38 @@ ZIP 要可复现：固定 `date_time`、条目排序、无外层包装目录。
 是否还在（成功时构建器会删掉它）；或核对 stdout 末尾的 `outputs` JSON 是否给出了全部
 槽位的 SHA-256。另外 Blender 的 stdout 有缓冲，中途 `tail` 日志看不到进展**不代表
 卡死**。
+
+## 7. 在用户自己也玩的机器上实机自测（2026-12-12 起，Ramune / 女漂泊者）
+
+用户允许 agent 在本机做简单的实机测试，而这台机器也是用户玩这个游戏的机器。规则
+（`invariant`，本项目付过学费）：
+
+- **任何启动游戏或发送按键的步骤之前，先单独检查游戏进程；在跑就停**，不启动、不发键、
+  不部署。启动脚本遇到已在运行的游戏要返回非零退出码。
+- **带闸门的步骤不要用管道串联。** 事故：一条 `部署 | tail && 启动 && 进存档按键` 的命令里，
+  部署因为游戏在运行而拒绝，但退出码被管道换成了 `tail` 的 0；启动脚本当时不检查已有进程；
+  进存档的按键序列（Insert、Esc、F×3、S）送进了用户正在打的战斗。拆成独立步骤，逐步检查退出码，或在
+  shell 里打开 `pipefail`。
+- **部署是事务**：部署前备份存档并记下哈希；测试中不在游戏里存档；撤部署时只删自己写的文件（逐个
+  核对哈希），拒绝覆盖任何不是自己创建的文件；撤完再核对存档哈希（本项目每次都未变）。
+- **用户自己装了 REFramework / Fluffy 之后**：只加 `natives/` 文件，不动用户的 `dinput8.dll` 和配置。
+  用户配置里散装加载是关的，就拒绝部署，而不是替用户改；确实需要临时改，事先备份，结束时**逐字节
+  还原**。测试部署不要和 Fluffy 的安装记录分叉（同 MHWs 的规矩）。
+- 用户正在游戏里时撤不掉的测试部署，记下来，等游戏关闭后再撤（Ramune VRM v0.1.2 那次第二天才撤）。
+- 用户叫停 agent 的测试、自己去看时，结论按用户看到的写；agent 没看到的项不写成实机。
+- 覆盖面限制：鬼形态要满觉醒槽，本机测试存档的槽是空的，所以女漂泊者和 Ramune 的鬼形态都没在游戏里
+  看过。要测鬼形态，先准备一个满槽的存档。
+- 经 Steam 首次启动时会弹一次 UAC（游戏目录里的安装提示程序），agent 不能代答，需要用户处理。
+
+## 8. 给 Fluffy 安装的散装 ZIP：只放 `natives/`（2026-12-12/13）
+
+- 现象：Fluffy Mod Manager 把 ZIP 里的**每个条目**都拷进游戏目录；它的日志显示 `manifest.sha256`
+  被装到了游戏 exe 旁边。用户随后把我们的包重新打成只有 `natives/` 的 ZIP，名字里去掉 build id；
+  里面的文件与我们的逐字节相同（例：Ramune VRM v0.1.2 的 47 个文件）。SilkKitsune 与女漂泊者的包
+  也被这样处理过。
+- 做法：给 Fluffy 的 ZIP 只放 `natives/`，名为 `<名字>_v<版本>_loosefiles.zip`；README、manifest、
+  release report 放在 ZIP **旁边**，用同一前缀。build id 写在 README 和 report 里。
+- 闸门不变：ZIP 条目集合 == stage 的 `natives/` 路径集合，逐条 SHA-256 与 stage 相同；写到云同步目录
+  之后再核一次哈希。
+- 证据：用户的重打包副本与 Fluffy 日志（`case-derived`）。其它用 Fluffy 的游戏大概率相同，先看目标
+  Output 目录里有没有用户改过名的副本。

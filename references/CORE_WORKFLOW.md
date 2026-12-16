@@ -214,3 +214,20 @@ The game workflows use different formats, but the same engineering loop.
   fixed segment lengths, inertia, a per-frame lag cap and a swing limit. Give every chain its own offline number on
   eased, harsher-than-game motion with hip sway; a harness that held the pelvis still hid a rigid tail
   (`games/nioh-2/PHYSICS.md`).
+- Hide a native part on every LOD. Exporters can hand out LOD0 only, and the signal is a native part that shows at
+  gameplay distance but not in close-ups (MK1 Kitana / Nitara hair, `games/mortal-kombat-1/cases/WASAKURA_KITANA.md`).
+  Likewise, source materials that rely only on alpha blending (an eye-shadow overlay) render as solid sheets on an
+  opaque or masked target material; drop or bake them before building.
+- Before tuning a chain that "ignores running", find out where the solver lives and what pins it. Dragon's Dogma 2
+  chains relax to their input pose every frame, so a run with physics switched off (`BlendRate 0`) looked the same as
+  with it on, and only a scripted offset on the input pose made the tail trail. Batman: Arkham Knight's RFlaps do
+  simulate in world space; our own tight animation-constraint radius had removed the inertia
+  ([`SECONDARY_PHYSICS_DIAGNOSTICS.md`](SECONDARY_PHYSICS_DIAGNOSTICS.md)).
+- Port a Unity lilToon look into the character's own base-pass shader with a private copy per character, read the
+  real material parameters from the unitypackage, and size any unlit emission for the darkest scene the game has
+  (AC Odyssey's tombs run at about 1000x daylight exposure). Texture-encoder defaults (`-srgb`, `-sepalpha`,
+  `-keepcoverage`) broke the look in three games ([`LILTOON_ACROSS_ENGINES.md`](LILTOON_ACROSS_ENGINES.md)).
+- On a shared remote desktop, guard every key batch with a foreground check; menus that remember their last item and
+  focus changes that pause the game turn blind key chains into wrong actions. Loose-file zips for Fluffy carry only
+  `natives/`, because Fluffy copies every zip entry into the game folder
+  ([`TESTING_AND_PACKAGING_HYGIENE.md`](TESTING_AND_PACKAGING_HYGIENE.md)).

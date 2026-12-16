@@ -8,40 +8,41 @@
       "path": "games/mortal-kombat-1",
       "status": "mixed-runtime-confirmed-and-open-issues",
       "game_build": "17941244",
-      "milestone": "Scoped multi-character appearance acceptance; T1000 v8 material recurrence unresolved",
-      "topics": ["native skeleton", "common pelvis field", "material consumers", "IoStore package stores and redirects", "scoped visibility patches"],
-      "limits": ["not all animations, fatalities, skins or physics tested", "Conan v9 weapon candidate offline verified but not installed at snapshot", "no universal retarget or native binary writer"],
-      "portable_kit": "portable-kits/mortal-kombat-1"
+      "milestone": "Scoped multi-character appearance acceptance; Nov 2026 VRM spring-chain physics + 54-morph face refresh (Karin Original LiMei user-accepted; T1000 and Conan fixes agent-observed only); from-scratch Ichel->Nitara v4 and Karin Wasakura->Kitana v2 installed, awaiting in-game recheck",
+      "topics": ["native skeleton", "common pelvis field", "material consumers", "IoStore package stores and redirects", "scoped visibility patches", "all-LOD index hiders", "VRM spring chains on AnimDynamics (rest self-excitation, simulation space)", "54-morph face split", "from-scratch binding and readback gates", "managed installer and private per-model dists"],
+      "limits": ["not all animations, fatalities, skins or physics tested", "T1000 grey fix and Conan sword restore observed by agent only, not user-signed", "from-scratch fixes (Nitara v4, Kitana v2) not yet rechecked in game", "online play requires mods off; never tested online with mods", "Ichel and Karin Wasakura sources are private-use only: methods only", "no universal retarget or native binary writer; pg pipeline and mk1mod installer not published"],
+      "portable_kit": "portable-kits/mortal-kombat-1",
+      "date": "2026-12-02"
     },
     {
       "id": "onimusha-way-of-the-sword",
       "path": "games/onimusha-way-of-the-sword",
       "status": "runtime-confirmed-scoped",
-      "milestone": "Karin PicodraTech 替换宫本武藏 v1.11.0（几何与次级物理实机确认）；女漂泊者 v0.1.0：改写 fbxskel 平移保留源比例 + 全身自发光母材质，agent 本机实机待机/跑步",
-      "date": "2026-12-12",
+      "milestone": "Karin PicodraTech 替换宫本武藏 v1.11.0（几何与次级物理实机确认）；女漂泊者 v0.1.0：改写 fbxskel 平移保留源比例 + 全身自发光母材质，agent 本机实机待机/跑步；Ramune SilkKitsune / VRM v0.1.x：FACS blend shape 表情写入 + 3 LOD 脸、LilToonRE 私有母材质，普通形态 agent 本机实机，VRM v0.1.2 发光强度用户实机认可",
+      "date": "2026-12-13",
       "game_build": "24769601",
-      "topics": ["RE Engine", "mesh/gpuc 版本号反推", "MDF51 104-byte 头", "hybrid rest 闭包", "chain2 v17", "angleLimitDir 父骨系", "散装文件加载", "fbxskel 平移改写（源比例）", "自发光母材质 DXIL 补丁"],
-      "limits": ["PAK 路线在本 build 不可用，仅散装文件", "腿部绑带与嵌套链未实装", "大衣/耳机线穿模未实机检查", "手指与鞋底修复已发行但未单独签收", "女漂泊者：鬼形态、战斗、双手握持、过场未实机"]
+      "topics": ["RE Engine", "mesh/gpuc 版本号反推", "MDF51 104-byte 头", "hybrid rest 闭包", "chain2 v17", "angleLimitDir 父骨系", "散装文件加载", "fbxskel 平移改写（源比例）", "自发光母材质 DXIL 补丁", "面部 FACS blend shape 编解码", "blend shape 脸 ≥ 3 LOD", "母材质后缀 .mmtr.260605155 与原位补丁", "原生部件顶点塌缩屏蔽", "Fluffy 散装 ZIP 只放 natives"],
+      "limits": ["PAK 路线在本 build 不可用，仅散装文件", "腿部绑带与嵌套链未实装", "大衣/耳机线穿模未实机检查", "手指与鞋底修复已发行但未单独签收", "女漂泊者：鬼形态、战斗、双手握持、过场未实机", "Ramune：鬼形态、ch001_01 槽、战斗、过场、表情幅度未实机；末节指骨修复与自身骨架版仅离线验证", "REFramework nightly 01470 默认关闭散装加载，需手动打开"]
     },
     {
       "id": "monster-hunter-wilds",
       "path": "games/monster-hunter-wilds",
       "status": "runtime-confirmed-scoped",
-      "milestone": "Karin_Original 替换女装备 ch03_060_000 r6（BoneSystem 独立骨骼 + 表情映射 + chain2）",
-      "date": "2026-09-30",
+      "milestone": "Karin_Original 替换女装备 ch03_060_000 r6（BoneSystem 独立骨骼 + 表情映射 + chain2）；WatchCat / PicodraTech PT / SSF 的 lilToon 材质层（私有母材质 DXIL 补丁）",
+      "date": "2026-12-13",
       "game_build": "24705561",
-      "topics": ["RE Engine", "REFramework LooseTextureLoader 版本门槛", "标题前黑屏机理", "BoneSystem", "装备部位引擎挂点骨", "NRRO 粗糙度", "chain2 v14 / clsp 碰撞位", "1.042 MDF 合同迁移", "标题自测与负对照矩阵", "私有母材质 DXIL 补丁（lilToon 层，尾哈希重算）"],
-      "limits": ["表情幅度为估计值、未单独签收", "腰挂武器种类未逐一检查", "PAK 路线在新 REFramework 上未测", "自测只到标题画面"]
+      "topics": ["RE Engine", "REFramework LooseTextureLoader 版本门槛", "标题前黑屏机理", "BoneSystem", "装备部位引擎挂点骨", "NRRO 粗糙度", "chain2 v14 / clsp 碰撞位", "1.042 MDF 合同迁移", "标题自测与负对照矩阵", "私有母材质 DXIL 补丁（lilToon 层，尾哈希重算）", "游戏更新后私有母材质失效（原版母材质容器版本 4→5，后缀不变）"],
+      "limits": ["表情幅度为估计值、未单独签收", "腰挂武器种类未逐一检查", "PAK 路线在新 REFramework 上未测", "自测只到标题画面", "lilToon：旧 build 只到存档选择 / 主菜单画面；为 build 26623353 重建的 v3 / SSF v2 未实机"]
     },
     {
       "id": "dragons-dogma-2",
       "path": "games/dragons-dogma-2",
       "status": "runtime-confirmed-scoped",
-      "milestone": "Karin PicodraTech v1.3.0 / Karin Original v1.0.1 替换玩家角色（构建时注入网格 / 材质 / chain、表情、裙摆外倾角度限制）",
-      "date": "2026-10-11",
-      "game_build": "25290080",
-      "topics": ["RE Engine", "TU3.2 单包 KPKA feature 0x40", "mesh 260421070", "REE-Lib 自建 CLI", "pak_mods 注入", "PartSwap 构建时注入", "皮肤烘焙状态机改道", "体型编辑表", "joint 缓存重绑教训", "chain .55 angleLimitDirection", "链静止姿势回位", "非对称裙摆角度限制", "形态键 → 平移骨表情", "REFramework 开发控制台"],
-      "limits": ["只替换女性人类玩家（男性 / 兽人保持原样）", "过场 / 攀爬 / 死亡 / 角色编辑未测", "表情幅度与 Original 双马尾摆幅未单独签收", "依赖 REFramework nightly（实测 01424）"],
+      "milestone": "Karin PicodraTech v1.7.2 / Karin Original v1.0.3 替换玩家角色（构建时注入、过场替身、服装自发光、运动跟随）+ Karin Party v0.1.2 随从按槽位替换（不限性别 / 种族）",
+      "date": "2026-12-10",
+      "game_build": "26256634",
+      "topics": ["RE Engine", "TU3.2 单包 KPKA feature 0x40", "mesh 260421070", "REE-Lib 自建 CLI", "pak_mods 注入", "PartSwap 构建时注入", "皮肤烘焙状态机改道", "体型编辑表", "joint 缓存重绑教训", "chain .55 angleLimitDirection", "链静止姿势回位", "非对称裙摆角度限制", "形态键 → 平移骨表情", "REFramework 开发控制台", "chain 求解器阻尼主导 / angleLimitRadius 全锥角", "链不响应世界运动 → 脚本运动跟随", "链细分与加权骨预算", "Character_Default 自发光 EquiipmentVfxMap.a", "mmtr 着色器反射读取", "过场替身 CloneBuilder 识别与 TalkEventManager 测试接口", "随从 / NPC 槽位替换（男体 / 兽人 / PreBake 材质）", "PartSwapper.updateStatusOfBody 间歇关 parts", "4K 窗口实机自动化与存档安全"],
+      "limits": ["玩家 Mod 只替换女性人类（男性 / 兽人玩家保持原样）", "剧情过场未逐段播放；攀爬 / 死亡 / 角色编辑未测", "运动跟随手感、v1.6.0 头发参数、表情幅度、Original 双马尾摆幅未经用户签收", "发光只在夜间选定，白天亮度未验证", "Karin Party：雇佣随从、男性 / 兽人随从外观、性能、随从替身未测，无运动跟随，用户反馈未记录", "依赖 REFramework nightly（实测 01424）", "便携包仍是 v1.3.0 时的脚本"],
       "portable_kit": "portable-kits/dragons-dogma-2"
     },
     {
@@ -251,11 +252,11 @@
       "id": "assassins-creed-odyssey",
       "path": "games/assassins-creed-odyssey",
       "status": "runtime-confirmed-scoped",
-      "milestone": "Karin_Original 整体替换卡珊德拉 v8（Ubisoft Connect v1.5.6）：VisualMaster 去掉装备列、头部表与头发表去掉脸和发型，Karin 的 LOD0 / LOD1 原地顶替卡珊德拉专属的身体 LOD，4 个 ACD_Tex1 材质放进 patch_01 的 LOD0 数据文件；重建卡珊德拉专属的头发物理骨架 Hair_NEW（KP 骨 + Reflex3 type 21 记录）；下颌 / 眼睑 / 虹膜用绑定偏移杠杆蒙到头部骨架；原地追加安装到每一份副本（patch_01、SharedGroup_00、DLC forge）。模型与材质（v3 起）、双马尾 / 脸颊头发物理（v4）、v8 整体（眼睑挂褶骨、25° 闭合，常态稳定睁眼）经用户实机确认；v6 尾巴 / 耳朵的软化未单独评价；第二个模型 Karin_PicodraTech → 卡珊德拉 v1（2026-10-24）：每张图集一个 ACD_Tex1 材质并用图集自带的法线贴图（旋度测试定 G 的约定，头发图集翻转），180 根 KP 骨、107 条物理记录（耳机线 --attach 到双马尾），表情参数同 v8；只有离线核对（用户要求暂不做自主测试，没有安装）",
-      "date": "2026-10-24",
+      "milestone": "Karin_Original 整体替换卡珊德拉 v8（Ubisoft Connect v1.5.6）：VisualMaster 去掉装备列、头部表与头发表去掉脸和发型，Karin 的 LOD0 / LOD1 原地顶替卡珊德拉专属的身体 LOD，4 个 ACD_Tex1 材质放进 patch_01 的 LOD0 数据文件；重建卡珊德拉专属的头发物理骨架 Hair_NEW（KP 骨 + Reflex3 type 21 记录）；下颌 / 眼睑 / 虹膜用绑定偏移杠杆蒙到头部骨架；原地追加安装到每一份副本（patch_01、SharedGroup_00、DLC forge）。模型与材质（v3 起）、双马尾 / 脸颊头发物理（v4）、v8 整体（眼睑挂褶骨、25° 闭合，常态稳定睁眼）经用户实机确认；Karin_PicodraTech（2026-10-24 v1 离线；12-15 v2 贴图转烘）；2026-12-13 → 12-16 的 lilToon 层：LOD0 里内嵌 ACD_Tex1 的私有模板副本（新 ID、自己的模板哈希），12 个 G-buffer 像素着色器（玩家走 instanced 排列）换成自写 HLSL，每个 Unity 材质一类参数（法线朝太阳弯的卡通明暗、阴影色、matcap、边缘光、上行脉冲的发光线、源 UV 电路流光、抖动渐隐）；发光拆成受光色相 + 约 3e-5 × 旧值的无光照份额（着色器读不到曝光，在暗墓里 8 档扫描选值）= PicodraTech v3；配置驱动的 Karin_WatchCat v1.1（rim-UV 渐变自发光）与 Karin_UnendingFlame v1 / v1.1（源 UV 取自原始 Unity FBX，v1.1 换成 unitypackage 的真实参数）。PicodraTech v3、WatchCat v1.1、UnendingFlame v1 由 agent 在测试机上看过加载、外观和物理（未调），UnendingFlame v1.1 只做了离线核对，用户尚未评价这几个交付版",
+      "date": "2026-12-16",
       "game_build": "Ubisoft Connect product 5059, v1.5.6 (ACOdyssey.exe, forge v28)",
-      "topics": ["forge v28 索引行与名字表（名字表存数据文件名）", "覆盖顺序 patch_01 > dlc_<n> > SharedGroup_00 与「每一份副本」", "DLC 身体容器是 LODSelector 空壳", "原地追加安装：改指 20 字节索引行与名字表大小、状态先写、截断卸载", "不论装备的整角色替换：VisualMaster 的 Outfit 列", "头发表的发型列与 DynamicResources", "LOD2–4 共用女性身体不替换", "ACD_Tex1：法线 B 金属度 A 光泽度、Mask0 类型 12", "皮肤 / 服装模板吃编码贴图", "AnvilToolkit 1.3.6 无界面驱动：奥德赛 schema、顶层 mip 对话框、内联 mip 模板", "compile-xml 空引用填充字节修补", "奥德赛与影的坐标系差 90°", "导入格式 v4、≤ 255 骨", "Reflex3 旧格式 blob 与 type 21 Physics 记录", "KP 物理骨局部 +X 沿链", "绑定偏移杠杆蒙皮（下颌、眼睑、虹膜）", "虹膜挂视线骨而非眼窝骨", "每根眼睑骨与眯眼 / 睁大 / 视线跟随 / 扭转姿势共用", "不对称诊断构建与录像逐帧测量", "多骨抵消不可行（每顶点 14–18 根骨）", "增益取舍：常态稳定 vs 完整眨眼", "可重新部署包：注册表定位游戏目录", "物理参数表按键合并、前缀匹配（宽行的 off / step 会漏进具体的行）", "--attach：一条链挂到另一条上、不写自己的约束", "Reflex3 A 摆角的正负方向未确认（独眼巨人裙前片 A [0, 0.38] 是唯一的单侧样本）", "法线贴图 G 约定的旋度测试（原版 < 0）", "图集法线：空白先填平再缩小，否则 UV 岛边缘出接缝", "两次构建的 .data 容器字节不同，解包后比内部文件"],
-      "limits": ["眨眼预计只闭约 20–35 %（按 v7d 量出的褶骨峰值 5–9° ÷ 25° 换算，有意取舍）", "对话 / 过场表情未测", "DLC 区域与年老的卡珊德拉未测", "4K 贴图未做", "v6 尾巴 / 耳朵软化未经用户单独评价", "弓和箭袋仍显示", "嘴的幅度小、未专门调", "只验证了 Ubisoft Connect v1.5.6", "Karin_PicodraTech v1 未实测（物理参数、头发法线翻转、190 骨 / 107 约束）", "ACD_Tex1 没有自发光输入"],
+      "topics": ["forge v28 索引行与名字表（名字表存数据文件名）", "覆盖顺序 patch_01 > dlc_<n> > SharedGroup_00 与「每一份副本」", "DLC 身体容器是 LODSelector 空壳", "原地追加安装：改指 20 字节索引行与名字表大小、状态先写、截断卸载", "不论装备的整角色替换：VisualMaster 的 Outfit 列", "头发表的发型列与 DynamicResources", "LOD2–4 共用女性身体不替换", "ACD_Tex1：法线 B 金属度 A 光泽度、Mask0 类型 12", "皮肤 / 服装模板吃编码贴图", "AnvilToolkit 1.3.6 无界面驱动：奥德赛 schema、顶层 mip 对话框、内联 mip 模板", "compile-xml 空引用填充字节修补", "奥德赛与影的坐标系差 90°", "导入格式 v4、≤ 255 骨", "Reflex3 旧格式 blob 与 type 21 Physics 记录", "KP 物理骨局部 +X 沿链", "绑定偏移杠杆蒙皮（下颌、眼睑、虹膜）", "虹膜挂视线骨而非眼窝骨", "每根眼睑骨与眯眼 / 睁大 / 视线跟随 / 扭转姿势共用", "不对称诊断构建与录像逐帧测量", "多骨抵消不可行（每顶点 14–18 根骨）", "增益取舍：常态稳定 vs 完整眨眼", "可重新部署包：注册表定位游戏目录", "物理参数表按键合并、前缀匹配（宽行的 off / step 会漏进具体的行）", "--attach：一条链挂到另一条上、不写自己的约束", "Reflex3 A 摆角的正负方向未确认（独眼巨人裙前片 A [0, 0.38] 是唯一的单侧样本）", "法线贴图 G 约定的旋度测试（原版 < 0）", "图集法线：空白先填平再缩小，否则 UV 岛边缘出接缝", "两次构建的 .data 容器字节不同，解包后比内部文件", "材质模板 → *_DX11 forge 里的 CompiledMaterialTemplateContainer，XML 往返逐字节相同", "UCodeHash = MurmurHash3_x86_32(整个 DXBC, seed 0)，代码数组按哈希排序", "原版 ACD_Tex1_ParallaxEmissive 一驻留就让 Karin 崩溃；只被 Karin 引用的区域模板不会按需驻留", "在 LOD0 数据文件里内嵌 ACD_Tex1 的私有模板副本（新 ID、自己的 MaterialTemplateHash）", "玩家角色走 instanced 的 G-buffer 排列，12 个 PS 全换", "G-buffer o4 = 自发光 × globalLightingScale.x；cb0 里有时间、太阳方向、玩家位置，没有曝光", "ScaleU 的 ulp 当作每材质模式；Mask0 G 存材质类别，按 Load 取最近 texel", "卡通明暗：把 G-buffer 法线朝太阳弯", "曝光安全的自发光：受光色相 + 极小的无光照份额，暗处扫描选值", "抖动镂空关闭材质的 ZPrePassEnabled", "源 UV 细线流光：线性字节条带 + 膨胀 + 增益", "rim-UV 渐变自发光按 |N·V| 取 Mask0 里的渐变格", "VRM / 原始 Unity FBX → 每三角形的源 UV 与 Unity 材质；unitypackage 导出 lilToon 参数", "配置驱动的多模型流水线与每页 8 类的合并", "上游贴图更新转烘进旧图集布局，网格 / 物理不动", "SM5 小解释器对比原版与替换 PS；先验证模拟器本身", "包内自带裁剪的嵌入版 Python、双 payload（lilToon / 基础版）、包之间按状态文件切换"],
+      "limits": ["眨眼预计只闭约 20–35 %（按 v7d 量出的褶骨峰值 5–9° ÷ 25° 换算，有意取舍）", "对话 / 过场表情未测", "DLC 区域与年老的卡珊德拉未测", "4K 贴图未做", "v6 尾巴 / 耳朵软化未经用户单独评价", "弓和箭袋仍显示", "嘴的幅度小、未专门调", "只验证了 Ubisoft Connect v1.5.6", "PicodraTech / WatchCat / UnendingFlame 的物理链未调、未经用户评价；眨眼未专门检查", "lilToon 交付版（PicodraTech v3、WatchCat v1.1、UnendingFlame）只有 agent 的实机截图，用户尚未评价；PicodraTech v3 的发光未在白天复看", "UnendingFlame v1.1 未进游戏", "PE 模板崩溃原因、自己的 MaterialTemplateHash 是否必要未查清", "没有描边；卡通明暗只按太阳方向", "lilToon 着色器与脚本未并入便携包"],
       "portable_kit": "portable-kits/assassins-creed-odyssey"
     },
     {
@@ -281,14 +282,24 @@
       "portable_kit": "portable-kits/assassins-creed-syndicate"
     },
     {
+      "id": "assassins-creed-shadows",
+      "path": "games/assassins-creed-shadows",
+      "status": "runtime-load-pass-scoped",
+      "milestone": "女漂泊者（《鸣潮》校服 MMD 模型，PMX）整体替换奈绪江 v1.8（Steam BuildID 24716659）：身体槽 LODSelector 去流式、Rover 的三级 LOD 原地顶替宿主容器里的 LOD2–4，脸 / 眼 / 牙、头发、眉、服装与护甲列去掉（武器保留），四个奈绪江 Iconic 供体材质改写成 ACR_Generic；新的 DataPC_boot_patch_03.forge 一个文件安装，新的跨文件引用必须加 prefetch；PMX 的 815 根骨精简进 255 骨，100 个 Reflex3 Physics v5 约束写进奈绪江的头发物理骨架（状态块必需、没有碰撞 → 单侧限位 + 裙子跟大腿 / 裙摆骨 / 下臀偏骨盆 / 后裙抄臀部的蒙皮链），绑定偏移杠杆做下颌、上眼睑、眼球。v1.8 查明脸上网点、整体发暗和嘴部暗椭圆的根因：texconv -keepcoverage 把脸部图集 mip 1–5 的不透明皮肤 alpha 压到 215–136，被 ACR_Generic 的抖动 alpha 镂空；v1.5（供体 Mask1）、v1.6（兜帽面罩）、v1.7（卡通法线）三个假设被实机否定；agent 在测试 PC 上以单变量 A/B 量化确认网点消失、脸与大腿同亮。加载与外观、删长辫（v1.2）、跑停时后裙盖住臀部（v1.3）由 agent 实机；前置 Karin 系列（比例、物理运行、眨眼、眼球、弥助对话过场预设）经用户实机确认",
+      "date": "2026-11-26",
+      "game_build": "PC Steam App 3159330, BuildID 24716659 (release notes label in-game 1.1.13; ACShadows.exe, forge v42)",
+      "topics": ["forge v42 启动链：新的 DataPC_boot_patch_03.forge 压过旧副本，patch 元数据以 patch_02 为父，pack-forge 后修文件头标志", "prefetch 依赖：数据文件只在被已加载的数据文件列出时才加载，缺了整片品红", "不论装备的整体替换：身体槽 LODSelector 宿主、去流式、表列删除", "ACF_CHR_Customization 不吃反照率 → 供体材质改写成 ACR_Generic", "ACR_Generic 采样纹理组第 7 槽（供体 Mask1）", "ACR_Generic 的 DirtheredAlpha：alpha < 1 画成屏幕格子抖动镂空", "texconv -keepcoverage 按一个因子压低整级 mip 的 alpha；逐 mip 检查 mip-0 不透明纹素的最小 alpha", "无损 1:1 裁图与格子周期检验（每 5 像素 1 个），2×2 假设造成假阴性", "Reflex3 Physics v5：状态块（CTID / WEGT）必需、正文偏移、摆角约定（y 符号未确认）、无身体碰撞", "参数表第一条匹配生效、前缀匹配（KP_Ear 吃到 KP_Earring）", "物理只在游戏时间流动时运行，菜单里约 80 ms 停住", "没有碰撞时靠蒙皮：skirt_follow、裙摆骨、butt_blend、skirt_butt_match，离线姿势集量化穿模", "PMX 源：MMD 骨名映射、物理链隔节精简进 255 骨、形态键映射、高光叠层烘焙", "绑定偏移杠杆（下颌、上眼睑、眼球）与 --lid-gain（源模型上下眼睑都动）", "卡通法线换几何法线（不是网点原因）", "DialogueVisualOverridePreset 按对象身份替换过场头部（弥助）", "借用玩家视觉树的 NPC：标签孪生行与原版克隆（新 ID、新 SkeletonKey）", "同步盘改写 forge 零尾：按清单哈希核对，清零尾部恢复", "测试 PC 共享桌面、远程链路大文件、Ubisoft Connect 登录、暂停菜单做脸部 A/B"],
+      "limits": ["v1.8 的网点修复只由 agent 在测试 PC 的暂停菜单与一个黄昏场景里量化确认；用户在原先游玩中看到网点的机器上没有复查记录", "Rover 的眨眼幅度、眼球、对话口型、过场未实机", "v1.4 的侧飘带自由物理（接受穿模）未实机；耳坠 / 臂饰 / 领结 / 后蝴蝶结参数未单独看", "深蹲时大腿根少量穿前裙、后腿大幅后蹬碰后裙下缘、骨盆扭转时臀部越过中线：已知限制", "过场 NPC 视线偏低（原因未查明）", "黑潮章节 Eamon / Nirmala 的孪生行与克隆只做了离线核对", "商城外观的行、遮脸头盔状态、04_Hair_Naoe 不加载物理骨架的行未检查", "只验证了 Steam BuildID 24716659；Ubisoft Connect 版未测", "源模型条款禁止再分发，发行包仅限个人使用；本库只有文档，没有便携脚本"]
+    },
+    {
       "id": "hogwarts-legacy",
       "path": "games/hogwarts-legacy",
       "status": "runtime-confirmed-scoped",
-      "milestone": "Karin_Original 替换黑魔法套装：更新后网格格式补丁（section uint32 + 参考姿势写回）、TPS 拟合、借用游戏材质实例（女版按字节克隆到 _F 路径）、部件数据资产注入 AnimClass 跑 CopyPose → AnimDynamics 次级物理、56 个 HL 同名形变表情，用户实机确认；女巫版 v1.0 玩几分钟后崩溃（网格带了骨架外的骨），v1.1 修复后用户实机未再崩溃",
-      "date": "2026-10-23",
-      "game_build": "1613387 (Steam buildid 20773316)",
-      "topics": ["UE 4.27 Phoenix", "IoStore + retoc to-legacy / to-zen", "~mods zzz_*_P", "2025-01 更新：FSkelMeshRenderSection 多一个 uint32", "参考姿势按 JSON 写回", "UMaterialInterface 尾部 20 字节哈希：不新建材质实例", "材质实例按字节克隆到空闲路径", "原版 UE 4.27 占位工程 cook", "装备外观 / 角色部件数据资产", "袜子部件承载腿部皮肤", "发型 MeshOverrides 指回默认网格", "无 AnimClass 的部件不跑后处理蓝图", "数据资产注入 AnimClass", "编辑器插件生成 CopyPoseFromMesh → AnimDynamics 蓝图", "AnimDynamics 单骨节点与集中杆模型", "离线手感模型（峰值 / 过中心 / 收敛时间）", "面部姿势资产按名字驱动形变", "自定义法线随 TPS 迁移", "网格骨必须都在引用的骨架里", "崩溃转储分析（minidump + .pdata + 反汇编）", "捏脸预设表与发廊限制"],
-      "limits": ["男版物理和表情无实机反馈，未按 v1.1 规则重建", "过场特写、战斗大动作、坐下、骑乘未专门测试", "裙片之间无碰撞，大动作下大腿可能穿出", "拉起兜帽时双马尾可能穿模", "崩溃的代码级原因（-1 索引）是推测", "脸型只能在创建角色时选"],
+      "milestone": "Karin_Original 替换黑魔法套装：更新后网格格式补丁（section uint32 + 参考姿势写回）、TPS 拟合、借用游戏材质实例（女版按字节克隆到 _F 路径）、部件数据资产注入 AnimClass 跑 CopyPose → AnimDynamics 次级物理、56 个 HL 同名形变表情，用户实机确认；女巫版 v1.0 玩几分钟后崩溃（网格带了骨架外的骨），v1.1 修复后用户实机未再崩溃。v1.2（2026-12-08，游戏版本 2206568）：给已有实例加 MM_Prop 默认排列的 Emissive Map / Emissive Brightness，克隆已 cook 的贴图换 mip，虹膜和丝带发光经用户实机确认；重建流水线后做出互斥变体 PicodraTech v1.0、SSF v1.1（图集拼页、机械翼补背面），头部 runtime-load-pass，服装待用户复查",
+      "date": "2026-12-09",
+      "game_build": "1613387 (Steam buildid 20773316) for milestones 1-2 and v1.0/v1.1; 2206568 (Steam buildid 26707981) for v1.2 emissive and the PicodraTech / SSF variants",
+      "topics": ["UE 4.27 Phoenix", "IoStore + retoc to-legacy / to-zen", "~mods zzz_*_P", "2025-01 更新：FSkelMeshRenderSection 多一个 uint32", "参考姿势按 JSON 写回", "UMaterialInterface 尾部 20 字节哈希：不新建材质实例", "材质实例按字节克隆到空闲路径", "原版 UE 4.27 占位工程 cook", "装备外观 / 角色部件数据资产", "袜子部件承载腿部皮肤", "发型 MeshOverrides 指回默认网格", "无 AnimClass 的部件不跑后处理蓝图", "数据资产注入 AnimClass", "编辑器插件生成 CopyPoseFromMesh → AnimDynamics 蓝图", "AnimDynamics 单骨节点与集中杆模型", "离线手感模型（峰值 / 过中心 / 收敛时间）", "面部姿势资产按名字驱动形变", "自定义法线随 TPS 迁移", "网格骨必须都在引用的骨架里", "崩溃转储分析（minidump + .pdata + 反汇编）", "捏脸预设表与发廊限制", "MM_Prop 默认排列的 Emissive Map / Emissive Brightness", "给已有材质实例追加非静态参数（尾部哈希不动）", "克隆已 cook 的贴图并逐 mip 换数据（不用 UE）", "一个实例一个亮度：相对强度烘进发光贴图", "mod 包连同游戏 Paks 转回 legacy、删合并进来的 .ubulk", "借来的实例单面：开放单层片补反向背面", "7 页图集拼进 5 个实例（2048 格、纯色岛、纯色发光格）", "遮罩跨 UV 搬运：按三角形 / 按 UV 岛配对", "源模型预处理：隐藏的 0.01 父级缩放、骨架对象名 Hips、Unity 骨名转 VRM", "从发行产物反推骨架、默认参数重建并逐顶点对照", "每模型拟合参数 dyn_prefix / dyn_static / hl_parent / groups", "互斥变体包", "主菜单不接受 agent 输入：头部 agent 查、服装用户查"],
+      "limits": ["男版物理和表情无实机反馈，未按 v1.1 规则重建", "过场特写、战斗大动作、坐下、骑乘未专门测试", "裙片之间无碰撞，大动作下大腿可能穿出", "拉起兜帽时双马尾可能穿模", "崩溃的代码级原因（-1 索引）是推测", "脸型只能在创建角色时选", "2206568 上未重新 dump 原版网格核对格式，也未重做 10 分钟闸门", "发光的光照条件未记录；贴图 × 亮度的着色语义未经反编译确认", "PicodraTech 服装未在游戏里看过", "SSF v1.1 机械翼背面待复查；变体的物理、表情、服装发光强度无实机评价", "两个变体包同时安装时的行为未测", "12 月的脚本未迁入便携工具包"],
       "portable_kit": "portable-kits/hogwarts-legacy"
     },
     {
@@ -345,6 +356,16 @@
       "topics": ["3DMigoto 绘制替换（K300 归档里没找到玩家装备模型）", "Mod Enabler 只在运行 CommandListN2General 的着色器上匹配 TextureOverride：每个画隐藏部件的着色器都要挂钩", "不挂全屏后处理 PS（沿用旧 IB，整屏黑）", "蒙皮 VS 73278b6e cb0 布局：5 行头、每条目 3 行、上一帧调色板、长度行 780", "u8 BLENDINDICES × 3：一个调色板 ≤ 85 根，两个合并调色板在 drawindexed 之间切 vs-cb0", "宿主绘制（右护手 / 原版脸）+ 按全局骨号拼合并调色板", "关卡绘制顺序：帧计数（max_executions_per_frame = 1）+ 帧戳 + 匀速外推 M = C·P⁻¹·C", "影子 VS 的两种 cb0 布局", "d3dcompiler_46 拒绝多分量类型 UAV 读（X3676）：结构化缓冲 + 同 DLL 编译检查", "帧分析跳过 Mod 覆盖（$dump_modded_meshes）", "跨绘制矩阵相等认骨、父子矩阵解关节", "按特征点逐轴缩放平移对齐后迁移面部权重", "形态键眨眼：计算着色器读眼睑骨下落量写动态顶点缓冲", "Mod 自己的弹簧链（Verlet、惯性、滞后上限、偏角限幅、定长、胶囊碰撞）", "裙子权重场：抄身体 + 往裙摆渐变到大腿；裙摆链锚到权重场", "离线测试台：sim_a.hlsl 的 Python 移植 + 减速跑 / 停步 / 转身 / 侧闪 / 扭胯", "存档：仁王1 加密（子密钥 0x40）、固定布局、外观字段 +2、装备表、4 个完整性标志", "版本依赖：着色器 / IB 哈希只对 1.25 验证"],
       "limits": ["只在 1.25 首发版上测过，Steam 当前版本（1.27 / 1.28.x）未测；哈希变了 Mod 不生效", "只认女性、长马尾、测试存档的脸和五件隼套装外观；角色编辑器里各项选的是哪一个未记录", "鬓发 / 裙摆物理（build4）和调软的狐尾（build5）没有 agent 录像，只有用户看后的「不错」", "张嘴等眨眼以外的表情、过场、多人、高于 60 fps 未测", "半透明时显示原版角色的现象出现过一次，未复现", "换装器未在别人的存档、没拿到过隼套装的存档和 Steam 云同步下实测"],
       "portable_kit": "portable-kits/nioh-2"
+    },
+    {
+      "id": "batman-arkham-knight",
+      "path": "games/batman-arkham-knight",
+      "status": "mixed-runtime-confirmed-and-open-issues",
+      "milestone": "Karin 作为新的可选蝙蝠侠皮肤（DLC 文件夹新增皮肤槽，不改原文件）。Karin_Original v0.1→v0.5.11：混合骨架把哈莉 DLC 的网格、布娃娃和 RFlaps 导入蝙蝠侠 70 年代包借次级物理，修好布娃娃缺 Spine3 的倒地崩溃和皮肤 MIC 的顶点色位移；狐耳、袜口与大腿、不眨眼的 v0.5.11 经用户实机确认，2026-12-15 撤下。Karin_PicodraTech v1.2.5 / Karin_WatchCat v1.1.4（2026-12-16）：偏移骨 KO_* 保留 Karin 自己的比例（镜像表项必须恒等，否则镜像动画翻 180°），身体网格与头网格骨架一致性检查（狐尾折叠的真因），私有着色器（新 id = 前缀 + 以前缀为种子的 DXBC CRC、重写记录尾部绝对偏移）承载 lilToon 层，贴图组 CharacterHigh 2048 上限改到 Character 4096，10 节双马尾 / 狐尾链；游戏内探针证实 RFlaps 在世界空间模拟，放宽 Anim 半径加粒子阻尼后有运动跟随；VRM 鞋底低于原点整体抬高。v1.2.5 / v1.1.4 由 agent 在测试机目测（运动跟随、鞋底、右脚不穿鞋），v1.2.2 的蝴蝶结、双马尾、脖子修复经用户确认，手感待用户签收",
+      "date": "2026-12-16",
+      "game_build": "Steam app 208650 build 13250859 (UE3 package ArVer 863 / LicenseeVer 32995)",
+      "topics": ["DLC\\313100 新皮肤槽：BmGame.ini ShowcaseItems、UTF-16LE GFxUI.int、包名前缀决定角色、包内改名", "备份不能留在 DLC 下（会被当成另一个皮肤包）", "RAddContentPlayerCharacterMesh 字段与 +0xA0 打包 bool", "无披风格：黑 Cape_A 裁掉 APEX 披风", "UPK Explorer 2.5.7.0 无头 CLI upkcli：import / insert-bones / setprops / offsets", "FBX 导入器：忽略节点变换、删空材质槽、合并重合面、根骨转 180°、按 FBX 父骨写局部但保留包父索引", "混合骨架：哈莉 1190 个对象导入 70 年代包", "布娃娃缺 Spine3 body 的 −1 索引崩溃", "bAnimRotationOnly=false：偏移骨 KO_* 保留自身比例", "偏移骨镜像表：ShuffleRotation 228 / FlipRotation 0，mirror_check", "身体网格按头的组件空间变换、自己的 RefSkeleton 蒙皮，skel_check", "RFlaps 属性偏移（Engine.upk）与 Anim 约束半径", "RFlaps 世界空间模拟（极端探针）", "空闲裙链两两接成 10 节链，断横向约束", "AnimTree PositionConstraint 钉住 jiggle rig 根", "边缘风让双马尾向后飘（推断）", "FaceFX 骨链接格式；改 FaceFX 从未生效", "按形态键求解 FcFX 权重，不眨眼", "SKIN_DECOWL：Cowl_Mask、微法线、顶点色位移", "SeekFreeShaderCache 布局与私有着色器（id CRC、尾部 +72/+76 绝对偏移、私有键、两个 base pass PS）", "G-buffer 输出与 cb1[31].x 游戏时间", "lilToon MASK / AUX / LAYER 层贴图、探针像素、PF_A8R8G8B8 载荷字节序", "PIL 预乘缩放陷阱、aux.* 保留名", "TEXTUREGROUP_CharacterHigh 2048 上限", "lilToon 透明部件烘焙进不透明贴图", "模型更新：骨名改名、FBX 比 Unity 烘焙网格多几何、鞋底低于原点", "测试机：失焦暂停、菜单记住上次选项、Photo Mode 限制、GFXSettings UTF-16LE 无 BOM、按键前台守卫", "Steam Cloud 存档登记（remotecache.vdf）"],
+      "limits": ["v1.2.5 / v1.1.4 只有 agent 目测，物理手感未经用户签收", "表情只做了离线仿真，未在游戏里检查；不眨眼", "卡通光照（要改全局延迟光照）跳过", "WatchCat 带披风格只确认能列出", "袖子、腰带飘带等小部件没有物理（无空闲 rig）", "改 FaceFX 不生效的原因未查明", "剧情强制换战衣段落、驾驶、水中、过场切镜头未测", "只验证了 Steam build 13250859", "脚本未进便携包（upkcli 依赖 UPK Explorer 私有程序集）"]
     }
   ]
 }

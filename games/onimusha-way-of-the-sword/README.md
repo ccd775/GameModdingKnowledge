@@ -11,6 +11,16 @@ v1.11.0）。所有具体后缀号、骨数、偏移和参数都是 `build-sensi
 版本号、MDF51 头部布局、chain2 版本和加载路线都不同，**不能直接套用 RE4R 的常量**。
 本作独有的主要贡献是 **chain2 v17 次级物理的完整读写与调参方法**。
 
+## 状态（build `24769601`）
+
+- Karin PicodraTech v1.11.0：几何与次级物理 `runtime-confirmed`（用户实机）。
+- 女漂泊者 v0.1.0（2026-12-12）：普通形态待机、跑步 `runtime-load-pass`（agent 本机）；合掌时两手
+  交错 `runtime-rejected`（用户截图）；鬼形态、战斗、过场未测。
+- Ramune（2026-12-12/13）：SilkKitsune 与 VRM 的 v0.1.0 普通形态 `runtime-load-pass`（agent 本机，
+  含脸的 FACS 表情、LilToonRE 私有母材质、御守屏蔽）；v0.1.1 的末节指骨修复 `offline-accepted`；
+  VRM v0.1.2 的发光强度 `runtime-confirmed`（用户实机）；自身骨架版 OwnSkeleton v0.1.0
+  `offline-accepted`，未运行；鬼形态从未在游戏里看到。
+
 ## 核心方法
 
 - 先反推当前 build 的资源版本号（Mesh/GPUC 后缀由 PAK TOC 的 murmur3 对反推），
@@ -31,6 +41,12 @@ v1.11.0）。所有具体后缀号、骨数、偏移和参数都是 `build-sensi
   项目三次返工的共同原因。
 - 生产构建器一旦冻结就不再改，能力扩展走**运行时注入的版本化 runner**；每个发行版
   有自己的打包器，旧打包器保持冻结以维持旧版可复现。
+- 脸可以保留原生 FACS blend shape 段、把源表情写进去（RE Mesh Editor 读写不了这一段，需要
+  自写编解码器）；带这一段的脸 Mesh **至少 3 个 LOD**，否则整张纯黑。见技术合同 §8。
+- 私有母材质（lilToon 层、自发光）按游戏实际请求的后缀发（本 build `.mmtr.260605155`），补丁容器
+  原位放回并重写每个容器的缓存键。见技术合同 §9。
+- 散装加载要显式打开：REFramework nightly `01470` 默认关闭；后缀、要屏蔽的原生部件都用
+  REFramework 的已访问文件日志确认。见验证与发布 §1。
 
 ## RE Engine 跨作参考
 
@@ -48,14 +64,19 @@ REFramework 找不到 `sha3_rsa_code_start` 时未加密 PAK 被忽略，没有 
 
 ## 阅读入口
 
-- [技术合同](TECHNICAL_CONTRACTS.md)：资源版本、槽位、骨骼与网格导出合同
+- [技术合同](TECHNICAL_CONTRACTS.md)：资源版本、槽位、骨骼与网格导出合同，面部 blend shape 段，
+  母材质后缀与 lilToon 移植
 - [骨骼与几何](RIG_AND_GEOMETRY.md)：hybrid 闭包、方向重定向、末节指骨、地面接触
 - [chain2 次级物理](CHAIN2_PHYSICS.md)：v17 格式、字段语义、调参方法
-- [验证与发布](VALIDATION_AND_RELEASE.md)：加载路线、闸门、打包器血统、确定性
+- [验证与发布](VALIDATION_AND_RELEASE.md)：加载路线、闸门、打包器血统、确定性、本机实机测试纪律、
+  Fluffy 打包
 - [排障手册](TROUBLESHOOTING.md)：症状导向的定位表与已被证伪的捷径
 - [案例：Karin PicodraTech 替换宫本武藏](cases/MUSASHI_KARIN_PICODRATECH.md)
 - [案例：女漂泊者（校服，自发光）替换宫本武藏](cases/MUSASHI_ROVER_SCHOOL.md)：改写 fbxskel
   保留源比例、MMD 贴花抬升、全身自发光母材质
+- [案例：Ramune（SilkKitsune 和服 / VRM 外观）替换宫本武藏](cases/RAMUNE_SILKKITSUNE.md)：
+  放弃 avatar 优化器、FACS blend shape 写入与 3 LOD 脸、LilToonRE 移植、自写 GLB 读取、屏蔽原生
+  御守、自身骨架版、本机测试纪律与 Fluffy 打包
 - 跨作：[RE Engine 骨架比例与运行时 base pose](../../references/RE_ENGINE_SKELETON_PROPORTIONS.md)
 
 ## 公开边界

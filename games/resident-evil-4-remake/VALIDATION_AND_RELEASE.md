@@ -207,9 +207,12 @@ SHA-256
 
 ## 11. 打包闸门
 
-Fluffy 兼容的包，根目录通常是 `modinfo.ini`、说明文档、`manifest.sha256` 和 `natives/`。要验证：
+Fluffy 会把 ZIP 里的每个条目都复制进游戏目录（在 Onimusha 的 Fluffy 日志里观察到；RE4 上为 `reference-inferred`）。
+交付 ZIP 根目录只放 `natives/` 和 `modinfo.ini`，名字不带 build id；README、逐文件 manifest 和报告作为旁文件放在 ZIP 旁边
+（`<zip>.README.md`、`<zip>.manifest.sha256`），build id 写进 README（[Ramune Leon](cases/LEON_RAMUNE_SALTLINE.md) 第 6 节）。
+其余门禁不变，要验证：
 
-- 没有多套一层的候选目录；
+- 没有多套一层的候选目录，ZIP 里除了 `natives/` 和 `modinfo.ini` 没有别的条目；
 - 相对路径规范且安全；
 - 暂存路径集合完全一致，没有多余文件；
 - 需要字节确定时，条目顺序、时间戳、压缩方式固定；
@@ -251,6 +254,11 @@ Fluffy 兼容的包，根目录通常是 `modinfo.ini`、说明文档、`manifes
 实机证据是 `case-derived`。在那次过渡时用运行时路径命中来确定路线归属，不要从章节或变异语义推断。
 Krauser r10 在第 11 章通过，但没有覆盖第 14 章 `chf700` 的 Figure / 事件路径；r11 闭合并解除了这个单独的阻挡
 （见 [Krauser 案例](cases/KRAUSER_KARIN_SSF.md)）。
+
+**本机简单测试**（获准由 agent 在本机测试时）：只看 Extras 展示模型（奖励内容 → 游戏模型），不进佣兵或主线；佣兵打完一局会写存档。
+主菜单会记住上次位置，每一步都截图确认。存档里没解锁的角色：把它的 `figuremodel_*.pfb.17` 复制到已解锁槽位的路径，
+对象名按同长度 UTF-16 改成槽位名，覆盖式安装，测完按哈希卸载。换槽后头发不显示，所以这只能证明展示路线的外观。
+窗口被遮挡时用 `PrintWindow(PW_RENDERFULLCONTENT)` 截图（[Karin_SSF lilToon](cases/KRAUSER_KARIN_SSF_LILTOON.md) 第 5、9 节）。
 
 反馈的记录规则（看不到的字段记 `not-observed`、画面方位和源骨分支分开、按上下文对应验收、逐路径保存安装目录快照、
 实机记录放在测过的包之外）见[证据与权威](EVIDENCE_AND_AUTHORITY.md) §7。

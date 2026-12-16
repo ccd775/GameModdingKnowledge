@@ -2,8 +2,9 @@
 
 Karin 的双马尾、侧发、刘海、脸颊发、丝带、鞋标、裙片、耳、尾巴用游戏自己的 Reflex3 物理：拟合时把这些骨链保留成 `KP_*` 骨，
 身体网格蒙在它们上面；再把卡珊德拉专属的头发骨架 `ACD_CHF_PLA_Hair_NEW` 重建成「Reference 起的父链 + KP 骨 + 每根模拟骨一条 Physics 约束」，
-替换它的每一份副本。v5 的骨架：121 根骨（21 根基础骨、100 根 KP 骨）、66 条物理记录。第二个模型 Karin_PicodraTech v1（2026-10-24，未实测）：
-190 根骨（10 根基础骨、180 根 KP 骨）、107 条记录（§6）。
+替换它的每一份副本。v5 的骨架：121 根骨（21 根基础骨、100 根 KP 骨）、66 条物理记录。第二个模型 Karin_PicodraTech v1（2026-10-24）：
+190 根骨（10 根基础骨、180 根 KP 骨）、107 条记录（§6）。2026-12-15 的 Karin_WatchCat（178 根骨、86 条）和 Karin_UnendingFlame（127 根骨、68 条）
+是首版估计，只粗看过（§7）。
 
 ## 1. 奥德赛的 Reflex3 blob（2026-10-19 解出，`build-sensitive`）
 
@@ -154,9 +155,25 @@ Hair_Tail.L,Hair_Tail.R,Tail_1,OuterA.L,OuterB.L,OuterC.L,OuterD.L,OuterA.R,Oute
 
 不做 `skirt_follow`：下摆片离中线 0.22–0.36 m，挂在大腿外侧。实机效果、A 的方向、190 根骨 / 107 条约束是否碰到引擎的上限都没有观察过。
 
-## 7. 未决
+## 7. Karin_WatchCat 与 Karin_UnendingFlame 的首版参数（2026-12-15，`case-derived`）
+
+两个模型各 21 个链根。双马尾、侧发、刘海、脸颊发、发带、狐耳、尾巴的名字能被 `DEFAULT_PARAMS`（v6）匹配，直接沿用；呆毛、胸、发簪流苏沿用 PicodraTech 的行；
+其余是新写的 `--params` 行（角度为弧度，`com_rel` 都是 0.6）。没有用 `--attach`。
+
+| 模型 | 骨架 | 新写的行（`KP_` 前缀） |
+| --- | --- | --- |
+| WatchCat | 178 根骨、86 条记录（KP 骨 173 根） | `MachineEar`（机械耳）、`Ribbon_Root`、`Jacket_Root`、`Jacket_0[1-4]_Const`、`Jacket_01_0[12]_`、`(Pelvis\|Spine)Strap_Const` 关（刚性跟随）；`JacketStrap` step 2、A / B ±0.25、gf 0.6；`Jacket_`（外套下摆片）step 2、A ±0.12、B ±0.3、gf 0.5；`(Pelvis\|Spine)Strap` step 2、A / B ±0.25、gf 0.6 |
+| UnendingFlame | 127 根骨、68 条记录（KP 骨 115 根） | `Ornaments_Root`、`BeltRoot`、`CloakRoot` 关；`Necklace` A / B ±0.12、gf 0.5；`Sleeve`、`Belt` step 2、A / B ±0.25、gf 0.6；`Cloak_[ABC]L` step 2、A ±0.12、B [−0.6, 0.08]、gf 0.6；`Cloak_[ABC]R` step 2、A ±0.15、B [−0.5, 0.1]、gf 0.6 |
+
+- 先列链根：WatchCat 源骨架里 17 根骨名带 UUID 后缀，去掉后才能被参数行匹配（[构建流水线](BUILD_PIPELINE.md) §9）。
+  关掉的是链根和名字带 `_Const` 的骨，它们刚性跟随父骨；为什么选这几根，来源没有单独记录理由。WatchCat 的机械耳整组关掉（刚性）。
+- 披风片的 B 偏向一侧（向后摆得多），A 对称：A 的正负方向仍未确认（§1），做法和 PicodraTech 的外套下摆片一样。
+- 实机（agent，2026-12-16）：WatchCat 在黄昏、室内、墓穴里，外套、双马尾、尾巴没有乱飞或穿插；UnendingFlame v1 在火光室内，双马尾、尾巴、披风自然下垂
+  （`runtime-load-pass`）。**没有调过**：跑动、急停、战斗、骑马下的摆幅都没有专门看，用户也还没有评价。
+
+## 8. 未决
 
 - v6 尾巴 / 耳朵的软度等用户评价。
-- Karin_PicodraTech v1 的全部链都没有在游戏里看过（§6）。A 的正负方向（§1）要靠一个只给单侧 A 的诊断构建来确认（例如让一侧下摆片只许向外摆，看它往哪边去）。
+- Karin_PicodraTech 从 v2（2026-12-15）起作为玩家角色在游戏里跑过（agent 截图看外观、lilToon），但物理链没有单独评价（§6）；WatchCat / UnendingFlame 的参数是首版估计（§7）。A 的正负方向（§1）要靠一个只给单侧 A 的诊断构建来确认（例如让一侧下摆片只许向外摆，看它往哪边去）。
 - gf 的确切含义、其它记录类型、布料约束都没有解；只用了类型 21。
 - 没有给物理链加碰撞；头发与身体的穿插没有专门检查。

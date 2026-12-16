@@ -5,9 +5,10 @@
 
 ## 接手一个新任务前
 
-1. 核对游戏版本（主菜单右下角，本目录快照为 `1613387`）和 `appmanifest_990080.acf` 的 `buildid`（`20773316`）。
-   变了 → 先用 retoc + CUE4Parse 重新 dump 目标网格、`Biped_Skeleton`、目标材质实例和一个原版网格的 section，
-   与本目录的格式结论比较（[技术合同](TECHNICAL_CONTRACTS.md) §2）。
+1. 核对游戏版本（主菜单右下角）和 `appmanifest_990080.acf` 的 `buildid`。本目录的格式结论测于 `1613387` / `20773316`；
+   2026-12 的发光和变体测于 `2206568` / `26707981`（旧包照常加载，但格式没有重新 dump 比较）。
+   变了 → 先用 retoc + CUE4Parse 重新 dump 目标网格、`Biped_Skeleton`、目标材质实例（含发光参数的 GUID）和一个原版网格的 section，
+   与本目录的格式结论比较（[技术合同](TECHNICAL_CONTRACTS.md) §2、§3.1）。
 2. 确认 UE **4.27** 能跑 Python commandlet，编辑器插件能编译，HLMeshProbe 能以 `GAME_HogwartsLegacy` 读回原版网格
    （[构建流水线](BUILD_PIPELINE.md) §1）。
 3. 先看 `Phoenix\Content\Paks\~mods` 里装了什么。替换同一资产路径的 mod 会互相覆盖：一次只装一个，换装前把用户的包备份出来。
@@ -24,6 +25,10 @@
   `Saved\Crashes\<GUID>\` 里的 `CrashUserData.json`、`CrashContext.runtime-xml` 和 `.dmp` 才说明崩在哪里。
 - **不新建材质实例。** HL 的 `UMaterialInterface` 尾部有 20 字节的唯一哈希；借用游戏的材质实例、替换它们的贴图。
   需要不影响别的部件时，按字节克隆到游戏里没人用的路径（[技术合同](TECHNICAL_CONTRACTS.md) §3）。
+  **已有实例的非静态参数可以加、可以改**（发光就是这样加的，§3.1）；静态开关和双面改不了，开放的单层片要在网格上补背面（§3.3）。
+- **变体互相排斥。** Karin_Original、PicodraTech、SSF 三个包替换同一批资产路径：`~mods` 里一次只放一个，换之前把另一个挪走并备份。
+- **主菜单不接受 agent 的输入（`2206568`）。** agent 只能在主菜单检查头部；服装要用户读档看。报告里分开写谁看过哪一部分
+  （[构建流水线](BUILD_PIPELINE.md) §11）。
 - **UE Python 读出来的结构体是副本。** `mesh.get_editor_property('materials')` 的元素改了不会写回；建新列表整体 set，
   烘焙后用 CUE4Parse 核对每个槽（全身灰色棋盘格就是槽为空）。
 - **游戏自己的资产只做占位、不进包。** 骨架、物理资产、母材质、材质实例都按游戏路径建占位；组装时只收 `RiggedObjects/Characters/Human` 下

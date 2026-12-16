@@ -136,3 +136,5 @@ v7 之后对头部骨架的全面分析（`aco_pose_sim.py`）：**每一根会�
 - 嘴的幅度小、没有专门调；没有眉毛、脸颊和口型。
 - Karin_PicodraTech v1 用同一组参数（褶骨 25°、下颌 6°、虹膜挂视线骨），拟合报告眨眼 `explained` 0.985、杠杆 0.49 m，下颌 0.758；只有离线预览，
   上面几条对它同样成立，都没有实机确认（[案例](cases/KARIN_PICODRATECH.md) §3）。
+- Karin_WatchCat / Karin_UnendingFlame（2026-12-15）也用同一组参数：拟合报告眨眼 `explained` 0.985 / 0.982，下颌 0.758 / 0.760。两个模型 2026-12-16 都在游戏里跑过
+  （agent 看外观和物理），**眨眼、虹膜和嘴没有专门检查**，也没有离线的 `pose_preview.py` 记录（[WatchCat](cases/KARIN_WATCHCAT.md)、[UnendingFlame](cases/KARIN_UNENDINGFLAME.md)）。

@@ -25,6 +25,8 @@
 | 「can't create a GPU buffer」 | TU3.2 mesh 头部 +72 没写 shape-key buffer 大小 | 写入 |
 | 退出游戏时崩溃 / 卡住 | REFramework 01424 上游问题 | 无害；强杀时连 `CrashReport.exe` 一起杀 |
 | 两次 REFramework 异常处理递归崩溃（ntdll AV，栈在 dinput8） | 未定位，未见与 Mod 相关 | 记录，继续观察 |
+| 在开发控制台调 `PartSwapper.requestSwapForRebindingImpl()` → `app.UpperBodyTransformer.applyHandIK` 崩溃（build 26256634） | 与第一行同类：活角色上的重绑请求让缓存的 joint 失效 | 不要调用；`requestSwap(7)` 也不会重建身体，重建只能靠读档 |
+| 直接 `instantiate` 替身预制体（`CutSceneHumanClone` / `TalkEventHumanClone`）再 `requestBuild`，约 1 s 后崩在 `app.MaterialInterpolationBrainwash.addToList` ← `MaterialInterpolation.registToManager` | 缺 `TalkEventManager.registerClonePrefab(prefab, MaterialInterpolationUserData)`；关掉 Mod 也崩，与 Mod 无关 | 用 `app.TalkEventManager` 的替身接口生成（[运行时注入](RUNTIME_INJECTION.md) §9） |
 
 ## 2. 非崩溃症状
 
@@ -35,7 +37,7 @@
 | Karin 只显示一部分 | 身体 Mesh 默认只开 group 0 | `setPartsEnable(1..7, true)` |
 | 头发 / 装备 / 原头部叠在 Karin 身上 | 隐藏掩码被游戏改回 | hook `set_HideSwapObjects` 强制 8191；头部 `set_Enabled(false)` |
 | 链朝上飞 | `angleLimitDirection` 是单位四元数，或 `K_*` 骨 +X 不指向子骨 | [chain 物理](CHAIN_PHYSICS.md) §2 |
-| 尾巴下垂、双马尾不摆 | `K_*` 骨没有逐帧回位，链没有静止形状 | `CHAIN_REST_POSE` + 零重力弱弹簧 |
+| 尾巴下垂或水平杵着、双马尾不摆、耳机线回正慢又意外下垂（Original 早期版本；PicodraTech v1.3.0 及以前） | `K_*` 骨没有逐帧回位，链没有静止形状（弹簧目标 = 上一帧结果） | 打开 `CHAIN_REST_POSE`，再按 [chain 物理](CHAIN_PHYSICS.md) §3、§7 整表重调 |
 | 裙摆翘太高 | 原生髋 / 脊椎胶囊包在裙根周围 | 裙组只碰大腿 `clspFlags1 = V15, V16` |
 | 走路时裙片翻进身体（露腹部、内裤、大腿根） | 模板 75° 椭圆角度限制 + 腹部无碰撞 | 角度限制改窄，阻尼 / 弹簧无效 |
 | 收窄后大腿从两片裙之间穿出 | 对称锥向外也被限住，大腿推不动裙摆 | 外倾锥（向内窄、向外宽） |
@@ -44,6 +46,19 @@
 | 游戏内 Karin 贴图全是棋盘格（`--native-compat` 实验） | 贴图未驻留，原因未查 | 实验弃用 |
 | 近距离镜头下猫耳和光环占满画面 | 模型尺寸 | 不是错误 |
 | 某些技能让自定义网格不可见（社区报告） | 未实测 | 遇到时记录场景 |
+| 随从（模型身体）间歇只剩皮肤：头发、衣服不见，武器和提灯正常；远处更容易看到，近处也有 | PartSwapper 每隔几秒重新评估装备约 2 s，期间 `updateStatusOfBody` 每帧在 LateUpdateBehavior 把 parts 设成只开基础组，晚于维护 | `updateStatusOfBody` post-hook 重开 parts；hook `setPartsEnable` 抓不到这次写入（[运行时注入](RUNTIME_INJECTION.md) §8） |
+| 读档后随从 Mod 的玩家槽位不生效 | 读档时玩家最先构建，`get_ManualPlayer()` 还是 nil，被「标题画面不递出」的守卫挡住 | 按对象名 `ch000000_00` 放行 |
+| 只换材质的 NPC 构建把模型材质放到了原生网格上（风险，设计时规避） | 部分 NPC 构建只换材质，网格 / 材质 hand-over 先后不固定 | 材质只在同一决定里网格已换成模型后才递出 |
+| 部分全屏过场 / 对话事件里仍是原角色（v1.7.0 及以前） | 过场用玩家的替身（`app.CloneBuilder` 对象），对象名不是 `ch000000_00` | 按替身上的角色 ID 识别并维护（[运行时注入](RUNTIME_INJECTION.md) §9）；仍有漏网时看日志 `copy ... keeps its look` |
+| 开了自发光后整套衣服都亮（v1.7.0） | 发光范围来自 `EquiipmentVfxMap` 的 A，默认贴图 Null_VfxCommon 的 A = 1；MaskMap 与发光无关 | 发光材质挂自己的 EVFX 贴图（A = 蒙版）（[技术合同](TECHNICAL_CONTRACTS.md) §5.1） |
+| 尾巴一整块、头发重或硬（PicodraTech v1.4.0 / v1.5.0） | v1.4.0：双马尾根部角度锥太窄、回位后 spring 相对重力太强；v1.5.0：damping 提到 0.08 | 双马尾每节 1.57；双马尾 / 尾巴 spring 0.005–0.01、damping 0.02–0.03（[chain 物理](CHAIN_PHYSICS.md) §7） |
+| 尾巴最后一节一直是硬的 | 链只能摆有下一个节点的骨，源模型最后一节没有末端点 | 加不加权的末端骨（[chain 物理](CHAIN_PHYSICS.md) §8） |
+| 尾巴细分后 20–42 % 的帧顶在角度上限 | 每节锥角按「每节减半」收得太狠 | 放宽到 min(0.9+0.12·i, 1.2) |
+| 跑动时尾巴是一根直棍，原地扭身时才柔软（v1.7.1） | DD2 的链每帧松弛到输入姿势，不响应世界运动；跑动时尾巴只随骨盆动画整根摆 | 脚本在输入姿势上做运动跟随（[chain 物理](CHAIN_PHYSICS.md) §9） |
+| 截图截到了另一个 RE Engine 游戏 / 按键发错窗口 | 窗口类都是 `via`，按类名取了第一个 | 按标题含 `Dragon` 找窗口（[开发工具](DEV_TOOLING.md) §5.1） |
+| 激活窗口 / 按住键的 AHK 脚本挂起 | 用了上次启动时的窗口句柄 | 每次重启游戏后刷新句柄 |
+| 旧自动化脚本在本机 4K 窗口里点错、在暂停菜单里盲按 F | 坐标和模板是按 1280×720 量的 | 改用 4K 版本的脚本（[开发工具](DEV_TOOLING.md) §5.1） |
+| 强制 LOD（`LODProcessor.setFixLodLevel`）没有效果 | 对各 section 的档位不起作用（原因未查） | 测距离相关的问题别靠它 |
 
 ## 3. 已被证伪的捷径
 
@@ -54,3 +69,10 @@
 - 「调低阻尼 / 加大弹簧能把裙片拉出身体」——实测无效。
 - 「hook `via.render.Mesh.setMesh` 改参数」——拿到的是 native 资源指针，塞托管 holder 得到空网格。
 - 「REFramework LooseFileLoader 加载散装文件」——TU3.2 之后无效，只能走 `pak_mods`。
+- 「hook `via.render.Mesh.setPartsEnable` 就能拦住游戏关掉 parts」——`updateStatusOfBody` 的写入不走这个入口。
+- 「`PartSwapper.requestSwap(7)` 能在运行时重建身体」——不会；`requestSwapForRebindingImpl()` 则直接崩溃。
+- 「直接实例化替身预制体就能测过场替身」——缺注册步骤必崩，与 Mod 无关。
+- 「发光范围由 MaskMap 决定」——由 `EquiipmentVfxMap` 的 A 决定。
+- 「照搬荒野 / 鬼武者的阻尼和弹簧量级，并用玩具模型验证」——v1.5.0 实机方向相反。
+- 「更长的链要更大的阻尼」——随从实测 0.03 / 0.04 又变僵，照用 0.02。
+- 「调 chain setting（阻尼、重力方向、冲击吸收、外力系数……）能让链在跑动时后飘」——扫过的字段都不行，链每帧松弛到输入姿势。

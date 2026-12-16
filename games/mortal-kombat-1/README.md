@@ -1,6 +1,11 @@
 # Mortal Kombat 1 角色替换 Playbook
 
-公开快照：2026-09-15。先读[当前证据范围](STATUS.md)；历史验收、后续复发和待安装候选分别记录。公开工具及独立导出命令见[便携入口](../../portable-kits/mortal-kombat-1/README.md)。
+公开快照：2026-09-15，2026-12-16 追加 11 月至 12 月的记录。先读[当前证据范围](STATUS.md)；历史验收、后续复发和待安装候选分别记录。公开工具及独立导出命令见[便携入口](../../portable-kits/mortal-kombat-1/README.md)。
+
+2026-11 起有两类新工作：
+
+- **物理 + 表情翻新**：给九月已接受的角色加 VRM 弹簧链物理（UE AnimDynamics）和 54 个脸部 morph。物理和脸按角色生效；短链在静止时会自激；模拟空间要选对；原生权重要保护；被去掉的原生 ControlRig 要写进说明。见 [物理与表情](PHYSICS_FACE.md)。Karin Original 李梅 1.0.0 获用户实机验收；1.1.0 批次里有几项是 agent 实机查看的，用户没有逐项签收。
+- **从零构建**：[Ichel → Nitara](cases/ICHEL_NITARA.md) v4 和 [Karin Wasakura → Kitana](cases/WASAKURA_KITANA.md) v2 已安装，离线门禁都已通过，修复版待实机复看。可复用的经验：整网格隐藏要覆盖全部 LOD；PMX 的 alpha 叠层在 MK1 上是实心片；手指逐段落到原生关节；裙子的 cooked 份额跟大腿；为已接受基线设计的门禁对从零目标无效。两个源模型都只限私人使用，每个单独做私有分发包（见 [打包](PACKAGING.md#托管安装器与私有独立分发)）。联网前要卸载 mod，从未带 mod 做过联网测试。
 
 适用于**源 Blend/FBX → 游戏原生骨架 → 定制 UE Cook → IoStore → 游戏测试**。由 Karin 袖子修复、断肢隐藏以及 Karin Nyako Normal 替换辛黛尔的本机实践归纳。
 
@@ -36,9 +41,11 @@ Umbrella两角色v8材质和胯部获当前可见效果接受；柯南武器误�
 | 长脖子、肩宽修正后头颈不协调 | [头颈比例与局部修复](NECK_PROPORTIONS.md) |
 | 颈根到肩峰呈长斜坡、源锁骨方向丢失 | [肩宽与肩线](SHOULDER_CONTOURS.md) |
 | 尾巴/飘带扭曲、局部恢复与跨角色迁移 | [附属物源形恢复](APPENDAGES.md) |
-| 材质、Atlas、透明与断肢 | [材质和可见性](MATERIALS_VISIBILITY.md) |
+| 材质、Atlas、透明与断肢；全部 LOD 隐藏、alpha 叠层、X 光 Skully | [材质和可见性](MATERIALS_VISIBILITY.md) |
+| VRM 弹簧链物理、静置自激、模拟空间、54 个表情 morph | [物理与表情](PHYSICS_FACE.md) |
+| 没有已接受基线时从零构建 | [端到端流程 4.1](PLAYBOOK.md#41-从零构建没有已接受-cooked-基线时)、[Ichel → Nitara](cases/ICHEL_NITARA.md)、[Karin Wasakura → Kitana](cases/WASAKURA_KITANA.md) |
 | 灰材质、强绿光、原生标量修改/新增 | [原生材质最小补丁](NATIVE_MATERIAL_PATCHING.md) |
-| UE、IoStore、加载、备份 | [Cook 与打包](PACKAGING.md) |
+| UE、IoStore、加载、备份；托管安装器、私有分发包、联网前卸载 | [Cook 与打包](PACKAGING.md) |
 | 原版未替换、闪退、灰模、变形 | [故障对照表](TROUBLESHOOTING.md) |
 | 判断什么才算完成 | [验证与交接](VALIDATION.md) |
 | 已确认与被否定的经验 | [Nyako→Sindel 案例](cases/NYAKO_SINDEL.md) |

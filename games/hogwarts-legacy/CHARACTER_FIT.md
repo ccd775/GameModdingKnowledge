@@ -50,3 +50,20 @@ Blender 4.0 在 `normals_split_custom_set` 之前要 `use_auto_smooth = True`（
 - `skel_ext.json` = 游戏骨的参考姿势 + 动态骨相对游戏父骨的局部变换；HLMeshProbe 用它写回网格参考姿势。
 - 动态骨只能出现在引用 `SK_Karin_*_Skeleton` 的网格里。导出时会变形到它们的网格（身体、头发）保留，其它网格去掉
   （[构建流水线](BUILD_PIPELINE.md) §5）。
+
+## 6. 换模型：每模型参数（2026-12）
+
+§5 的前缀和挂点原来写死在 `fit.py` 里。做 PicodraTech / SSF 变体时改成 `fit.json` 的 `params` 里的可选项，不给就是 Karin_Original 的值
+（用默认值重建的结果与 v1.1 逐顶点相同，`offline-accepted`）：
+
+| 参数 | 含义 | 例子 |
+| --- | --- | --- |
+| `dyn_prefix` | 保留为动态骨的骨名前缀 | PicodraTech 加外套下摆、丝带、腿环、耳机线、腰带 / 绳子；SSF 加裙片、外套挂绳、袖口绳、手臂上的包、靴子上的小包、呆毛 |
+| `dyn_static` | 只做固定点的骨：完整名字，或以 `*` 结尾的前缀 | 各链的根骨；带 GUID 后缀的骨用前缀 + `*` |
+| `hl_parent` | 额外的「源骨 → HL 骨」挂点，给挂在四肢上的链根用 | VRM 的 `LeftUpperLeg` → HL 的 `LeftUpLeg`、`LeftLowerArm` → `LeftForeArm` 等；SSF 的袖口骨 → 手 |
+| `groups` | `[[前缀, [HL 骨…]], …]`：不动的饰品骨的权重组，先于内置规则匹配 | 光环 / 头饰 → `Head`；拉链 → `Spine3`；手臂上的包 → 前臂和三根扭转骨；SSF 的机械翼 → `Spine1`（没有物理，随上半身转） |
+
+- 拟合比例参数（`g_*`、`head_offset`、`shoulder_*` …）两个变体都沿用 Karin_Original 女版的值（同一个 Karin 的身体，只换服装）。
+  变体在游戏里的身体比例和服装穿插没有人单独评价过。
+- `fit.py` 的源可以是 `.blend`（直接打开，不再导入 FBX），给需要预处理的源模型用（SSF 的预处理见 [案例](cases/KARIN_PICODRATECH_SSF.md) §3.1）。
+- 源骨架要整理成一棵 VRM 式人形骨架：唯一的 `Hips` 根、VRM 骨名、没有零权重的重复骨、没有蒙皮的饰品先绑到骨上；骨架对象改名 `Armature`。

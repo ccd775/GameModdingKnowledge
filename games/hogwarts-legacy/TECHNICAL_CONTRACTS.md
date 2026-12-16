@@ -1,6 +1,6 @@
 # 技术合同
 
-除标注外均为游戏版本 `1613387`（Steam buildid `20773316`）上的实测。
+除标注外均为游戏版本 `1613387`（Steam buildid `20773316`）上的实测。§3.1–3.4（自发光、单面、槽位）测于 `2206568`（Steam buildid `26707981`，2026-12）。
 
 ## 1. 游戏与容器
 
@@ -13,6 +13,11 @@
   `to-zen --version UE4_27 <legacy树> <out.utoc>` 打包，`verify` 校验。
 - legacy 包用原版 UE 4.27 编辑器 cook（`-CookAll`，**不加** `-unversioned`）；带版本的序列化让 retoc 和 CUE4Parse 都能读。
 - 游戏自带官方 mod 系统（Creator Kit 制作），本项目不用它；`~mods` 下的包照常加载（§8）。
+- **版本变化（2026-12）**：游戏重装后主菜单显示 `2206568`，Steam buildid `26707981`。按 `1613387` 构建的 v1.1 包不重建也能加载；
+  在它上面加了发光的 v1.2 由用户在这个版本上实机确认（`runtime-confirmed`，范围只到加载、渲染和发光，见 [案例：v1.2 自发光](cases/KARIN_ORIGINAL_EMISSIVE.md) §6）。
+  §2 的格式结论没有在新版本上重新 dump 原版网格比较，只由「mod 网格照常加载渲染」间接支持（`build-sensitive`）。
+- **mod 包转回 legacy**：把 mod 的三件套和游戏的 Paks 放在同一个目录里（项目用硬链接，免得复制几十 GB）再 `to-legacy`，得到导入都还原成名字的完整 legacy 树
+  （原因按 IoStore 的设计推断：zen 包的导入按包 ID 记录，要基础容器才能解析）。输出里会多出同路径原版网格的 `.ubulk`（retoc 从基础 chunk 合并进来的，mod 的网格并不用它），重新打包前删掉；留着会怎样没有测。
 
 ## 2. 2025-01-30 更新后的骨骼网格格式
 
@@ -40,6 +45,64 @@
   哈希和着色器图保持原样，贴图参数和流送数据随之指向 cook 在 `_F` 路径上的 Karin 贴图；男版的材质和贴图保持原版
   （`runtime-confirmed`，发行 v1.0 / v1.1）。
 - UE 占位工程里材质实例只是占位（父材质是空的 `MM_Prop` 占位），只用来让网格的材质槽有正确的引用路径，不进包。
+
+### 3.1 自发光：`MM_Prop` 默认排列里的两个参数（2026-12-08）
+
+- 父材质 `MM_Prop` 不带静态开关的默认排列里有 `Emissive Map`（贴图参数）和 `Emissive Brightness`（标量参数）。证据：CUE4Parse dump 到的原版子实例里，
+  有 31 个没有静态参数覆盖的 `MM_Prop` 子实例在用这两个参数；给 Karin 的宿主实例加上之后，虹膜和丝带在游戏里发光（`runtime-confirmed`，v1.2）。
+- 宿主实例（黑魔法套装女版的克隆实例）本身没有静态参数覆盖，加参数不需要新的着色器。只有父材质默认排列里已有的参数才生效；
+  带静态开关的实例、要打开静态开关才出现的参数都没有试过。
+- **加参数 = 改实例的带标签属性**（`mi_params.py`）：`TextureParameterValues` / `ScalarParameterValues` 的每个元素是 `ParameterInfo{Name, …}`、
+  `ParameterValue`、`ExpressionGUID`。新参数：复制数组的第一个元素，只改名字（名字表里没有就追加）、值和 GUID（都是定长），追加到数组末尾，
+  再改数组个数、内层结构体标签的大小和数组属性标签的大小。贴图参数还要加 `Package` + `Texture2D` 两个导入，并像已有的贴图一样加进这个导出的
+  serialize-before-create 预加载依赖。已有的同名参数原地改值。实例里没有对应数组时脚本不处理（没有实现整个数组的新增）。
+- **尾部 20 字节的哈希不用动**：改的是它前面的属性区，v1.2 改过参数的两个实例照常渲染（`runtime-confirmed`）。所以「不新建材质实例」不等于
+  「不能改材质实例」：已有实例的非静态参数可以加、可以改。
+- ExpressionGUID 抄原版子实例里的值（`build-sensitive`，换版本先重新 dump）：`Emissive Map` = `F696C5AE-4EB391BD-414D8A92-4BC427B1`，
+  `Emissive Brightness` = `4AD0A716-475D24BE-05B6C891-546778EB`（CUE4Parse 的四段 uint32 写法，按小端存）。填 0 能不能按名字匹配上没有测。
+- 效果按「贴图 RGB × 亮度」理解：贴图里存发光颜色（虹膜 = 原贴图颜色 × 遮罩），亮度是整个实例共用的一个标量。一个实例上要有几种强度时，
+  把相对强度烘进贴图（贴图值 = 目标强度 / 实例亮度 × 颜色）。这和实机观感一致，没有反编译着色器确认（`hypothesis`）。
+- 发光贴图用 BC7 sRGB、不带 alpha、整套 mip。有 UE 时由 `ue_import.py` 的贴图种类 `E` cook；没有 UE 时克隆已 cook 的贴图（§3.2）。
+- 帽子实例也是 `MM_Prop`（混合模式 Masked），一样接受这两个参数：SSF 变体把脸放在帽子槽，虹膜发光走它（`runtime-load-pass`，agent 主菜单截图）。
+- 项目用过的亮度（`case-derived`）：虹膜 4，头上丝带 6，服装上模型自带的发光线条约 2。
+
+### 3.2 不用 UE 做贴图：克隆已 cook 的贴图并换 mip（`tex_clone.py`）
+
+- 模板是一张格式、尺寸、mip 数都和目标 DDS 相同的已 cook 贴图。v1.2 用 mod 自己 cook 的 2048 BC7 漫反射：脸的 `_D` 克隆成 `_E`；
+  丝带的 `_E` 用 2048 的皮肤 `_D` 做模板、放在皮肤贴图旁边，由上衣实例引用（模板只看格式，和引用它的实例无关）。
+- 包路径等长替换（`_D` → `_E`），所有偏移不动（和 `mi_clone.py` 同法）。
+- 在 `.uexp` 里按像素格式字符串（长度前缀的 `PF_BC7` 等）定位 cooked 的 `FTexturePlatformData`：`FirstMipToSerialize`、mip 数，然后每个 mip 是
+  批量数据头（flags、个数 / 大小、偏移；flags 有 `0x100` = 数据在 `.ubulk`，`0x100` 和 `0x1` 都没有 = 数据紧跟在头后面、内联在 `.uexp`；
+  `0x2000` = 64 位大小）和尺寸。
+  逐个 mip 原地覆盖成 DDS 的对应 mip。
+- 脚本在这些情况直接停：像素格式字符串在 `.uexp` 里不唯一、`FirstMipToSerialize` 不是 0、数据放在 `.uexp` 末尾（flags `0x1`）、DDS 的尺寸 / mip 数 / 每个 mip 的字节数对不上。
+- DDS：texconv `-f BC7_UNORM_SRGB -srgb -m 0`（整套 mip）。cook 出的布局、LOD 组、压缩设置都沿用模板。`invariant`（UE 4.27 的 cooked 贴图布局），
+  本作 `runtime-confirmed`（v1.2）。
+
+### 3.3 借来的实例是单面的：开放的单层片要补背面
+
+- 实例的双面属性不是非静态参数，借用的实例改不了（`reference-inferred`：双面属于材质的基础属性，会改变着色器排列）。
+- 后果（`runtime-rejected`，SSF v1.0，用户实机）：源模型里用关闭背面剔除的材质画的单层片（机械翼的光翼晶体、黑色刀片、发光点），从背后看大部分不见了。
+- 处理（SSF v1.1，`offline-accepted`）：在拟合前的预处理里，逐个网格找「同一材质、面相连、带开放边」的块，复制这些面、反转绕序、把复制面的逐 loop 法线取反；
+  闭合的块不动。背面剔除下每个方向只画一层，不会 z-fighting。代价是面数（SSF 的 6 个网格 +7964 面）。
+- §3 开头把帽子实例记为「遮罩、双面」。如果想用它承载单层片，先读回确认它的双面属性；这个项目没有这样做（SSF 里帽子槽已经给了脸）。
+
+### 3.4 女版可借用的 5 个实例与槽位分配
+
+都是 `MM_Prop` 的子实例，贴图参数 D / N / MRO，加上 §3.1 的 E。按字节克隆到 `_F` 路径的那 5 个（§3 开头）：
+
+| 实例 | Karin_Original | PicodraTech | SSF |
+| --- | --- | --- | --- |
+| 上衣 `MI_HUM_F_Upp_DarkArtsDeluxe01` | 服装（含头上丝带） | atlas-02：服装 A + 头上丝带 | p0 |
+| 面罩 `MI_HUM_F_Mask_DarkArtsDeluxe01` | 脸 | atlas-03：服装 B | p2 / p3 / p6 各一个 2048 格 + 一格纯色发光 |
+| 裤子 `MI_HUM_F_Low_DarkArtsDeluxe01` | 皮肤（空模型也用它） | atlas-00 不透明：皮肤 + 脸 | p1 |
+| 围巾 `MI_HUM_F_Acc_DarkArtsDeluxe01U` | 头发 | atlas-01：头发 | p4 |
+| 帽子 `MI_HUM_F_Hat_DarkArtsDeluxe01`（Masked） | 透明图集 | atlas-00 带 alpha（脸的透明层） | 4096 × 2048：p5 + 带 alpha 的 p0 |
+
+- 源模型的图集页数多于 5 时，在预处理里把 UV 移进拼好的页（2048 格），没有贴图的纯色材质涂进它们自己的 UV 岛，
+  没有贴图的发光材质把 UV 收到一格纯色的中心（[案例：PicodraTech / SSF](cases/KARIN_PICODRATECH_SSF.md) §3.2）。代价是那几页分辨率减半。
+- 帽子槽上的 4096 × 2048 非正方形贴图能正常显示（`runtime-load-pass`，主菜单截图）。
+- Unity 导出的法线贴图是 OpenGL 约定，换成 UE（DirectX）要翻绿通道；两个变体都这样做，实机上没有单独评价过法线（`offline-accepted`）。
 
 ## 4. 骨架
 
