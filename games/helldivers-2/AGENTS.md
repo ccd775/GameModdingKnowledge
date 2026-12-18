@@ -27,6 +27,9 @@
   别的工程当参考，在错误的肩形上反复调。用户纠正参考后，旧参考派生的几何、阈值、报告和候选全部降为历史拒绝证据。
 - **保留源角色比例，不按 HD2 原生骨长逐段拉伸。** New_SR24 早期这样做，腹部、大腿根、脚和头高连续回归。最多用一个
   有证据的全局刚性 / 等比变换，其余靠逐 influence 的 rest-to-bind。
+- **非 IAS 构建不把上臂根吸附到原生肩关节。** Karin_Original v5、Nyako RE2310 v5 这样做，`Shoulder` 又给了 shoulder，
+  做出宽平的冰箱肩。在角色自己的骨架上摆锁骨和上臂，`Shoulder` → `chest`，按
+  [骨架与权重](03_Rigging_Weights_Deformation.md) §5.8 的验收门测肩宽。旧的「肩部不许改形」已作废。
 - **供体决定 bind。** AQ 换入时目标 FileID 带走的是供体的 TransformInfo / BoneInfo / inverse bind
   （[资源合同](02_HD2_Resource_Contracts.md) §4）。选供体要看结构和运行证据，不能只看外观。
 - **同一 RawMesh 不分别编进 bind 不同的多个目标原生 Unit。** Umbrella v1 这样做，游戏里肩胯断开、全身分离、头盔

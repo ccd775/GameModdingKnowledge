@@ -168,10 +168,10 @@
       "id": "helldivers-2",
       "path": "games/helldivers-2",
       "status": "mixed-runtime-confirmed-and-open-issues",
-      "milestone": "AQ / HD2SDK 的 Unit、绑定与材质合同，五个案例",
-      "date": "2026-08-09",
-      "limits": ["Armor LUT splat 多数分支未实机", "文档没有记录游戏 build 号", "IAS 2.x 工具链只记录了入口，未实际使用"],
-      "topics": ["Unit triplets", "TransformInfo/BoneInfo", "UV0/UV1/UV2", "namespace", "Armor LUT"]
+      "milestone": "AQ / HD2SDK 的 Unit、绑定与材质合同，六个案例；2026-12 非 IAS 肩型（上臂根不吸附原生肩关节、摆角色自己的锁骨和上臂、Shoulder→chest）取代 RE2310 v5 的冰箱肩",
+      "date": "2026-12-18",
+      "limits": ["Armor LUT splat 多数分支未实机", "文档没有记录游戏 build 号", "IAS 2.x 工具链只记录了入口，未实际使用", "非 IAS 肩型只有 agent 一次实机目测，用户结论待定；抬臂动作未测"],
+      "topics": ["Unit triplets", "TransformInfo/BoneInfo", "UV0/UV1/UV2", "namespace", "Armor LUT", "non-IAS shoulder posing"]
     },
     {
       "id": "pragmata",

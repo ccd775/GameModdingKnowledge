@@ -31,6 +31,7 @@
 | 选哪个供体 / 载体，多个目标怎么共用外观 | [资源合同](02_HD2_Resource_Contracts.md) §4–5 | [Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)、[SSF](case-studies/Karin_SSF_FS37_SC15.md) |
 | 全身拉伸、整体偏移 | [资源合同](02_HD2_Resource_Contracts.md) §4、§7，[排障](07_Troubleshooting_Playbook.md) | [New_SR24](case-studies/New_SR24.md) |
 | 多个分件爆开、头盔巨大悬空 | [资源合同](02_HD2_Resource_Contracts.md) §5，[排障](07_Troubleshooting_Playbook.md) | [Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md) |
+| 肩又宽又平（冰箱肩），非 IAS 构建的肩型 | [骨架与权重](03_Rigging_Weights_Deformation.md) §5.8，[验证闸门](06_Validation_And_Evidence.md) §6.1 | [Nyako PB 肩型](case-studies/Karin_Nyako_PB_Shoulder.md) |
 | 肩膀变圆、断开、手臂前后反折 | [骨架与权重](03_Rigging_Weights_Deformation.md)，[验证闸门](06_Validation_And_Evidence.md) §6.1 | [RE2310](case-studies/Karin_Nyako_RE2310.md)、[DR03](case-studies/Karin_DR03_CM10_EX00.md)、[SSF](case-studies/Karin_SSF_FS37_SC15.md) |
 | 腹部黑带、整圈断层，胯腿断开 | [验证闸门](06_Validation_And_Evidence.md) §6.2，[排障](07_Troubleshooting_Playbook.md) | [New_SR24](case-studies/New_SR24.md)、[Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md) |
 | 手指扭曲或不动 | [骨架与权重](03_Rigging_Weights_Deformation.md)，[验证闸门](06_Validation_And_Evidence.md) §6.3 | [New_SR24](case-studies/New_SR24.md) |
@@ -46,7 +47,8 @@
 | 案例 | 主要教训 |
 | --- | --- |
 | [New_SR24](case-studies/New_SR24.md) | 从错误骨架拟合到供体制作合同；连通片级权重；差分姿态；私有 ID；AQ 串行；Armor LUT 的 UV1 / UV2 / alpha 语义和逐层冻结 |
-| [Nyako RE2310](case-studies/Karin_Nyako_RE2310.md) | 精确参考、游戏空间肩部分件、语义轴与肘腕连续、腿链、形态键烘焙、几何收缩隐藏、头部归属 |
+| [Nyako PB 肩型](case-studies/Karin_Nyako_PB_Shoulder.md) | 非 IAS 构建的窄肩：上臂根不吸附原生肩关节、在角色自己的骨架上摆锁骨和上臂、`Shoulder` → `chest`；离线验收门；参考中间体误导旧合同 |
+| [Nyako RE2310](case-studies/Karin_Nyako_RE2310.md) | 精确参考、游戏空间肩部分件（肩宽做法已被 PB 肩型取代）、语义轴与肘腕连续、腿链、形态键烘焙、几何收缩隐藏、头部归属 |
 | [DR03 CM-10 / EX-00](case-studies/Karin_DR03_CM10_EX00.md) | 按 FileID 的使用方图、安装环境里的材质闭包劫持、跨体型骨调色板交集、开放肩口、序列化语义回读 |
 | [Umbrella RS6 / RS67 / RS100](case-studies/Karin_Umbrella_RS6_RS67_RS100.md) | 完整 Unit 克隆、源双肩骨折叠、骨盆桥接、头盔载体、精确旧版替换 |
 | [SSF FS-37 / SC-15](case-studies/Karin_SSF_FS37_SC15.md) | 自然肩缝权重、错误的 clavicle 覆写与人工过渡圈、DS42 载体克隆、髋腿例外、头发法线来源、严格贴图预算 |
@@ -61,9 +63,10 @@
   `mesh.vertices[].co`；三件套是一个发布单元，`.stream` 可以为 0 字节。
 - `build-sensitive`：目标 FileID 和 archive 名、Armor LUT 的 DDS 格式，以及 parser 能否解析当前 archive 容器，
   游戏更新后都要重审。
-- `case-derived`：RE2310 的肩部游戏空间包络、DR03 的 Slim clavicle / Stocky chest、SSF 的 171 个肩缝点和 DS42
+- `case-derived`：Karin 的锁骨 27° / 上臂 30° 姿态和 §5.8 的肩部验收门数值、RE2310 的肩部游戏空间包络、DR03 的 Slim clavicle / Stocky chest、SSF 的 171 个肩缝点和 DS42
   载体 FileID、任何固定过渡圈的比例、New_SR24 的 `176/176` 等姿态阈值。新项目要重新测。
 - 在项目里验证过的方法，例如「先审计自然最终来源链权重，再逐接缝决定要不要改权」（SSF v4 `runtime-confirmed`）。
   方法可以复用，数值仍是 `case-derived`。
 - `rejected`：同一 RawMesh 编进多个 bind 不同的目标原生 Unit；用覆写后相等掩盖覆写前的误差；用玻璃材质隐藏原甲；
-  `R_target * transpose(R_source)` 直接对齐骨矩阵；按 HD2 原生骨长逐段拟合。
+  `R_target * transpose(R_source)` 直接对齐骨矩阵；按 HD2 原生骨长逐段拟合；非 IAS 构建把上臂根吸附到原生肩关节、
+  `Shoulder` 映射到同侧 shoulder；「肩部只做一次整体变换、不许改形」。

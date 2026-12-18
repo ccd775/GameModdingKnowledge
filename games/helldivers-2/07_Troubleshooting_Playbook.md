@@ -56,6 +56,7 @@
 
 | 症状 | 先查什么 | 常见原因 | 别做什么 |
 | --- | --- | --- | --- |
+| 肩又宽又平、像陆战队员（「双开门冰箱」），手臂放下后肩顶平台还悬着 | 上臂根离中线多远；VRM `Shoulder` 给了哪根骨；肩关节附近 chest / shoulder 权重占比 | 上臂根被吸附到原生肩关节（\|x\| 约 0.21 m），`Shoulder` 给了同侧 shoulder，肩顶留下 chest 长渐变（Nyako RE2310 v5） | 缩骨架、把袖子做细、局部削肩；正确做法是在角色自己的骨架上摆锁骨和上臂，`Shoulder` → `chest`（[骨架与权重](03_Rigging_Weights_Deformation.md) §5.8） |
 | 肩膀圆、宽，像健壮体型 | 参考身份、源 current mix、局部形变清单 | 用错了参考；人工抬肩峰 / 外扩肩帽；腋下的面被分进了 Arm | 局部抬肩峰、外扩肩帽或缩放近端上臂去「做出肩峰」 |
 | 肩根有一道直切的断面 | Torso / Arm 的面归属和权威缝的拓扑 | 漏面、重复面、声明的边界对不上、顶点不共点，或两侧完整权重行不同 | 不看拓扑声明，一律强制单闭环 |
 | 上背的绳子从肩顶跨到大臂 | 游戏空间的分件和腋下位置 | 在源空间套用了游戏空间的包络，把腋下的切线推向了肘部 | 先改绳子的权重（先修面归属） |
@@ -69,7 +70,8 @@
 排查顺序按 [骨架、权重与变形](03_Rigging_Weights_Deformation.md) §7.1 的九层逐层走：参考身份 → 源轮廓 → 语义骨数 →
 自然权重 → 分件 → 肩 frame → 语义轴 → 肘腕连续 → 序列化与姿态。前一层没闭合不要进下一层。
 
-肩部主方法见 [RE2310](case-studies/Karin_Nyako_RE2310.md)；开放的跨体型缝见 [DR03](case-studies/Karin_DR03_CM10_EX00.md)；
+非 IAS 构建的肩部主方法见 [Nyako PB 肩型](case-studies/Karin_Nyako_PB_Shoulder.md)；分件和语义轴见
+[RE2310](case-studies/Karin_Nyako_RE2310.md)（它的肩宽做法已被取代）；开放的跨体型缝见 [DR03](case-studies/Karin_DR03_CM10_EX00.md)；
 多对一肩骨和完整 Unit 反例见 [Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)；自然权重与错误人工过渡圈的
 实机对照见 [SSF](case-studies/Karin_SSF_FS37_SC15.md)。
 

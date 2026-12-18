@@ -130,23 +130,27 @@ absolute `0.05..12.0`，标准全身姿态 `176/176`。先用源模型和供体�
 ## 6. 局部专项闸门
 
 方法细节见 [骨架与权重](03_Rigging_Weights_Deformation.md)，案例阈值见
-[RE2310](case-studies/Karin_Nyako_RE2310.md)、[DR03](case-studies/Karin_DR03_CM10_EX00.md)、
+[Nyako PB 肩型](case-studies/Karin_Nyako_PB_Shoulder.md)、[RE2310](case-studies/Karin_Nyako_RE2310.md)、[DR03](case-studies/Karin_DR03_CM10_EX00.md)、
 [Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)、[SSF](case-studies/Karin_SSF_FS37_SC15.md)。
 
 ### 6.1 肩部
 
 - **参考锁定**：精确的参考 Blend / 三件套 / 源身份与输入哈希匹配；旧参考派生的报告不得进入当前来源链。
 - **轮廓**：与源的 current mix / 同角色参考比较肩帽、肩胛、腋下和近端上臂；`local_shape_edits` 为空或有逐点授权。
-  不能以「肩峰更明显」为理由接受圆肩、健硕肩。
-- **语义骨基数**：声明源 Shoulder / UpperArm 与最终来源链的 clavicle / shoulder 是一对一还是多对一；映射要由参考和
-  全部载体 / 目标 LOD 的骨调色板证明。
+  不能以「肩峰更明显」为理由接受圆肩、健硕肩。参考的制作 Blend 可能已经是摆好姿势的中间体，先确认它是不是真正的
+  T-pose 源再拿来对照。
+- **非 IAS 肩宽**：按 [骨架与权重](03_Rigging_Weights_Deformation.md) §5.8 的表逐项测，左右分开：上臂根离中线、落肩起点、
+  肩关节附近 `l_shoulder` 权重占比、clavicle / twist 为 0、手臂单元无 chest、手臂再下垂 45° 时的肩关节高度和三角肌
+  半宽、0° / 45° / 75° 接缝撕裂、严格穿插、手腕枢轴误差。上臂根被吸附到原生肩关节（|x| 约 0.21 m）直接判失败。
+- **语义骨基数**：声明源 Shoulder / UpperArm 与最终来源链的 clavicle / shoulder 怎么对应；映射要由参考和全部载体 /
+  目标 LOD 的骨调色板证明。非 IAS 构建默认 `Shoulder` → `chest`、`UpperArm` → 同侧 shoulder。
 - **改权前的自然投影**：接缝两侧先各自按最终来源链独立投影，在任何事后改权之前记录完整权重行误差。大误差是骨
   调色板 / 载体 / 投影的报警，覆写后的 0 盖不住它。自然权重已一致时，不允许整片肩部覆写，也不允许人工固定过渡圈。
 - **分件**：先转到阈值所属的空间再分面，每个源面恰好归属一次；从 neutral 的面归属冻结权威接缝点 / 边集合。参考证明
   是单闭环时才强制闭环；开放 / 多组件的衣物允许开链，但两侧要覆盖声明的集合，坐标和完整语义权重行一致。
 - **附件走向**：上背从颈部绕到腋下的绳路没有跨过大臂；Torso 的附件没被手臂规则吞进去。
-- **肩部 frame**：多对一时以源 UpperArm -> LowerArm 实际段为锚；保留已证明的载体 roll，只加闭合 target
-  shoulder -> elbow 所需的最小 swing。
+- **肩部 frame**：非 IAS 构建在角色自己的骨架上摆锁骨和上臂，上臂沿轴缩放在声明的上下限内（Karin [0.95, 1.08]），
+  上臂根和肘不闭合到原生关节，前臂闭合到原生手腕。旧的多对一 frame（闭合 target shoulder -> elbow）已被取代。
 - **有符号 bind 轴**：源纵轴映到目标父子链的正方向；检查目标局部的轴向 / 横向分量，不能只看 radial RMS。端点闭合
   单独通过不算肩部验收。
 - **双侧运动**：shoulder / elbow / hand 做完整三维镜像，左右的世界前后方向同号。右臂前折、左臂后折是轴向合同失败，

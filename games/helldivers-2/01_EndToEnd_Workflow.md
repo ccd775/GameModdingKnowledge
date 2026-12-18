@@ -115,7 +115,8 @@ shape-key 的 `apply_mix` 烘进 Basis。这一步要早于分件、法线、面
 
 - 默认保留源角色比例。可以接受一个有证据的全局刚性 / 等比变换和刚性换姿，以及从源关节语义到目标 bind 的逐
   influence rest 转换。
-- 不按 HD2 原版骨长逐段缩放手臂、腹部、大腿或脚。
+- 不按 HD2 原版骨长逐段缩放手臂、腹部、大腿或脚。肩臂在角色自己的骨架上摆姿势、只做有上下限的沿轴配准（见下方
+  「骨架与权重」的肩部条），不算逐段拉伸。
 - 把 object matrix 应用到顶点、归一为 identity，确认写入的是供体 mesh-local 坐标（[资源合同](02_HD2_Resource_Contracts.md) §7）。
 - 按材质 / 装备槽拆分时，拓扑、UV 和顶点语义保持可追溯。
 - 删衣物用精确的对象 / 连通片 / 源面清单，同时声明保留集合；不按共享材质、空间邻近或模糊的名字扩大删除范围。
@@ -129,11 +130,16 @@ shape-key 的 `apply_mix` 烘进 Basis。这一步要早于分件、法线、面
 - 改 rest 就要重算对应 Unit 的 inverse bind，并证明 neutral identity 和外部驱动语义。
 - 显式证明源骨段纵轴与目标 `TransformInfo` 链轴的有符号对应。不一致时先构造语义基或父子 shortest-arc；不能直接把
   两个骨矩阵相乘、假定 bone roll 同义。
-- 肩、肘、腕和腿脚逐段检查端点闭合。Hand / Foot 这类混合接口继承父段的线性变换，在目标 pivot 重新锚定，除非有更强
+- 肘、腕和腿脚逐段检查端点闭合。Hand / Foot 这类混合接口继承父段的线性变换，在目标 pivot 重新锚定，除非有更强
   的语义 frame 证据。
-- 肩部声明源 / 目标语义骨的数量。多对一时，所有 Shoulder / UpperArm 权重投影到同一个目标语义，以真实的 UpperArm
-  链为锚。端点闭合单项代替不了接缝、完整 Unit bind 和差分姿态。
-- 从面归属冻结肩、腰髋的权威接缝点 / 边集合；闭环还是开放以源 / 参考为准，两侧位置和完整语义权重行一致。
+- 肩部（非 IAS 构建，2026-12 起）：**不把角色的上臂根吸附到原生 `l_shoulder` / `r_shoulder`**，在角色自己的骨架上
+  摆锁骨和上臂（Karin：锁骨向下 27°、上臂向下 30°、上臂沿轴缩放限 [0.95, 1.08]），上臂根留在角色自己的宽度，前臂
+  转到原生手腕。权重 `Shoulder` / `Chest` / `Breast` → `chest`，`UpperArm` → 同侧 shoulder，`LowerArm` → 同侧 elbow，
+  clavicle / twist 为 0。旧做法（Shoulder + UpperArm 多对一投影到目标 shoulder、上臂根闭合到原生肩关节）做出的就是
+  宽平的「冰箱肩」，已被取代。做法和验收门见 [骨架与权重](03_Rigging_Weights_Deformation.md) §5.8 和
+  [Nyako PB 肩型案例](case-studies/Karin_Nyako_PB_Shoulder.md)。端点闭合单项代替不了接缝、完整 Unit bind 和差分姿态。
+- 从面归属冻结肩、腰髋的权威接缝点 / 边集合；闭环还是开放以源 / 参考为准，两侧位置和完整语义权重行一致。肩缝放在
+  已经 100% 同侧 shoulder 的环上，肩顶整块留在 Torso。
 - 任何接缝改权之前，按预定的最终来源链分别投影两侧的源权重，锁定自然误差。自然权重已一致时不做整片覆写和固定
   过渡圈；自然误差很大时先修载体 / 骨调色板 / 投影。每个接口单独声明事后改权，不用全身开关。规则见
   [资源合同](02_HD2_Resource_Contracts.md) §8.1，做法见 [骨架与权重](03_Rigging_Weights_Deformation.md)。

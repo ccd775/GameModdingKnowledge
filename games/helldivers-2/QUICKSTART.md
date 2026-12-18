@@ -36,8 +36,8 @@ SHA-256。中间产物只写 `Work/`，最终交付只写 `Output/`，公共知�
 4. **先证明供体，再做目标模型。** 制作文件到成品 Unit 的对应、骨调色板、坐标空间、链轴方向。见闸门 1 和
    [资源合同](02_HD2_Resource_Contracts.md) §4–7。
 5. **制作候选。** 保留角色比例；`LegacyWeightNames=True`、局部 `0_N`、object transform 为 identity、顶点在供体
-   mesh-local；每次只改一个边界。见闸门 2、[资源合同](02_HD2_Resource_Contracts.md) §6 和
-   [骨架与权重](03_Rigging_Weights_Deformation.md)。
+   mesh-local；每次只改一个边界。非 IAS 构建的肩部在角色自己的骨架上摆锁骨和上臂，不吸附原生肩关节。见闸门 2、
+   [资源合同](02_HD2_Resource_Contracts.md) §6 和 [骨架与权重](03_Rigging_Weights_Deformation.md)（肩部 §5.8）。
 6. **姿态与局部闸门。** 标准姿态加上每次改绑的差分姿态；肩、腰髋、手指、头盔接口、腿脚专项；逐接缝报告改权前的
    自然权重误差。见 [验证闸门](06_Validation_And_Evidence.md) §5–6。
 7. **编译与序列化回读。** 整 Unit 换入；多个目标用同一外观时每角色编译一次再克隆完整 Unit；隐藏原生装备用微型
