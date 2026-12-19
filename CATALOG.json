@@ -168,10 +168,10 @@
       "id": "helldivers-2",
       "path": "games/helldivers-2",
       "status": "mixed-runtime-confirmed-and-open-issues",
-      "milestone": "AQ / HD2SDK 的 Unit、绑定与材质合同，七个案例；2026-12 非 IAS 肩型取代 RE2310 v5 的冰箱肩；原生 Armor LUT 动态 splat 的反编译，lilToon+血迹（声明原生变量名和 idata layout）血迹实机确认；IAS / PB × 三种材质的打包规范",
+      "milestone": "AQ / HD2SDK 的 Unit、绑定与材质合同，八个案例；2026-12 非 IAS 肩型取代 RE2310 v5 的冰箱肩；原生 Armor LUT 动态 splat 的反编译，lilToon+血迹（声明原生变量名和 idata layout）血迹实机确认；IAS / PB × 三种材质的打包规范；手工 PB Mod 不动几何升级三种材质、换甲 TOC 重定向（三个包离线通过）",
       "date": "2026-12-19",
-      "limits": ["Armor LUT splat 多数分支未实机", "文档没有记录游戏 build 号", "IAS 2.x 工具链只记录了入口，未实际使用", "非 IAS 肩型只有 agent 一次实机目测，用户结论待定；抬臂动作未测", "lilToon+血迹只有血迹实机确认，虫液第 1 轮发黑、第 2 轮待复测；IAS 包里的 splat 未证明", "splat 分析基于 build 25480438，layout 随 build 漂移"],
-      "topics": ["Unit triplets", "TransformInfo/BoneInfo", "UV0/UV1/UV2", "namespace", "Armor LUT", "non-IAS shoulder posing", "native dynamic splat", "lilToon splat", "Arsenal material variants"]
+      "limits": ["Armor LUT splat 多数分支未实机", "文档没有记录游戏 build 号", "IAS 2.x 工具链只记录了入口，未实际使用", "非 IAS 肩型只有 agent 一次实机目测，用户结论待定；抬臂动作未测", "lilToon+血迹只有血迹实机确认，虫液第 1 轮发黑、第 2 轮待复测；IAS 包里的 splat 未证明", "splat 分析基于 build 25480438，layout 随 build 漂移", "PicodraTech / Riptide / UnendingFlame 的三材质升级和 BFM-220 换甲只做了离线闸门，未实机"],
+      "topics": ["Unit triplets", "TransformInfo/BoneInfo", "UV0/UV1/UV2", "namespace", "Armor LUT", "non-IAS shoulder posing", "native dynamic splat", "lilToon splat", "Arsenal material variants", "hand-made PB upgrade", "armour retarget"]
     },
     {
       "id": "pragmata",

@@ -10,6 +10,7 @@
 - 刺客信条：奥德赛：内嵌私有材质模板（lilToon（`games/assassins-creed-odyssey/LILTOON.md`））。
 - 蝙蝠侠：阿卡姆骑士：着色器缓存里的私有着色器（着色器与 lilToon（`games/batman-arkham-knight/SHADERS_AND_LILTOON.md`））。
 - 霍格沃茨之遗：只用原生材质参数做自发光，不改着色器（霍格沃茨之遗（`games/hogwarts-legacy/README.md`））。
+- 绝地潜兵2：材质工坊编译的 lilToon 材质，编译后补丁加原生动态血迹（`games/helldivers-2/04_Materials_Textures_Namespace.md` §14）。
 
 ## 1. 核心结论
 

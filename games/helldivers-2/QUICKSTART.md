@@ -45,7 +45,8 @@ SHA-256。中间产物只写 `Work/`，最终交付只写 `Output/`，公共知�
 8. **材质与资源 ID。** sRGB / 线性、`-sepalpha`、总贴图预算、私有命名空间与完整 ID / high32 冲突扫描、Armor LUT
    splat 的三层合同；lilToon 材质要加动态血迹时见 §14。见 [材质与命名空间](04_Materials_Textures_Namespace.md)。
 9. **串行合并，确定性打包。** AQ 任务串行；单一三件套、三成员 ZIP、隔离路径重打逐字节一致。见
-   [编译与部署](05_Compilation_Merge_Package_Deploy.md) §3–6。IAS / PB 的 Arsenal 包按 §9.1 出三种材质，默认 lilToon。
+   [编译与部署](05_Compilation_Merge_Package_Deploy.md) §3–6。IAS / PB 的 Arsenal 包按 §9.1 出三种材质，默认 lilToon；已有手工 PB Mod
+   升级三种材质按 §9.2，换到另一套盔甲按 §9.3。
 10. **部署与运行时。** 拿到明确授权后，选定新槽或精确旧版替换，部署精确三件套（[编译与部署](05_Compilation_Merge_Package_Deploy.md) §7）；
     运行时矩阵和截图记录见 [验证闸门](06_Validation_And_Evidence.md) §11。出现新问题，先记下截图哈希、版本和姿势，
     再回到最小的责任域修，不要同时重写全身。

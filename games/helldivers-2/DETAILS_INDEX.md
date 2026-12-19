@@ -12,7 +12,7 @@
 | [资源合同](02_HD2_Resource_Contracts.md) | 三件套与 patch 编号、引用闭包、使用方图、整 Unit 换入、多目标来源链、坐标空间、骨调色板与接缝交集、LOD、装备槽归属、draw、隐藏 Unit |
 | [骨架与权重](03_Rigging_Weights_Deformation.md) | rest / inverse bind、语义轴重定向、权重策略、肩缝、手指、变形指标、已证伪路线 |
 | [材质与命名空间](04_Materials_Textures_Namespace.md) | UV、色彩空间、`-sepalpha`、透明与发光、私有 ID、构建顺序、贴图预算、Armor LUT splat、原生动态 splat 机制、材质工坊结构与 lilToon+血迹 |
-| [编译与部署](05_Compilation_Merge_Package_Deploy.md) | 编译阶段与报告字段、AQ 并发限制、合并检查、确定性 ZIP、部署模式、回滚、IAS / PB × 三种材质的变体规范 |
+| [编译与部署](05_Compilation_Merge_Package_Deploy.md) | 编译阶段与报告字段、AQ 并发限制、合并检查、确定性 ZIP、部署模式、回滚、IAS / PB × 三种材质的变体规范、手工 PB Mod 升级三种材质、换甲 TOC 重定向 |
 | [验证闸门](06_Validation_And_Evidence.md) | 证据层级与项目阶段、报告字段、静态 / 姿态 / 局部 / 编译后 / 材质 / 集成 / 复现闸门、运行时证据 |
 | [排障手册](07_Troubleshooting_Playbook.md) | 按症状定位根因 |
 | [工具与脚本](08_Tools_And_Scripts.md) | 工具职责与版本、Blender 后台调用、AQ 串行队列、FileDiver 与 texconv 纪律 |
@@ -42,6 +42,8 @@
 | lilToon+血迹里虫液发黑、要判断数据有没有进材质 | [材质与命名空间](04_Materials_Textures_Namespace.md) §14.3（调试叠加层），[排障](07_Troubleshooting_Playbook.md) §5 | [WatchCat → CPR-80](case-studies/WatchCat_CPR80_lilToon_Splat.md) |
 | 平底鞋踮脚、鞋底不平 | [骨架与权重](03_Rigging_Weights_Deformation.md) §7.5 | [WatchCat → CPR-80](case-studies/WatchCat_CPR80_lilToon_Splat.md) |
 | 包里放哪几种材质、默认哪个 | [编译与部署](05_Compilation_Merge_Package_Deploy.md) §9.1 | [WatchCat → CPR-80](case-studies/WatchCat_CPR80_lilToon_Splat.md) |
+| 已有手工 PB Mod 要加 lilToon / lilToon+血迹，几何和物理不动 | [编译与部署](05_Compilation_Merge_Package_Deploy.md) §9.2 | [三个手工 PB Mod 的升级](case-studies/Karin_Handmade_PB_ThreeMaterial_Upgrades.md) |
+| 把 Mod 从一套盔甲挪到另一套（只改 TOC 和别名） | [编译与部署](05_Compilation_Merge_Package_Deploy.md) §9.3 | [三个手工 PB Mod 的升级](case-studies/Karin_Handmade_PB_ThreeMaterial_Upgrades.md) §5 |
 | AQ 合并偶发失败、`OSError 22` | [编译与部署](05_Compilation_Merge_Package_Deploy.md) §3 | [New_SR24](case-studies/New_SR24.md) |
 | 部署、替换旧版、回滚 | [编译与部署](05_Compilation_Merge_Package_Deploy.md) §7–8 | [Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)、[DR03](case-studies/Karin_DR03_CM10_EX00.md) |
 | 离线全绿但游戏里仍错 | [验证闸门](06_Validation_And_Evidence.md) §1、§11 | 全部案例 |
@@ -53,6 +55,7 @@
 | [New_SR24](case-studies/New_SR24.md) | 从错误骨架拟合到供体制作合同；连通片级权重；差分姿态；私有 ID；AQ 串行；Armor LUT 的 UV1 / UV2 / alpha 语义和逐层冻结 |
 | [Nyako PB 肩型](case-studies/Karin_Nyako_PB_Shoulder.md) | 非 IAS 构建的窄肩：上臂根不吸附原生肩关节、在角色自己的骨架上摆锁骨和上臂、`Shoulder` → `chest`；离线验收门；参考中间体误导旧合同 |
 | [WatchCat → CPR-80](case-studies/WatchCat_CPR80_lilToon_Splat.md) | 原生 splat 权重进非 Armor LUT 材质（血迹实机）；编译后补丁做 lilToon+血迹；Model_Splat 按原生 UV1 密度；调试叠加层分辨原因；平底鞋摆平种到原生靴底；三种材质的 Arsenal 包 |
+| [三个手工 PB Mod 的升级](case-studies/Karin_Handmade_PB_ThreeMaterial_Upgrades.md) | 不动几何只换材质：按 entry 范围拆分、只加宽画 Mod 材质的 Unit、`check-uv1` 决定要不要 Model_Splat、画不进 atlas 的材质单独放；UnendingFlame 从 CPR-80 换到 BFM-220 的 TOC 克隆、删旧行、别名和 LUT 重键（离线，未实机） |
 | [Nyako RE2310](case-studies/Karin_Nyako_RE2310.md) | 精确参考、游戏空间肩部分件（肩宽做法已被 PB 肩型取代）、语义轴与肘腕连续、腿链、形态键烘焙、几何收缩隐藏、头部归属 |
 | [DR03 CM-10 / EX-00](case-studies/Karin_DR03_CM10_EX00.md) | 按 FileID 的使用方图、安装环境里的材质闭包劫持、跨体型骨调色板交集、开放肩口、序列化语义回读 |
 | [Umbrella RS6 / RS67 / RS100](case-studies/Karin_Umbrella_RS6_RS67_RS100.md) | 完整 Unit 克隆、源双肩骨折叠、骨盆桥接、头盔载体、精确旧版替换 |
@@ -67,7 +70,7 @@
 - `invariant`（绑定工具版本）：AQ Modified 2.4.3 的整 Unit 换入会带走供体 entry；`GetMeshData` 直接写
   `mesh.vertices[].co`；三件套是一个发布单元，`.stream` 可以为 0 字节。
 - `build-sensitive`：目标 FileID 和 archive 名、Armor LUT 的 DDS 格式，以及 parser 能否解析当前 archive 容器，
-  游戏更新后都要重审；Armor LUT 的 `idata` layout、cbuffer 偏移和贴图槽顺序（[材质与命名空间](04_Materials_Textures_Namespace.md) §13.6）也一样。
+  游戏更新后都要重审；Armor LUT 的 `idata` layout、cbuffer 偏移和贴图槽顺序（[材质与命名空间](04_Materials_Textures_Namespace.md) §13.6）也一样；换甲合同里各 archive 的 Unit 列表和 Piece LUT id（[编译与部署](05_Compilation_Merge_Package_Deploy.md) §9.3）也是。
 - `case-derived`：Karin 的锁骨 27° / 上臂 30° 姿态和 §5.8 的肩部验收门数值、RE2310 的肩部游戏空间包络、DR03 的 Slim clavicle / Stocky chest、SSF 的 171 个肩缝点和 DS42
   载体 FileID、任何固定过渡圈的比例、New_SR24 的 `176/176` 等姿态阈值。新项目要重新测。
 - 在项目里验证过的方法，例如「先审计自然最终来源链权重，再逐接缝决定要不要改权」（SSF v4 `runtime-confirmed`）。

@@ -242,6 +242,110 @@ manifest ZIP 交付，变体规范是：
   要先单独验证。
 - 材质单选不能做成 Arsenal 选项时，再退回到按材质拆成独立的包。其他贴图版本（同一角色的不同涂装）一律拆成独立包。
 
+### 9.2 手工 PB Mod 升级成三种材质，不动几何（2026-12）
+
+适用：已有一个手工做的 PB 0.7 Mod，材质是原生的（Armor LUT 子材质），要按 §9.1 补上 lilToon 和 lilToon+血迹，而
+几何、绑定、肩型、权重、LOD 和物理都不能动。2026-12-19 用这条流程升级了三个包（PicodraTech / O-44、Riptide / DS-42、
+UnendingFlame / BFM-220），都只过了离线闸门（`offline-accepted`），没有进游戏，见
+[三个手工 PB Mod 的升级](case-studies/Karin_Handmade_PB_ThreeMaterial_Upgrades.md)。
+
+产出的文件夹：
+
+| 文件夹 | 内容 |
+| --- | --- |
+| `Model` | 手工 patch 的全部 Unit、Lua profile 和 HD2PBX01 容器；画 Mod 材质的 stream 加宽 UV0–2，其余 Unit 原样拷贝 |
+| `Material_Native` | 手工材质和贴图（含运行时 LUT 注入、自发光），payload 逐字节相同 |
+| `Material_lilToon` | 一个 atlas lilToon 材质，绑在手工 Mod 的每个材质 id 下，加它的贴图 |
+| `Model_Splat` | 只在手工 UV1 不能当 tiler 时才有，和 `Model` 只差 UV1.xy |
+| `Textures_lilToonSplat`、`Material_lilToonSplat` | ltsplat 的输出：lilToon 贴图拷贝 + 两张私有 tiler；补丁后的材质（同一批 id） |
+| `Material_Shared` | 可选：画不进 atlas 的手工材质，每个 SubOption 都引用 |
+
+步骤（每一步闸门不过就非零退出）：
+
+1. **输入。** 从同步盘复制到本地再用：每次读同步盘都放进带超时的子进程，源文件哈希两次、副本回读；有
+   `.baiduyun.p.downloading` 旁文件的不用，记进报告。
+2. **证据。** 清点 Unit、材质 id、贴图；每个 UV 通道的角色（atlas / tiler / DecalSheet）；原生 parent 的 VS 只读
+   TEXCOORD0–2 `.xy`；atlas 格子 → 源 VRM 图片（NCC）→ 材质，LOD0 面落在格子外必须为 0。材质 id 在这里找，别假设。
+3. **拆分。** 把手工 patch 拆成 `Model` 和 `Material_Native`。手工 `.gpu_resources` 里贴图 payload 和 Unit buffer
+   交错排列，中间还有一段孤立区间，所以**按 entry 的范围切，不按类型块切**。闸门：每个 entry 恰好进一个输出、字节
+   相同；容器记录相同；Unit → 材质、材质 → 贴图的闭包完整。
+4. **lilToon 包。** 从源 Unity 包的 `.mat` 读参数，按 atlas 格子把阴影强度、阴影色、边缘光、matcap 遮罩、自发光画成
+   逐像素遮罩，做成一个 atlas lilToon 材质；albedo 直接用手工 DecalSheet，lilToon 和原版颜色一致。unitypackage 要确定
+   性（固定时间戳、guid 由种子派生），丢掉的特性逐项写进报告。按材质分 section 的路线被否决：要改手工 LOD 的 section
+   和 UV，违反几何规则。
+5. **材质工坊编译 + 第 6 步补全。** scene / identify / compile / export，再用无头补全（能逐字节复现已发布的 IAS lilToon
+   材质）得到完整材质；同一份 blob 绑到手工 Mod 的每个材质 id（只差 8 字节名字）。
+6. **加宽。** 只在画 Mod 自己材质的 stream 上把 UV0–2 从 vec2 扩成 vec4，`.xy` 不变，`.zw` 放切线载荷。**不画 Mod
+   材质的 Unit 原样字节拷贝**：加宽函数会把每个 buffer 重新按 64 字节对齐，不跳过的话 PicodraTech 25 个 Unit 全变，
+   而该变的只有 11 个。闸门：逐 Unit 的差异只在描述字和载荷里；`pb_lua_convert` 对结果回答 "already converted"。
+7. **splat（ltsplat）。** 先 `check-uv1`：覆盖 ≥ 0.95、零面积 ≤ 0.05、密度在原生 0.697 UV/m 的 0.5–2 倍之间、带内
+   ≥ 0.8 才算可用。可用就 `--uv1 keep`，Model_Splat 和 Model 逐字节相同、不发，三个选项共用 Model；不可用就
+   `--uv1 generate`，记下原因，lilToon+血迹选项改用 Model_Splat。然后生成 splat 材质（每个 Mod 一个唯一的 id salt，
+   派生两张私有 tiler 的 id）、跑 `checks --formula`，必须 `CHECKS PASSED`。
+8. **检查与打包。** id 扫描（已安装 patch、游戏 slim bundle、兄弟包）；原生链接；Unit 集和物理相等；每份报告和磁盘
+   上的字节一致；打包规则同 §9.1，连打两次比哈希。
+
+坑：
+
+- **贴图压缩跟着 `.png.meta` 走。** 材质工坊读 DefaultTexturePlatform 的 `textureCompression`：0 → RGBA8，1 → BC1，
+  2 → BC7。先导包第一次用了 0 的颜色 meta，albedo 成了 89 MB 的 RGBA8、材质 214 MB；换成 compression 2 的 meta。
+  rim 贴图按设计是 RGBA8。
+- **一个 Mod 可能有好几个材质 id。** PicodraTech 有两个子材质 id（像素相同、自发光强度不同）。每个 id 都要绑定，
+  都要传给加宽、ltsplat 和闸门。
+- **SM 5.1 的原生 shader 用 ISG1 签名块（不是 ISGN），D3D11 创建不了。** 原生链接按签名检查：读 TEXCOORD0–2 `.zw` 算
+  失败，IA 默认值没问题；加宽后的结论要和加宽前一致。Armor LUT parent 的 141 个 VS 里有 39 个要第 2 / 3 套骨骼
+  （BLENDINDICES1/2），加宽前后一样建不出输入布局，按「和游戏验证过的基线结论相同」接受。
+- **Arsenal 默认启用第一个 SubOption**（Arsenal 0.36.2 `extractFromManifest` 静态读出），lilToon 排第一。
+- **许可读源 avatar VRM 的 meta，不读 Mod 重新导出的 VRM**：UniVRM 导出时写宽松的默认值。三个源 VRM 都禁止修改和
+  再分发，README 写「仅自用」。
+- **修过图的 atlas 格子 NCC 偏低**（PicodraTech 的 Karin_Costume_DL 0.88）。按网格位置 + 面数接受，报告里写明；
+  能做的话再加一个不看颜色的检验（格内面映回源 UV 岛的命中率，对照错位格子）。
+- **同一个 Unity GUID 会撞贴图 id。** 材质工坊按 GUID 派生贴图 id，Karin 各包共用的 matcap GUID 已被别的包用不同字节
+  占了；换成本 Mod 自己的 GUID 打包。
+- 本机装着同一 Mod 的旧包时，id 扫描会命中，属预期，README 列为冲突。
+
+各包的不同点（详见案例）：
+
+- **PicodraTech / O-44**：手工 UV1 本来就是原生密度的 tiler（0.709 UV/m），不需要 Model_Splat，三个选项共用一个 Model。
+- **Riptide / DS-42**：手工 UV1 就是 atlas UV，密度只有原生的 0.28 倍，要生成 Model_Splat。半透明雨衣在每个选项里都
+  保持原生。手工 LOD1–3 基本只画雨衣材质，所以 lilToon 主要在 LOD0 看得到。另有一个来自 RE-2310 archive 的 Unit
+  `cae35ee15168145f`，是雨衣的一份拷贝，保留并列为冲突。
+- **UnendingFlame**：胯部的透明材质 UV 不在 atlas 上，放进 `Material_Shared`；lilToon atlas 8192²。
+
+### 9.3 把手工 Mod 换到另一套盔甲：TOC 克隆（方法 A，2026-12）
+
+UnendingFlame 原本替换 CPR-80，升级时一起挪到 BFM-220「铁甲」。payload 一字节不改，只改 TOC、PB 别名和运行时 LUT
+的 id。离线通过，未实机（[案例](case-studies/Karin_Handmade_PB_ThreeMaterial_Upgrades.md) §5）。这一步在 §9.2 的拆分
+之前做，重定向后的三件套就是 §9.2 的输入。
+
+1. **目标合同。** 从本机游戏读新盔甲的盔甲 archive 和头盔 archive 的 TOC，得到 Unit 列表，记下游戏 build 和 TOC 哈希。
+   每行写角色（head / torso / hips / left_arm / right_arm / left_leg / right_leg / hidden）、体型（Stocky / Slim /
+   Shared）和对应的旧 Unit。和 SDK 部件表、覆盖合同、旧盔甲的合同交叉核对，再用游戏的 armor-set 数据库查共享：
+   BFM-220 的 25 个 Unit 没有一个被别的 kit 用。SDK 部件表只列可见槽（13 行），archive 里还有隐藏伴随件：BFM-220
+   一共 25 行，其中 14 行 hidden。kit 里列出、但不在 archive 里的共用件（41 个 kit 共用的披风槽 Unit）不进合同。
+2. **加 TOC 行**（`pb_add_units`）。每个新 Unit 一行，指向同槽、同体型旧 Unit 的 payload 区段。隐藏伴随件指向 Mod 的
+   占位 / 退化 payload（LOD0–3 一个零面积三角形）。新盔甲有、旧盔甲没有的槽（BFM-220 的 hips accessory）指向同一体型
+   的隐藏 hips armour 件。
+3. **删旧行。** `pb_add_units` 只加不删，所以要单独一步删掉旧盔甲的行；不删的话 Mod 还会继续给旧盔甲穿衣，和旧盔甲的
+   其他包冲突。闸门：每删一行文件小 80 B；剩下的 header 只有偏移（−80·n）和 EntryIndex 变；payload 区不变；没有孤立的
+   payload。
+4. **别名。** HD2PBX01 容器里的 rig 记录仍用旧 id，所以每个带绑定的新行都要一行 `alias <新 id> <旧 id>`，交给
+   `pb_lua_convert --extra-aliases`。期望行数 = 带绑定的新行数 − 仍然是 TOC 行的旧 id 数（删完旧行后是 0）。
+   UnendingFlame 是 4 行（头、Stocky 躯干、Stocky 胯、Stocky 右臂）。
+5. **运行时 LUT 重键。** 原生材质的 `Piece.MaterialLut` 注入换成新盔甲自己的 LUT id，字节相同，只改 8 字节 id。留在旧
+   id 下，注入到不了新盔甲的 Unit（摩尔纹回来），还会改到原版或别的旧盔甲包。先用数据库确认新 LUT id 只被新盔甲自己的
+   piece 引用（[材质与命名空间](04_Materials_Textures_Namespace.md) §13.4）。
+6. **重新过闸门。**
+   - Unit 集 == 合同行；没有任何旧 Unit id 或旧 LUT id 残留；
+   - 每行的 payload 和它的旧源逐字节相同；
+   - 容器记录除别名外不变，needle / rig 相同；
+   - `pb_lua_convert` 回答 "already converted"，profile 等于原发布的，只有名字和 unit 不同；
+   - 材质和贴图逐字节相同（LUT 只重键）；README 写新盔甲名、列冲突，不再写旧盔甲。
+
+方法 B（WatchCat 的按角色构建器：基础三件套 + 每角色一份 payload，只输出合同行）不适合这里：UnendingFlame 每个槽有
+不同的 Stocky / Slim payload，构建器每个角色只认一份，Slim 会丢。只有新 archive 要很多 Mod 没有 payload 的隐藏行时再
+考虑方法 B。
+
 ## 10. 命令示例
 
 路径和哈希都是占位，换成当前项目的值：
