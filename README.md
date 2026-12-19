@@ -28,7 +28,7 @@
 | 刺客信条黑旗记忆重置 | [Black Flag Resynced](games/assassins-creed-black-flag/README.md) | Karin 替换 Duncan 服装：1.0 起独立 patch，1.6.1 只关掉服装里的原生口腔开关，经用户实机确认（2026-09-06）；全动作、全地图没有逐项测 |
 | 生化危机4重制版 | [RE4R](games/resident-evil-4-remake/README.md) | 十三个 Karin 案例（Ashley、Luis、商人、Ada、Krauser、Leon），多数经用户实机验收，范围在各案例里写明；原生受击血迹和 lilToon 材质层（私有母材质 DXIL 补丁）实机确认；2026-12 的骨架重定向推广只做了离线 |
 | 求生之路2 | [L4D2](games/left-4-dead-2/README.md) | 五个案例：Karin PT→Rochelle、Cloth04→Zoey、Karin Y→Witch / Bride、Nyako→Hunter 经用户实机验收；Riptide→Louis v1.3 离线通过，等待复测 |
-| 绝地潜兵2 | [HD2](games/helldivers-2/README.md) | 六个案例：非 IAS 窄肩做法（摆角色自己的锁骨和上臂，取代冰箱肩，agent 实机目测一次）；SR-24 的 V19 / V23、SSF→FS-37 v4、DR03 v2 颜色经用户实机确认；Armor LUT splat 多数分支未实机。附 IAS 2.x 社区工具链指引 |
+| 绝地潜兵2 | [HD2](games/helldivers-2/README.md) | 七个案例：lilToon+血迹（原生动态 splat 权重写进声明了同名变量的 lilToon 材质，血迹经用户实机确认，虫液待复测）；非 IAS 窄肩做法（摆角色自己的锁骨和上臂，取代冰箱肩，agent 实机目测一次）；SR-24 的 V19 / V23、SSF→FS-37 v4、DR03 v2 颜色经用户实机确认；Armor LUT splat 多数分支未实机。附 IAS 2.x 社区工具链指引 |
 | PRAGMATA | [Pragmata](games/pragmata/README.md) | Karin_Original→Hugh、Karin_kipfel→Diana v0.3.0：从源模型完整构建（refskel / 原生 rest 两条骨架路线、Env_Emissive 材质、从零插入 chain2 与 prefab 组件、裙摆碰撞体与节点胶囊）经用户验收；另为 Gamer JP 的两个替换 mod 加装物理（phys3 用户认可）；无表情，GPU 发丝与其它服装未覆盖 |
 | 师父 | [Sifu](games/sifu/README.md) | Karin_Original→女主默认服装 v6：从 VRM 构建（W 骨架、游戏面部姿势资产驱动表情、眼球转动）、后处理动画蓝图里的 RigidBody 骨链、NvCloth 裙摆（插件补上 backstop）；裙摆按用户实机反馈改了五轮后「基本好了」；另外四个 Karin 模型（两套 PicodraTech、Umbrella、Y）v1 只做了离线检查，未进游戏；对话口型、过场、第 2/3 套服装未测 |
 | 幻兽帕鲁 | [Palworld](games/palworld/README.md) | Karin_Original→女性玩家默认服装 r4：从 VRM 构建（Karin 自己的比例、11 个面部形变、隐藏发型），服装层动画蓝图里 7 个 KawaiiPhysics 节点；加载、物理运行、眨眼经用户实机确认；r3 手感偏硬、跑动时大腿穿出裙片，r4 用 KawaiiPhysics 1.17.1 的离线移植在游戏跑步动画上复现后重调，手感待用户判断；其余表情、游泳 / 滑翔 / 战斗中的裙摆未测 |

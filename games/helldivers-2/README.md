@@ -3,7 +3,7 @@
 ## 范围
 
 这里整理 Steam《Helldivers 2》角色替换 Mod 的可复用方法：在 Blender 里制作，用 AQ Modified（ArchiveQT）编译进
-Stingray 的 Unit 资源，打成单个 patch 三件套。来自六个项目，最后核验 2026-12-18：
+Stingray 的 Unit 资源，打成单个 patch 三件套。来自七个项目，最后核验 2026-12-19：
 
 | 交付 | 内容 | 最高证据级 |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Stingray 的 Unit 资源，打成单个 patch 三件套。来自六个项目，�
 | Karin Umbrella 替换 RS6 / RS67 / RS100 | 每角色一个完整载体编译一次再克隆、源 Shoulder + UpperArm 折叠到单肩骨、`torso -> hip -> leg` 骨盆桥接、头盔载体、精确旧版替换打包；v3 加 Armor LUT splat | v1 `runtime-rejected`（用户截图）；v2 几何 / 绑定基线 `offline-accepted`；v3 `offline-accepted`，未部署，截至 2026-08-08 未实机验证 |
 | Karin SSF 替换 FS-37 / SC-15 | 自然肩缝权重优先、DS42 载体按角色编译一次并克隆、下半身接缝单独处理、只用源材质实际绑定的贴图、严格总贴图预算 | v4 `runtime-confirmed`（用户手动实机验收，2026-08-09；部署和启动都由用户完成）；v1–v3 `runtime-rejected` |
 | Karin Nyako 全甲 PB（非 IAS 肩型，2026-12） | 逆向手工 Riptide / PicodraTech 的窄肩：上臂根留在角色自己的宽度、在角色骨架上摆锁骨和上臂、`Shoulder` → `chest`，取代 RE2310 v5 的冰箱肩；离线肩部验收门 | `offline-accepted`（两项门槛未过，原因已查明）；2026-12-18 agent 实机目测一次（`runtime-load-pass`），用户结论待定 |
+| Karin WatchCat 替换 CPR-80（PB 0.7，三种材质，2026-12） | 原生 Armor LUT 动态 splat 的静态反编译；在材质工坊编译好的 lilToon 材质上声明原生变量名和 `idata` layout，做出 lilToon+血迹；Model_Splat 的 UV1 按原生密度 0.697 UV/m 展开；平底鞋绕原生踝摆平、种到原生靴底；材质三选一的 Arsenal 包 | 血迹 `runtime-confirmed`（2026-12-19 用户实机，第 1 轮）；虫液第 1 轮显示成黑色，第 2 轮兜底和调试 v2 `offline-accepted` 待复测；平底鞋修复 `offline-accepted` |
 
 复现基线是 New_SR24 最终的工具链：Blender 4.2.23 LTS、AQ Modified 2.4.3、HD2SDK Community Edition 3.9.6、
 FileDiver CLI 0.7.35、DirectXTex `texconv`（commit 和用法见 [工具与脚本](08_Tools_And_Scripts.md)）。文档没有记录游戏
@@ -43,6 +44,10 @@ build 号。所有 FileID、骨名、点数、阈值和 patch 编号都是 `case
 - **Armor LUT splat 要三层同时闭合**：Unit UV（UV1 给血液 / 污渍 tiler，UV2 给 DecalSheet 的作者颜色）、材质 ABI、
   运行时的 `Piece.MaterialLut`。New_SR24 V22 只写了 UV1，全身深灰金属；V24 把 Advanced atlas 的 alpha 当成 Decal
   覆盖，头发、眼睛、耳朵露出金属底层。
+- **动态 splat 权重是有名字的材质变量。** 引擎按每个 program 自带的 layout 表把 `blood_weights_*`、`bug_gunk_weights_*`
+  等拷进逐实例的 `idata`，位置由蒙皮前法线的 6 轴权重 × mesh Z 的冲洗遮罩 × UV1 上的 tiler 阈值程序化生成。声明了
+  同名变量和 layout 记录的 lilToon 材质也能收到：WatchCat 的 lilToon+血迹实机显示了血迹
+  （[材质与命名空间](04_Materials_Textures_Namespace.md) §13.6、§14）。
 - **隐藏原生装备要收缩可渲染几何。** 换成玻璃材质，游戏里是一层蓝色透明塑料（RE2310 v3）。
 - **patch 编号不是版本身份。** Mod Manager 会重排编号；已安装的是哪一版、停用和回滚哪一个，都按三件套哈希识别。
 
@@ -73,8 +78,8 @@ build 号。所有 FileID、骨名、点数、阈值和 patch 编号都是 `case
 - [端到端流程](01_EndToEnd_Workflow.md)：闸门 0–4 与每轮迭代
 - [资源合同](02_HD2_Resource_Contracts.md)：三件套、整 Unit 换入、多目标载体、坐标空间、骨调色板、装备槽、隐藏 Unit
 - [骨架与权重](03_Rigging_Weights_Deformation.md)：rest / inverse bind、语义轴重定向、权重、手指与接缝
-- [材质与命名空间](04_Materials_Textures_Namespace.md)：UV、DDS、透明与发光、私有 ID、贴图预算、Armor LUT splat
-- [编译与部署](05_Compilation_Merge_Package_Deploy.md)：编译阶段、AQ 串行、确定性 ZIP、部署模式与回滚
+- [材质与命名空间](04_Materials_Textures_Namespace.md)：UV、DDS、透明与发光、私有 ID、贴图预算、Armor LUT splat、lilToon+血迹
+- [编译与部署](05_Compilation_Merge_Package_Deploy.md)：编译阶段、AQ 串行、确定性 ZIP、部署模式与回滚、IAS / PB × 三种材质的变体规范
 - [验证闸门](06_Validation_And_Evidence.md)：证据层级，静态 / 姿态 / 序列化 / 材质 / 运行时闸门
 - [排障手册](07_Troubleshooting_Playbook.md)：按症状定位
 - [工具与脚本](08_Tools_And_Scripts.md)：版本、Blender 后台调用、FileDiver 与 texconv 纪律；脚本入口见
@@ -82,6 +87,7 @@ build 号。所有 FileID、骨名、点数、阈值和 patch 编号都是 `case
 - [交接清单](09_Agent_Handoff_Checklist.md)：每轮结束时更新什么
 - 案例：[New_SR24](case-studies/New_SR24.md)、[Nyako RE2310](case-studies/Karin_Nyako_RE2310.md)、
   [Nyako PB 肩型](case-studies/Karin_Nyako_PB_Shoulder.md)、
+  [WatchCat → CPR-80](case-studies/WatchCat_CPR80_lilToon_Splat.md)、
   [DR03 CM-10 / EX-00](case-studies/Karin_DR03_CM10_EX00.md)、
   [Umbrella RS6 / RS67 / RS100](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)、
   [SSF FS-37 / SC-15](case-studies/Karin_SSF_FS37_SC15.md)

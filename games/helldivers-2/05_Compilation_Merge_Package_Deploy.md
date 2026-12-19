@@ -225,6 +225,23 @@ AQ 用共享的系统临时贴图路径。两个 Blender / AQ 进程同时做 ar
 - ZIP 里不放 `.blend1`、autosave、TEMP、预览、日志或解码出的贴图。
 - 发布说明如实写明复制的 LOD、gibs、splat、透明或其他没验证的限制。
 
+### 9.1 角色 Mod 的变体规范：IAS / PB Runtime × 三种材质（2026-12-19 起）
+
+上面的三成员 ZIP 是 AQ 路线的单一三件套。走 IAS 或 PhysBone Runtime（PB Lua 0.7）的角色 Mod 用 HD2 Arsenal 的
+manifest ZIP 交付，变体规范是：
+
+- **骨架路线两种**：IAS 包和 PB Runtime 包分开出。
+- **材质三种**：原版（原生材质）、lilToon（材质工坊编译）、lilToon+血迹（lilToon 加原生动态 splat，见
+  [材质与命名空间](04_Materials_Textures_Namespace.md) §14）。三者做成一个包里的「材质」单选组（Arsenal radio），
+  每个 SubOption 引用自己的 Model / Material / Textures 文件夹；lilToon+血迹用 `Model_Splat`，另两个共用原 Model。
+- **默认是 lilToon。** manifest v1 没有 Default 键，Arsenal 把第一个 SubOption 当默认，所以 lilToon 排第一。
+- **调试 / 标记选项只进测试包。** 例如「血迹调试」只放在单独的 `…_SplatDebug` 包里；正式包里不能有调试材质，
+  打包脚本要断言这一点。测试包和正式包用同一个 Guid，同时只启用一个。
+- 这之前的规范是 2×2（IAS / PB × lilToon / 原版），lilToon+血迹是 2026-12-19 加的第三种。
+- **IAS 包里的 splat 没有证明过。** 目前只在 PB 0.7 包里实机看到过血迹；IAS 用自己的材质和重定向链路，加 splat 前
+  要先单独验证。
+- 材质单选不能做成 Arsenal 选项时，再退回到按材质拆成独立的包。其他贴图版本（同一角色的不同涂装）一律拆成独立包。
+
 ## 10. 命令示例
 
 路径和哈希都是占位，换成当前项目的值：

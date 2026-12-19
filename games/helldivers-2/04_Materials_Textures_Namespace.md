@@ -1,7 +1,7 @@
 # 材质、贴图、UV 与私有资源 ID
 
 本文讲《绝地潜兵2》角色替换里的 UV 语义、DDS 编码、透明与自发光、draw / section 路由、Material / TextureMap
-私有命名空间、贴图预算和 Armor LUT / splat。
+私有命名空间、贴图预算、Armor LUT / splat，以及 lilToon 材质加原生 splat。
 
 方法来自 New_SR24（[案例](case-studies/New_SR24.md)），并由 [Umbrella](case-studies/Karin_Umbrella_RS6_RS67_RS100.md)、
 [SSF](case-studies/Karin_SSF_FS37_SC15.md) 补充。证据口径：
@@ -386,7 +386,155 @@ New_SR24 V22 沿用了 O44 上搜索并验证过的全局斜投影基向量（�
 
 身体和头部要分别证明坐标可达、通道语义正确。完整的血 / 虫液 / 酸液 / 天气矩阵都还没通过。
 
-## 14. 发布前核对
+### 13.6 原生动态 splat：权重从哪来、怎么铺（静态反编译，2026-12）
+
+2026-12-18/19 对本机游戏 build 25480438（Steam 记录有一个待装的更新 25988413）的 Armor LUT parent
+`0xf5ebd93181fdf00c` 做了只读 DXBC 分析，主 G-buffer PS 是 5 个 MRT 的那组。没有在游戏里跑。下面的寄存器、
+常量、贴图和 UV 搭配是从字节码直接读的；「这是血 / 这是雪」之类的语义是推断。本节是 §13 三层合同下面的
+shader 一层，不推翻 §13.1–§13.4 和 `HD2\RecoverArmorSplatLUT` 里 `hd2-armor-lut-splat-recovery` skill 的 UV / LUT / Piece 结论。
+
+**权重是有名字的材质变量，引擎按实例拷进 `idata`。**
+
+- 动态量一共 12 个：`blood_weights_positive/negative`、`bug_gunk_weights_positive/negative`、
+  `weathering_dirt_weights_positive/negative`、`weathering_special_weights_positive/negative`（都是 float3），
+  `weathering_special_case`、`frost_weight`、`burn_scorch_snow_melt_global_wetness`、`height_wetness_and_wash`。
+- 它们在材质的 `c_per_object` 里有声明，但 PS 不读 cbuffer 里这份（RDEF 标 `[unused]`）。引擎把它们逐实例拷进
+  per-instance 的 `idata`（`Buffer<float4>`），地址是 `instanceIndex * stride + c_per_object.ioffset`。
+- 往哪个寄存器拷，由材质 GPU 数据里**每个 program 自带的一张 layout 表**决定：20 字节一条，
+  `(name_hash, kind, 参数块里的源偏移, idata 字节偏移, size)`。
+- `bug_gunk_minimum` 也有实例拷贝，但 PS 读的是 cbuffer 那份。
+- parent 里这些权重默认全是 0，所以没被游戏代码碰过的静态材质不显示任何 splat。往这些变量写值的代码没找到
+  （exe 加壳，名字和哈希都搜不到；数据侧的 Lua 里也没有）。
+- 推论（血迹部分已由 §14.3 实机证明）：**一个材质只要自己的 `c_per_object` 声明了同名变量、layout 表把它们列进 `idata`，
+  引擎就有地方写**；不需要是 Armor LUT。
+
+**位置完全是程序化的，没有 splat 贴图、RT 或命中记录。**
+
+- 方向权重：`W = sat(pos · sat(n) + neg · sat(-n))`，`n` 是**蒙皮前的 mesh 空间法线**（VS 直接把 NORMAL 传下来），
+  所以 6 个轴跟着 bind 姿势的模型轴走，+Z 朝上。
+- 冲洗 / 高度遮罩：`wash = sat(sat((z - hw.z) * 10) + 1 - hw.w)`，`z` 是蒙皮前的 mesh 空间 Z，`hw` 是
+  `height_wetness_and_wash`。special 层另有一项用 `neg_special.z` 从脚往上填。
+- 最后由 tiler 贴图在 **UV1** 上做阈值：`covB = sat(wBlood * B.a * 8 - 4)`，虫液同理，只是权重先和 `bug_gunk_minimum` 取大。
+  布料吸收度高时阈值变软（`8 - 6p` / `4 - 3p`）。
+
+**颜色公式**（`A` 是线性 albedo，`aB = B.a * covB`，`aG = G.a * covG`）：
+
+```text
+B = BloodTiler(uv1 * blood_scale * weathering_tile_factor)
+G = BugTiler  (uv1 * gunk_scale  * weathering_tile_factor + 0.5)
+A = lerp(A, A * (0.6, 0.016, 0.016), aB)            血：固定的暗红乘
+A = lerp(A, blood_color^2.2, B.b * covB)            血：B 通道的色芯
+A = lerp(A, A * (0.816, 0.835, 0.267), aG)          虫液：固定的黄绿乘
+A = lerp(A, special_gunk_color^2.2, G.b * covG)     虫液：色芯
+粗糙度 -> 0.1，specular -> 0.5（按 aB + aG）
+法线：UV1 屏幕导数切线框架上的 tiler 法线，按 aG * gunk_normal_fade + aB * blood_normal_fade 替换细节法线
+污渍：covD = sat(2 * (wDirt + D.a - 1))；A *= 1 - covD（只压暗，没有污渍颜色）；粗糙度 -> 1
+```
+
+当前 Armor LUT 的原生默认值：
+
+| 变量 | 默认 | 变量 | 默认 |
+| --- | --- | --- | --- |
+| `blood_scale` | 0.25 | `blood_color` | (0.251, 0, 0.051) |
+| `gunk_scale` | 0.3 | `special_gunk_color` | (0.494, 0.337, 0.133) |
+| `weathering_tile_factor` | 8 | `blood_gunk_normal_intensity` | 0.7 |
+| `bug_gunk_minimum` | 0 | `blood_normal_fade` / `gunk_normal_fade` | 0.5 / 0.8 |
+
+hybrid（LUT + 自发光）parent `0xb2e46870a0dd5fb2` 的 `blood_scale` / `gunk_scale` 默认是 0.5，cbuffer 布局也不同。
+
+其他要点：
+
+- **血和虫液的 tiler 是同一张贴图**（`0xe21128ca48e27a13`，256²、9 mip、BC7）：RG 是法线 XY，B 是稀疏的色芯遮罩，
+  A 是高度 / 覆盖。WeatheringDirt 256²、WeatheringSpecial 512²，同样 RG 法线。
+- **没有单独的酸液通道。** 酸液只能走虫液通道，或者走 `special_gunk_color`（材质常量，不按实例写）。§13 / skill
+  里「虫液 / 酸液」并列的写法指的是实机观察的分类，不是 shader 里的两条路径。
+- 雪、霜、灼烧 / 余烬、湿润也在同一个 PS 里（`weathering_special_case == 2` 走雪分支，雪色来自引擎全局 `c_snow`）。
+- **Advanced 家族只有伤口绘制**（`wound_painting_enabled`、wound 贴图数组、`impaired_zones`），`idata` 里没有任何
+  `*_weights_*`，也没有虫液和污渍 tiler。把 Advanced 的 BloodTiler 换成中性贴图、`wound_painting_enabled=0`
+  只关掉伤口血，跟 Armor 式的方向 splat 无关。
+- **layout 随游戏 build 漂移。** 同一块 splat 变量在 stride 28 的 PS 里在 `idata` 7–19；stride 32/31/29 的变体整体
+  后移 4；当前 hybrid 在 15–27；2026 年 7 月 O44 克隆的 parent 在 0–12，那时 `blood_color` 的 cbuffer 偏移也和现在不同；
+  贴图槽也变了（现在槽 0 是 `CustomizationCamoTilerArray`，DecalSheet 移到槽 9，跟 §13 引用的 O44 时代 11 槽顺序不同）。
+  每次游戏更新后从当前 parent 重新导出 layout，不抄旧偏移。私有 parent 克隆自带自己的表，内部是自洽的。
+- 旧的 Karin Y 私有 parent 标记实验（改 parent 的 PS）实机**没有任何变化**：改过的 PS 没执行。任何依赖改 parent
+  DXBC 的路线都要先实机证明。
+
+## 14. lilToon 材质（材质工坊）与 lilToon+血迹
+
+本节针对用社区插件「天才の材质工坊」（`liltoon_hd2_next` 0.4.111，AGPL-3.0，入口见
+[工具与脚本](08_Tools_And_Scripts.md) §13）做的 lilToon 材质。案例见
+[WatchCat → CPR-80](case-studies/WatchCat_CPR80_lilToon_Splat.md)。
+
+### 14.1 材质工坊的结构（扩展前要知道的）
+
+2026-12-18 只读梳理了插件源码，没有改插件：
+
+- **第 4 步就是 E59 / E60 编译器**（`native_backend/compiler.py`）：E59 依次构建 world、UI、aux 三组 program，
+  用 E60 的链接代码把 lilToon 的 helper 拼进宿主 DXBC。`bridge_core/native_pipeline.py` 里旧的
+  `make_hlsl → patch_gpu` 不是当前第 4 步的扩展点。第 6 步（completion）把编译好的材质库和模型、贴图打进 patch。
+- **lilToon 的 root 材质自带 GPU program**，宿主是一个 forward 的参考材质（CPU 端的 pass 解析到 `hdr_transparent`
+  一系），不是 deferred G-buffer。所以「换到 Armor LUT root 上、保留原生 splat 代码、只替换表面」这条路会丢掉
+  lilToon 自己的 toon 光照：Armor LUT 只往 G-buffer 写，光照由引擎的 deferred 做。
+- **可以加 SRV 和引擎 cbuffer**：E60 的链接器能补 `dcl_resource` / `dcl_sampler`、RDEF 和外层绑定表；通用 world 拼接
+  拒绝新 cbuffer，但 world exposure 已经有加 `c0` 加一个渲染器 SRV 的完整先例。贴图绑定链是
+  usage 哈希 → TOC 里的 TextureMap ID；usage 哈希 → technique 的 CPU 输入序号；逐阶段的元数据 → 显式 `t#`。
+  TOC 数组顺序不决定寄存器。
+- **UV**：PS 在 `TEXCOORD24` 收到 UV0（`.xy`）和 UV1（`.zw`），UV2 / UV3 在 `TEXCOORD25`，`TEXCOORD28–31` 是
+  切线、副切线、顶点色和原法线。completion 把 mesh 的 UV0–2 存成 `vec4_float`：`.xy` 是作者 UV，UV0.z 放切线符号，
+  UV1.zw / UV2.zw 放八面体编码的切线 / 副切线。改 UV1 只能动 `.xy`。
+- 插件里的「BloodDisabled」是 Original / Advanced 家族辅助表面用的中性 BloodTiler（4×4 的 `(.5,.5,0,0)`）加
+  `wound_painting_enabled=0`，关的是伤口血（§13.6），和 Armor LUT 的 splat 无关。
+
+### 14.2 lilToon+血迹：编译后补丁的设计
+
+做法是在材质工坊**编译完成的** lilToon 材质上再打补丁，不改插件、不重新编译（重新编译会改掉每个 program）。
+只改 world pass（20 个 block 的 program 0，共 40 个 VS / PS），其余 shader 实例逐字节不变。
+
+- **声明原生变量名。** 每个 world block 新加一个 kind-0 cbuffer 输入，名字仍叫 `c_per_object`（原生 kind-0 的名字
+  只有几种，自造的名字可能永远不被填），前 16 字节照抄引擎头（`exposure` / `ioffset` / `vertex_deformation_flags` /
+  `material_wetness`），后面 21 个 splat 成员放在原生偏移上；TOC 加同名变量和原生默认值。依据：lilToon 的
+  `base_color`、`metallic` 等 TOC 值就是按名字进 cbuffer 的。
+- **加 `idata` layout 记录。** 实例化的 block 在 program 0 的 layout 表末尾按原生顺序追加 13 条记录（12 个动态量加
+  `bug_gunk_minimum`），stride 相应加大（例：12 → 25 个寄存器），VS 里 4 处 `imad … l(stride)` 一起改。
+  非实例化的 block 从新 cbuffer 读同一组值。
+- **VS 算权重。** 用 NORMAL 解码出的 bind 姿势法线和 POSITION.z 算 `(wBlood, wBug, wDirt, wash)`，经两个新插值传给 PS。
+- **PS 在 lilToon 光照之前拼进去。** 材质工坊的 PS 在 `prepareGeometry` 末尾把线性底色和法线写进一组表面缓存寄存器，
+  后面所有 lilToon 代码（toon 阴影、rim、matcap、自发光）只读这组寄存器。helper 拼在缓存写完之后，改写底色和法线，
+  lilToon 照常给 splat 后的表面打光。原生的湿润（粗糙度 → 0.1）没有对应项，用一个只算太阳的 Blinn-Phong 高光近似。
+- **私有 tiler。** 血 / 虫液 tiler 和污渍 tiler 各复制一份成私有 TextureMap（BC7、mip、GPU 数据逐字节等于原生），
+  ID 用 `murmur64a(作者前缀 + key)`，按 §9 做碰撞扫描。
+- **Model_Splat。** tiler 用 UV1 采样，原 Model 的 UV1 通常是 atlas 一样的布局，密度不均。另出一份 `Model_Splat`：
+  逐连通片用 Blender ABF 展开（或沿用自己的 UV0 岛，取畸变小的），缩放到原生密度 **0.697 UV/m**（实测原生 CPR-80
+  盔甲 UV1 的面积加权值），只改 UV1.xy，其余字节不变。lilToon 和原版选项继续用原 Model。
+
+已知限制：mesh 空间高度和原生不同（例如 WatchCat 躯干 z 0.48–1.71 m，原生 CPR-80 躯干约 ±0.38 m），涉水冲洗 /
+湿润会在身上不同高度切开；UV1 按连通片展开，网格拆分处和 LOD 切换处会有接缝 / 跳变；雪、霜、灼烧没做。
+
+### 14.3 状态（2026-12-19）
+
+| 轮次 | 内容 | 结果 |
+| --- | --- | --- |
+| 第 1 轮 | 血 / 虫液 / 污渍 + 简单湿润高光；测试包带「血迹调试」选项 | 用户在测试机上实机测：飞船里调试网格全是青色（全部走实例 `idata` 路径，静态值到位）；任务里**血迹显示正确**，证明引擎会把动态权重写进一个声明了这些名字的非 Armor LUT 材质（`runtime-confirmed`，只限血）。**虫液显示成黑色** |
+| 第 2 轮 | 离线分析：TOC / CPU layout / 编译后 PS 逐条对照原生，没找到打包错误；截图里几乎没有黄绿像素，黑块更像血的色芯（`blood_color^2.2` 接近黑）和污渍压暗，两者都忠于原生。仍然加了颜色兜底（颜色为 0 或 NaN 时用原生默认）、静态值兜底和调试 v2 | `offline-accepted`，待实机复测；复测前 splat 按实验性处理 |
+
+虫液在 Terminid 任务里到底有没有收到权重、引擎会不会动态写 `special_gunk_color`，离线判断不了，靠调试视图回答。
+
+**调试叠加层作为诊断方法**（只放进测试包）：
+
+- UV1 棋盘格：偶数格显示发布版渲染，奇数格显示原始权重（R 血、G 虫液、B 污渍）。黑块旁边奇数格是红的 → 血色芯；
+  是蓝的 → 污渍；Terminid 击杀后奇数格从不变绿 → 虫液权重没进这个材质（引擎侧限制，shader 修不了）。
+- 每个 tiler 一条网格线：青色 = 实例 `idata` 路径，黄色 = cbuffer 路径，品红 = 用到了兜底（静态值没到）。
+- 屏幕空间 4×4 色块面板：收到的 / 实际用的颜色和状态（绿 = TOC 默认，黄 = 动态写入，品红 = 兜底）、7 个静态值的
+  条形、当前像素的原始权重。一张飞船截图加一张任务截图就能把几种原因分开。
+
+这个思路通用：**引擎是否往自定义材质写数据，先做一个把「数据到没到、走哪条路径」直接画在模型上的调试变体**，
+再调外观。
+
+工具位置（AGPL 派生，不进本库）：同步副本 `Mods\HD2\lilToonSplat\`（`tool\README.md`、`research\NATIVE_SPLAT.md`、
+`research\WORKSHOP_ARCH.md`），本机工作副本 `cc-hd2-ltsplat\`（在构建机 D 盘根目录，不同步）。工具 `ltsplat.py` 有 `material` / `model` /
+`check-uv1` / `checks` / `formula` 几个命令；`checks` 在 17 个 IAS 库里的 lilToon 材质上也全部通过（离线）。
+
+## 15. 发布前核对
 
 ```text
 [ ] 每级 LOD 的 section 数不超过目标合同

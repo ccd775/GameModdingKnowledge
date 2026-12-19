@@ -282,3 +282,6 @@ verify_*      独立复现与最终确认
 - 当时能用的 IAS 2.x 制作环境：便携 Blender 4.3.2，用独立的配置目录装 AQ SDK 2.7.3、BatchTool 0.9.6、
   PhysBoneTool 0.9.7、材质工坊 0.4.111（插件在 Blender 4.0.2 / 4.3.2 上验证过），另需 Unity 2022.3.22f1。
   IAS 1.x 时代的环境（AQ 2.5.3）已过时。
+- 2026-12 起 PB Runtime 的 lilToon 选项实际用了材质工坊 0.4.111。它的编译器结构（第 4 步 = E59 / E60、forward 宿主、
+  `TEXCOORD24` 里的 UV0 / UV1）和在编译结果上加原生 splat 的补丁工具 `ltsplat` 见
+  [材质与命名空间](04_Materials_Textures_Namespace.md) §14。工具是 AGPL 派生，放在 `Mods\HD2\lilToonSplat\tool\`，不进本库。
