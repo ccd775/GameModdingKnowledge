@@ -534,6 +534,26 @@ hybrid（LUT + 自发光）parent `0xb2e46870a0dd5fb2` 的 `blood_scale` / `gunk
 `research\WORKSHOP_ARCH.md`），本机工作副本 `cc-hd2-ltsplat\`（在构建机 D 盘根目录，不同步）。工具 `ltsplat.py` 有 `material` / `model` /
 `check-uv1` / `checks` / `formula` 几个命令；`checks` 在 17 个 IAS 库里的 lilToon 材质上也全部通过（离线）。
 
+### 14.4 lilToon 自发光的单位和强度标定（2026-12-21）
+
+- **改强度要重新编译。** 材质工坊把 lilToon 参数编进 HLSL 常量（`#define _EmissionColor float4(...)`），只改 TOC
+  不起作用，要重跑第 4 步（约 2 分钟）。`.mat` 里的颜色由材质工坊的 `linear_colour` 转成线性：≤ 1 走 sRGB 曲线，
+  > 1 走 `x**2.2`，所以要线性值 C > 1 就写 `C**(1/2.2)`。`_EmissionBlend` 声明为 Range(0,1)，加强度改 `_EmissionColor`。
+- **单位是场景辐亮度，不是显示值。** lilToon 加上的量是 `_EmissionColor.rgb × a × albedo（_EmissionMainStrength = 1）
+  × 遮罩`，加在 `fd.col.rgb *= radianceUnit` 之后；默认编译器的 world pass 不做曝光补偿（曝光适配那个候选标着
+  `enabled_in_default_compiler=False`）。原生 Armor LUT 混合 parent 的发光是单独的加算 pass：
+  `sRGB→linear(Emissive) × emissive_intensity`（O-44 手工包两个子材质分别是 20 和 30，发光贴图的线条约为
+  (0.0006, 0.77, 1.0)）。两者在同一单位里，可以直接比。之前以为 lilToon 发光是曝光补偿后的显示值，是错的。
+- **实机标定。** PicodraTech / O-44，飞船出生点同一组镜头，原版选项对比 lilToon 线性值 1.5 / 4.5 / 13.5 / 40。按发光
+  核心（RGB 都 > 245）的像素数：40 和原版相当，13.5 约为原版的 70 %，4.5 约 15 %。发布值取 20（略弱于原版）。
+  2026-12-19 版用的源值 0.165 在游戏里几乎看不出发光。
+- **两个差别不是强度能补的。** lilToon 没有原版那样的泛光光晕；albedo 带红分量，强度一高线条就发白，原版发光贴图
+  R ≈ 0，饱和后仍是青色。要更像原版的颜色，得给 `_EmissionColor` 压低红分量（这次没做）。
+- **多个包对齐到同一水平时比 `rgb × a`。** Riptide 的源色是 (1, 1, 1, 0.5)，保留 a，rgb 取 40。
+- **标定方法。** 测试 zip 只放 Model、一份共用贴图和各档材质（材质 payload 带 GPU program，各档不同），在 Arsenal
+  里放在配置最下面盖住正式包；每档重启一次游戏，重放同一组镜头动作再截图。测完从库里删掉测试包、重新部署，拿
+  `hd2a_data.json` 和测试前的副本对比，确认配置原样恢复。测试机上别人在用的配置不要动。
+
 ## 15. 发布前核对
 
 ```text

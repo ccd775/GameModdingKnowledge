@@ -312,6 +312,33 @@ UnendingFlame / BFM-220），都只过了离线闸门（`offline-accepted`），
   `cae35ee15168145f`，是雨衣的一份拷贝，保留并列为冲突。
 - **UnendingFlame**：胯部的透明材质 UV 不在 atlas 上，放进 `Material_Shared`；lilToon atlas 8192²。
 
+**Slim 孪生件补物理（2026-12-21）。** 手工包里 Slim 件在 PB 之前和 Stocky 件逐字节相同；0.6.x 工具包只能给一对
+孪生件中的一个长骨（needle 分不出相同的逆绑定表），所以只有 Stocky 有物理，Slim 体型没有。0.7 Lua 运行时没有
+needle，可以补：
+
+1. `pb_remove_units --allow-orphan` 删掉 Slim 行；
+2. `pb_add_units --clone "<slim> <stocky>"` 把 Slim 行重新加成 Stocky 的克隆，共用已长骨的 payload 区间，并输出
+   `alias <slim> <stocky>`；
+3. 把 alias 行追加到 `.gpu_resources` 尾部容器的 `lua_units.txt`（其余容器记录不变）；
+4. 按 id 排序 TOC 后再跑 `pb_lua_convert`，Slim 行得到 alias profile（或 Stocky 行得到，见下）。
+
+旧的 Slim payload 成了孤立区间，由车道的拆分按 entry 范围丢弃；拆分只允许非零孤立字节落在修补前 Slim 行的原区间里。
+闸门：PB 前的底包里两件逐字节相同；工具包里 Slim 和 Stocky 只差蒙皮分量（bone_index / bone_weight），mesh 记录相同；
+两条转换路线（容器 alias / `--extra-aliases`）结果相同；其余 entry 和容器记录不变；每对孪生件两边解析出的配置都
+等于原发布版 Stocky 的配置。
+
+坑：
+
+- **哪一边拿完整 profile 取决于 entry 顺序。** 共用同一份转换结果的几个 Unit，`pb_lua_convert` 把完整 profile 给
+  entry 顺序里的第一个，其余写 alias。车道拆分会按 id 重排 TOC，之后转换器复查会拒绝（"profile … does not match the
+  rig any more"）。所以转换前先按 id 排序（只动 TOC，EntryIndex = 位置 + 原基数），闸门比的是解析后的配置，不比 profile 文本。
+- 车道里写死「4 条 profile」的闸门要改成从合同 / 实际行数算。
+- 换盔甲的车道（§9.3）：`pb_add_units` 会沿 alias 链解析，所以 BFM-220 的 Slim 行先 alias 到 CPR-80 的 Slim 行，
+  CPR-80 行删掉之后自动落到 Stocky 的配置上；合同里有物理的行从 4 变成 7。
+
+2026-12-21 用这条补了 Riptide（背心 / 躯干 / 雨衣）和 UnendingFlame（躯干 / 臀部 / 右臂）；PicodraTech 的 Slim 件
+有同样的缺口，还没补。
+
 ### 9.3 把手工 Mod 换到另一套盔甲：TOC 克隆（方法 A，2026-12）
 
 UnendingFlame 原本替换 CPR-80，升级时一起挪到 BFM-220「铁甲」。payload 一字节不改，只改 TOC、PB 别名和运行时 LUT

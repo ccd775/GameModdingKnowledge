@@ -91,7 +91,7 @@ Blender 4.3.2（独立配置目录）、材质工坊 `liltoon_hd2_next` 0.4.111�
   archive 里，Mod 也从没换过它。
 - **运行时 LUT**：三张 `Piece.MaterialLut` 注入（躯干 + 手臂、胯 + 腿、头盔）重写成 BFM-220 自己的 LUT id，只改 8 字节 id。
   数据库里这三个 LUT 只被 BFM-220 自己的 piece 引用（6 / 4 / 1）。
-- **Slim 没有物理、腿是退化网格**，手工包就是这样，保持。
+- **Slim 没有物理、腿是退化网格**，手工包就是这样，第一版保持；2026-12-21 起 Slim 有物理（见 §7）。
 - **透明胯部材质**：胯部 Unit 单独一个 section 画透明子材质（游戏的透明 parent），3 712 个面 = 2 × 1 856 个 VRM Mat_Corset
   三角形；它的 UV0 在自己那张 512² 贴图的空间里，不在 atlas 上，lilToon 表达不了。放进 `Material_Shared`，每个 SubOption
   都引用。两个游戏 parent 都只读 TEXCOORD0–2 `.xy`，加宽后的胯部 stream 照样能用。
@@ -109,3 +109,20 @@ Blender 4.3.2（独立配置目录）、材质工坊 `liltoon_hd2_next` 0.4.111�
   脏污，原版没有。
 - Riptide 的 Model_Splat：血迹分布在原生密度上，不出现大块拉伸。
 - UnendingFlame：选 BFM-220 时 Stocky / Slim 都换装、头盔槽正确；CPR-80 恢复原版；原版选项没有摩尔纹（LUT 重键）。
+
+## 7. 第二轮（2026-12-21）：发光强度和 Slim 物理
+
+第一版实机看过后的结论：lilToon 发光偏弱，目标改为接近旧手工包的原生发光、略弱一点；Riptide 和 UnendingFlame
+的 Slim 体型补上物理。
+
+- **发光。** 在测试机上做了一个只用于对照的 zip（原版 + lilToon 线性 1.5 / 4.5 / 13.5 / 40），在 Arsenal 里放到配置最下面
+  盖住正式包，飞船出生点重放同一组镜头动作截图。按发光核心像素数，40 和原版相当，13.5 约 70 %。PicodraTech 定为 20；
+  Riptide 按 `rgb × a` 对齐（源 a = 0.5，rgb 40）；UnendingFlame 的源模型没有发光，不变。单位和标定方法见
+  [材质文档](../04_Materials_Textures_Namespace.md) §14.4。lilToon 依旧没有泛光光晕，高强度下线条偏白。
+- **Slim 物理。** Riptide（背心 / 躯干 / 雨衣）和 UnendingFlame（躯干 / 臀部 / 右臂）的 Slim 行改成 Stocky 的 TOC 克隆，
+  共用已长骨的 payload，PB 配置用 alias 接上，profile 4 → 7 条；方法和坑见
+  [编译与打包](../05_Compilation_Merge_Package_Deploy.md) §9.2 末尾。UnendingFlame 的合同里有物理的行变成 7 个，
+  BFM-220 的 Slim 行经 CPR-80 的 Slim alias 落到 Stocky 配置。去掉孤立的 Slim payload 后，UnendingFlame 包从约 172 MB 降到 139 MB。
+- **状态。** 发光值是实机对照得出的；新包本身（20 档、Slim 物理）只过了离线闸门，Slim 物理还要实机看。PicodraTech 的
+  Slim 件有同样的缺口，没有补。测试结束后测试包从 Arsenal 库删掉、重新部署，配置和测试前逐项一致；测试时换下的盔甲也换回去了。
+
