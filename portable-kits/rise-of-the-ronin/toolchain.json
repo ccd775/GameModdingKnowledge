@@ -27,6 +27,24 @@
       "required": false
     },
     {
+      "name": "kidsdb_edit.py",
+      "version": "kit",
+      "role": "kidsobjdb edits for loose overrides: runtime material objects, model -> physics registry repoint, one row for an empty assignment table",
+      "required": false
+    },
+    {
+      "name": "onun_info.py",
+      "version": "kit",
+      "role": "NUNO type-4 bone-chain reader and FM1G counter check",
+      "required": false
+    },
+    {
+      "name": "uv1_rechart.py",
+      "version": "kit",
+      "role": "rebuild TEXCOORD1 (blood / weathering) from the same vanilla garment, with a coverage check",
+      "required": false
+    },
+    {
       "name": "shader_dump.py",
       "version": "kit",
       "role": "split a native shader package into DXIL blobs and disassemble with dxc",
@@ -59,16 +77,20 @@
   ],
   "entry_documents": [
     "../../games/rise-of-the-ronin/README.md",
-    "../../games/rise-of-the-ronin/TECHNICAL_CONTRACTS.md"
+    "../../games/rise-of-the-ronin/TECHNICAL_CONTRACTS.md",
+    "../../games/rise-of-the-ronin/BLOOD_FACE_PHYSICS.md"
   ],
-  "runtime_boundary": "User-accepted in game: Karin_Picodra 20260908f (hair, face, lower-body material and brightness, back emblem, chest and coat UV, wrist and finger animation). Agent self-test in game: Karin_Original 20261001h/i (front and back views, player head hidden or wrapped). 20261004a (leg segments, shared-texture restore, lower-body shading) and both Karin_Original 20261004 builds are offline-checked only: the game was not installed on the build machine. The kit's leg tool reproduces the shipped 20261004a weights (651 identical; 8DC two vertices one 2^-11 step apart); the constant writer reproduces the shipped texture fixes byte for byte.",
+  "runtime_boundary": "User-accepted in game: Karin_Picodra 20260908f (hair, face, lower-body material and brightness, back emblem, chest and coat UV, wrist and finger animation). Agent self-test in game: Karin_Original 20261001h/i (front and back views, player head hidden or wrapped). 20261004a (leg segments, shared-texture restore, lower-body shading) and both Karin_Original 20261004 builds are offline-checked only: the game was not installed on the build machine. The kit's leg tool reproduces the shipped 20261004a weights (651 identical; 8DC two vertices one 2^-11 step apart); the constant writer reproduces the shipped texture fixes byte for byte. 2026-12-22, Ver.1.09: Ichiel 20261222e (blood UV1, face in the player head G1H, hair and ear bone chains) accepted by the user in game; kidsdb_edit and uv1_rechart reproduce its files byte for byte.",
   "bundled_scripts": [
     "scripts/g1m_tool.py",
     "scripts/g1t_tool.py",
     "scripts/ktdata.py",
+    "scripts/kidsdb_edit.py",
     "scripts/leg_weights.py",
-    "scripts/shader_dump.py"
+    "scripts/onun_info.py",
+    "scripts/shader_dump.py",
+    "scripts/uv1_rechart.py"
   ],
-  "python": "3.10+ for the standard-library scripts; leg_weights.py needs numpy 2.5 / scipy 1.18 wheels (3.12+); tested 3.14.0",
+  "python": "3.10+ for the standard-library scripts; leg_weights.py and uv1_rechart.py need numpy 2.5 / scipy 1.18 wheels (3.12+); tested 3.14.0",
   "dependency_install": "python -m pip install -r requirements.txt -r portable-kits/rise-of-the-ronin/requirements.txt (from bundle root)"
 }

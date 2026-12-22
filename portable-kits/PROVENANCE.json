@@ -6064,5 +6064,77 @@
     "portable_sha256": "0bd690b69855f0d266a9f2dc41a053e6a11b3fc62d92f8340fdb8401327ba082",
     "portable_bytes": 2126,
     "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/rise-of-the-ronin/scripts/kidsdb_edit.py",
+    "source": "Mods/Ronin/ichiel/tools/v2_20261221/g1h_assign.py",
+    "original_sha256": "ab53f4a5d559a88b1c9b6013bc3af9a7fae8f4d830d63186c22e6b5a6e0751c7",
+    "source_bytes": 1695,
+    "portable_sha256": "703fa83009ad1684f13d70e438970384132d78037cdc2e95fa046d16b282b391",
+    "portable_bytes": 5700,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/rise-of-the-ronin/scripts/kidsdb_edit.py",
+    "source": "Mods/Ronin/ichiel/tools/v2_20261221/phys_db.py",
+    "original_sha256": "5748c66631d070e69ffd52d42e15cd9ea425548637dd0ebfc94a8bd7e7687bb7",
+    "source_bytes": 3328,
+    "portable_sha256": "703fa83009ad1684f13d70e438970384132d78037cdc2e95fa046d16b282b391",
+    "portable_bytes": 5700,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/rise-of-the-ronin/scripts/onun_info.py",
+    "source": "Mods/Ronin/ichiel/tools/v2_20261221/phys/an9.py",
+    "original_sha256": "0dc8769e8cf56fdea78fb4266079fc1d376b516faaa897423ef89c86251bda99",
+    "source_bytes": 2059,
+    "portable_sha256": "914e32449fb37f8c3a3055e92c6812deec30edb4efcfe0c0826e5cd147fb8083",
+    "portable_bytes": 5291,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/rise-of-the-ronin/scripts/onun_info.py",
+    "source": "Mods/Ronin/ichiel/tools/v2_20261221/check_phys.py",
+    "original_sha256": "d42535e60e3a6896ce46a0082580673a138e38fc593e3b0438b1f586d59dc9d5",
+    "source_bytes": 3942,
+    "portable_sha256": "914e32449fb37f8c3a3055e92c6812deec30edb4efcfe0c0826e5cd147fb8083",
+    "portable_bytes": 5291,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/rise-of-the-ronin/scripts/uv1_rechart.py",
+    "source": "Mods/Ronin/ichiel/tools/v2_20261221/uv1_rechart.py",
+    "original_sha256": "e1bcaf3bf869892cd586684ec32feae610fa3b7408f7d0e149d93fa05213a187",
+    "source_bytes": 12936,
+    "portable_sha256": "c11b942cfc399aaf14d243fc00df56e7ac33c9654f1407f7398b264d54f783d0",
+    "portable_bytes": 16919,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/rise-of-the-ronin/scripts/uv1_rechart.py",
+    "source": "Mods/Ronin/ichiel/tools/v2_20261221/uv1_transfer.py",
+    "original_sha256": "abdcf5c29732e0bfbe43e2f705bcbe40a9a3b983613ad65bd9623c53530b6f32",
+    "source_bytes": 6556,
+    "portable_sha256": "c11b942cfc399aaf14d243fc00df56e7ac33c9654f1407f7398b264d54f783d0",
+    "portable_bytes": 16919,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/rise-of-the-ronin/scripts/uv1_rechart.py",
+    "source": "Mods/Ronin/ichiel/tools/v2_20261221/g1mio.py",
+    "original_sha256": "01b1713415ea6b966c7c609f7e19f9bbfbb45f816214d25e7e0e8febe5ecc6b4",
+    "source_bytes": 1797,
+    "portable_sha256": "c11b942cfc399aaf14d243fc00df56e7ac33c9654f1407f7398b264d54f783d0",
+    "portable_bytes": 16919,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/rise-of-the-ronin/scripts/uv1_rechart.py",
+    "source": "Mods/Ronin/ichiel/tools/v2_20261221/uv1_coverage.py",
+    "original_sha256": "4d8edb44693c68f2450097cd0c8821d0195c2d3019129e1f5d648ac2bf7b6617",
+    "source_bytes": 1194,
+    "portable_sha256": "c11b942cfc399aaf14d243fc00df56e7ac33c9654f1407f7398b264d54f783d0",
+    "portable_bytes": 16919,
+    "modified_for_portability": true
   }
 ]

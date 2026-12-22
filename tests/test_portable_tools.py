@@ -1963,8 +1963,8 @@ class WatchDogsFace(unittest.TestCase):
 
 
 RONIN_KIT = KITS / 'rise-of-the-ronin'
-RONIN_NUMPY_SCRIPTS = ('leg_weights',)
-RONIN_DEPENDENCIES = ('numpy', 'scipy')
+RONIN_NUMPY_SCRIPTS = ('leg_weights', 'uv1_rechart')
+RONIN_DEPENDENCIES = ('numpy', 'scipy', 'PIL')
 
 
 def ronin_missing():
@@ -2212,6 +2212,45 @@ class RiseOfTheRoninTools(unittest.TestCase):
                                '--own-models', hex(m1)).stdout)
         self.assertEqual(audit['changed_and_shared'], ['0x33330001'])          # the other model draws it as DIRT
         self.assertEqual(audit['textures'][0]['examples'], ['0x11110002'])
+
+    def test_ronin_kidsdb_edit(self):
+        k = ronin('kidsdb_edit')
+        def obj(name, kind, props):
+            body = b''.join(struct.pack('<3I', 5, len(v), p) for p, v in props) + b''.join(struct.pack(f'<{len(v)}I', *v) for _, v in props)
+            rec = b'IDOK0000' + struct.pack('<4I', 24 + len(body), name, kind, len(props)) + body
+            return rec + b'\0' * (-len(rec) % 4)
+        objs = obj(0x10, k.ASSIGNMENT, [(k.PAIRS, ()), (k.GROUPS, ()), (k.MATERIALS, ()), (k.MODE, (0,))]) + \
+            obj(0x20, 0xD186CEEB, [(0x24C114F6, (7, 8, 7))]) + obj(0x30, 1, [(1, (7,))])
+        data = b'_DOK0000' + struct.pack('<5I', 28 + len(objs), 0, 0, 0, 0) + objs
+        src = self.root / 'db.bin'; src.write_bytes(data); out = self.root / 'a.kidsobjdb'; out2 = self.root / 'b.kidsobjdb'
+        cli('rise-of-the-ronin', 'kidsdb_edit', 'replace', src, out, '20:7:9')
+        new = out.read_bytes(); self.assertEqual(len(new), len(data))
+        get = lambda d, n: k.properties(d, *k.objects(d)[n][:2])
+        self.assertEqual(struct.unpack('<3I', get(new, 0x20)[0][3]), (9, 8, 9))
+        self.assertEqual(struct.unpack('<I', get(new, 0x30)[0][3]), (7,))                    # other objects untouched
+        cli('rise-of-the-ronin', 'kidsdb_edit', 'replace', src, self.root / 'x', '20:55:9', ok=False)
+        cli('rise-of-the-ronin', 'kidsdb_edit', 'add-row', src, out2, '--object', '10', '--group', 'aa', '--material', 'bb')
+        grown = out2.read_bytes(); self.assertEqual(len(grown), len(data) + 16)
+        self.assertEqual(struct.unpack_from('<I', grown, 8)[0], len(grown))
+        self.assertEqual([struct.unpack(f'<{p[1]}I', p[3]) for p in get(grown, 0x10)], [(0xaa, 0xbb), (0xaa,), (0xbb,), (2,)])
+        self.assertEqual(get(grown, 0x20), get(data, 0x20))
+
+    def test_ronin_onun_chains(self):
+        from types import SimpleNamespace as N
+        o = ronin('onun_info')
+        entry = b''
+        for eid, fixed, anchors in ((2, 156, 0), (3, 136, 1)):                  # both parameter block sizes, optional anchors
+            entry += struct.pack('<7I', 14, 2, 1, 0, 2, anchors, eid) + bytes(12) + struct.pack('<I', fixed) + bytes(fixed - 4)
+            entry += struct.pack('<I', 0) + bytes(36)
+            entry += b''.join(struct.pack('<4fIff', 0, 50 - 5 * i, 0, 1, 0, i, 5 * i) for i in range(2))
+            entry += struct.pack('<4I', 0, 100 + eid, 1, 200 + eid)
+            entry += struct.pack('<4IIfIf', 0, 0x200003, 4, 2, 14, .5, 13, .5) * anchors
+        data = b'ONUN5300' + struct.pack('<2I', 28 + len(entry), 1) + struct.pack('<3I', o.CHAINS, 12 + len(entry), 2) + entry
+        e = o.chain_entries(N(data=data, chunks={'ONUN': N(offset=0, end=len(data))}))
+        self.assertEqual([(x['id'], x['joints'], x['parameter_size'], len(x['anchors'])) for x in e],
+                         [(2, [102, 202], 156, 0), (3, [103, 203], 136, 1)])
+        self.assertEqual([b for b, _ in e[1]['anchors'][0]['bones']], [14, 13])
+        self.assertEqual(e[0]['positions'][1], (0.0, 45.0, 0.0))
 
     def test_ronin_shader_blobs(self):
         s = ronin('shader_dump')

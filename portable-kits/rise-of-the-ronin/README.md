@@ -9,6 +9,9 @@
 | `g1t_tool.py` | G1T 头、DX12 64 KB tile 与线性互转、导出 DDS、原容器常量填充、比较、mip 链检查 | 标准库 |
 | `ktdata.py` | `root.rdb/rdx` + fdata 提取；kidsobjdb / KTID 槽表；共用贴图审计（覆盖了哪些别的模型也在画的贴图） | 标准库 |
 | `leg_weights.py` | 从原版腿建参考；按原版分段重新分配某个子网格的腿部权重并追加原生绑定；回读与离线姿势检查 | numpy、scipy |
+| `kidsdb_edit.py` | 编辑 kidsobjdb：换材质对象、把模型改指到供体的物理注册表、给空的材质分配表加一行 | 标准库 |
+| `onun_info.py` | 列出 NUNO type-4 骨链；按各块内容核对 FM1G 计数 | 标准库 |
+| `uv1_rechart.py` | 按原版同一件衣服重新展开 TEXCOORD1（血迹 / 风化）；`--coverage` 检查越界 | numpy、scipy、Pillow |
 | `shader_dump.py` | 把原生 shader 包拆成 DXIL；给出 dxc 时反汇编像素、顶点和蒙皮顶点着色器 | 标准库（可选 dxc） |
 
 ```powershell
@@ -45,6 +48,19 @@ python -B $K/leg_weights.py apply <模板>/0x8dc92828.g1m --submesh 7 --referenc
     --reference-skeleton <模板>/0x65152725.g1m --output new/0x8dc92828.g1m
 python -B $K/leg_weights.py check <模板>/0x65152725.g1m new/0x65152725.g1m --submesh 6
 
+# 血迹 UV1：源和目标是同一个哈希、同一件衣服的子网格
+python -B $K/uv1_rechart.py originals/0x65152725.g1m 10 <mod>/0x65152725.g1m step1.g1m 10
+python -B $K/uv1_rechart.py originals/0x65152725.g1m 6 step1.g1m new/0x65152725.g1m 6
+python -B $K/uv1_rechart.py --coverage originals/0x65152725.g1m 10 new/0x65152725.g1m 10
+
+# 对象表：先用 ktdata.py 的 GameData.read 取出游戏当前版本的载荷
+python -B $K/kidsdb_edit.py replace 2082ad97.bin root/0x2082ad97.kidsobjdb 11d81b57:69f63282:5b5444a9 36d9e653:69f63282:5b5444a9
+python -B $K/kidsdb_edit.py replace b290631c.bin root/0xb290631c.kidsobjdb 255e0b35:d49de53f:0ad78d11 255e0b35:e1f042ab:118c0651
+
+# 骨链与 FM1G 计数
+python -B $K/onun_info.py info <模型>.g1m
+python -B $K/onun_info.py check <模型>.g1m
+
 # 着色器（蒙皮规则）
 python -B $K/shader_dump.py <游戏目录>/shader_dx12/0x00b6c7f0.file --output shader-audit --dxc <Windows SDK>/dxc.exe
 ```
@@ -62,8 +78,11 @@ python -B $K/shader_dump.py <游戏目录>/shader_dx12/0x00b6c7f0.file --output 
 - `g1t_tool.py constant` 写出的 5 张 SHADING / BC5 修复，与发布包逐字节相同；对 `0x1E76FD2D` 写入 0.0 时，改动的正好是上游 mod 改过的 +0x3A / +0x3B 两个字节。
 - `g1m_tool.py` 读出的原版 4BA 和绑腿的逆绑定，与骨架逆矩阵的误差不超过 0.007（例外见技术合同 §6）。G1H 能列出全部 41 个嵌入模型。
 
+- 2026-12-22：`kidsdb_edit.py` 三步产出的两张表、`uv1_rechart.py` 对 651 两个子网格的输出，都与发布的伊切尔 20261222d / e 逐字节相同。`onun_info.py check` 在 7 个带骨链的原版模型和发布的头巾上零不一致。
+
 ## 边界
 
+- `leg_weights.py` 和 `g1m_tool.py check-binds` 把调色板的关节号当骨号用。调色板实际存的是存储序号，两者只在 0–154 号相同；身体和腿不受影响，不要用它们处理面部骨或物理关节。
 - `ktdata.py` 在合成数据上测过：存储、两种 zlib 分块、两种 RDB 尾部、kidsobjdb、KTID、两个模型共用一张贴图。
   - 它的解析逻辑直接沿用项目里在真实数据上用过的代码（全游戏 KTID 扫描得出 1102 个模型的结论），但便携版本身没有在游戏数据上重跑过：整理时游戏未安装。
 - `leg_weights.py` 只处理 8 骨、存 7 个以上权重的顶点缓冲，并且拒绝改动和别的可见子网格共用的顶点。默认的骨链、踝部过渡高度和姿势都是浪人女性骨架的数值。
