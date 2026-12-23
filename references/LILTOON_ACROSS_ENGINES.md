@@ -4,13 +4,14 @@
 - 把 Unity lilToon 模型的外观（matcap、边缘光、自发光与流光、遮罩、半透明淡出）带进别的引擎的角色替换。
 - 本文只写各作共通的做法、陷阱和闸门。着色器偏移、槽位名、参数数值留在各作文档里，不要跨作、跨 build 搬运。
 
-**来源**（2026-12-09 → 12-16，各作证据等级以各自文档为准）
+**来源**（2026-12-09 → 12-23，各作证据等级以各自文档为准）
 - 生化危机4重制版、怪物猎人：荒野：私有母材质 DXIL 补丁（RE4 案例（`games/resident-evil-4-remake/cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md`）、MHWs 案例（`games/monster-hunter-wilds/cases/KARIN_LILTOON_VARIANTS.md`））。
 - 鬼武者：新生：原地补丁母材质（Ramune 案例（`games/onimusha-way-of-the-sword/cases/RAMUNE_SILKKITSUNE.md`））。
 - 刺客信条：奥德赛：内嵌私有材质模板（lilToon（`games/assassins-creed-odyssey/LILTOON.md`））。
 - 蝙蝠侠：阿卡姆骑士：着色器缓存里的私有着色器（着色器与 lilToon（`games/batman-arkham-knight/SHADERS_AND_LILTOON.md`））。
 - 霍格沃茨之遗：只用原生材质参数做自发光，不改着色器（霍格沃茨之遗（`games/hogwarts-legacy/README.md`））。
 - 绝地潜兵2：材质工坊编译的 lilToon 材质，编译后补丁加原生动态血迹（`games/helldivers-2/04_Materials_Textures_Namespace.md` §14）。
+- 恋活：Unity 5.6 游戏，直接把原版 lilToon 编进 bundle（着色器与 lilToon（`games/koikatsu/SHADERS_AND_LILTOON.md`））。
 
 ## 1. 核心结论
 
@@ -19,6 +20,8 @@
 - **每个角色一份私有着色器 / 母材质。** 原生资源路径或 id 保持原样，别的角色和别的 mod 不受影响；一起安装的两个 mod 也不共用同一个私有文件。
 - **参数从 Unity 资源里读，不要估。** lilToon 的材质参数、遮罩、渐变图都在 unitypackage 里，用 UnityPy 一类工具导出后按 lilToon 的公式复刻。
   奥德赛的 UnendingFlame v1 因为 unitypackage 晚到、先用了估计值，v1.1 改回真实参数。
+- **游戏本身是 Unity 时先试原版 lilToon。** 恋活（Unity 5.6、线性、前向）可以直接跑 lilToon 本身，连卡通明暗都保留；但旧版 Unity 有自己的硬限制：
+  5.6 播放器每个着色器程序最多 32 个贴图参数，超了整个着色器静默退回 Fallback，画面只剩底色、看着像对了。要按材质集裁功能，并离线数贴图参数。
 - **游戏更新可能让补丁失效。** 补丁打在某一版母材质的字节上；游戏更新重建这份母材质后，旧补丁版本的材质整片不可见。每次更新后先检查。
 
 ## 2. 各引擎的落点
@@ -29,6 +32,7 @@
 | RE Engine（鬼武者：新生） | 原地补丁游戏实际请求的母材质 | 放到私有路径的母材质会让关卡加载卡死；记录表布局与 RE4 / MHWs 不同；每个容器有 8 字节缓存键要重算；只认游戏实际请求的版本后缀，基础包里同名旧后缀的副本是过时的 |
 | Anvil（刺客信条：奥德赛） | 在角色数据里内嵌一份私有的材质模板副本 | 直接用原版模板会崩；玩家角色走 INSTANCED 版本的 G-buffer 排列；常量缓冲里有时间、太阳方向、玩家位置，没有场景曝光 |
 | UE3（蝙蝠侠：阿卡姆骑士） | 着色器缓存里新增私有着色器记录 | 记录 id = 4 字节前缀 + 以前缀为种子的 DXBC CRC；记录尾部存绝对偏移，挪动后必须重定位，否则加载卡住；同 id 原地替换永远不生效，要用新 id；base pass 的两个像素着色器都要换 |
+| Unity 5.6（恋活） | 原版 lilToon 2.4.1 打 4 处编译补丁，作为依赖打进角色 bundle | 每个程序 ≤ 32 个贴图参数（按材质集裁 `LIL_FEATURE_*`）；UsePass 在播放器里按名字解析，Pass 着色器要按 mod 加命名空间；配饰放角色层（10），否则角色灯不照；混合且写深度的材质队列要排到游戏皮肤（2350）之后 |
 | UE4（霍格沃茨之遗） | 不改着色器：原生材质的默认排列已有 `Emissive Map` + `Emissive Brightness` 参数 | 只能做自发光；材质实例做不成双面，开放的单层片要复制一份反向面 |
 
 同是 RE Engine，母材质容器里着色器记录的布局也逐作不同：RE4 在末尾追加（记录步长 0x108），MHWs 步长 0x110 且要重算尾部哈希，鬼武者只能原位放置并重写每个容器的缓存键。换作品时先探测记录表，不要照搬布局。

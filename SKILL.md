@@ -56,6 +56,7 @@ before authoring. Never use this root document as a live candidate state file.
 - The Legend of Zelda: Tears of the Kingdom (1.2.0, yuzu-family emulators) -> `games/zelda-tears-of-the-kingdom/`
 - Nioh 2 Complete Edition (PC 1.25, 3DMigoto / Nioh 2 Mod Enabler) -> `games/nioh-2/`
 - Batman: Arkham Knight (PC, Steam build 13250859, UE3 UPK) -> `games/batman-arkham-knight/`
+- Koikatsu (PC, Unity 5.6.2f1, BepInEx + Sideloader zipmods; character cards, CharaStudio) -> `games/koikatsu/`
 
 - Hitman: World of Assassination -> `games/hitman-world-of-assassination/`
 - Watch Dogs -> `games/watch-dogs/`

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net35</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>CcStudioCtl</AssemblyName>
+    <Version>0.1.0</Version>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(KKRef)\CharaStudio_Data\Managed\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp-firstpass"><HintPath>$(KKRef)\CharaStudio_Data\Managed\Assembly-CSharp-firstpass.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(KKRef)\Koikatu_Data\Managed\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UI"><HintPath>$(KKRef)\Koikatu_Data\Managed\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(KKRef)\BepInEx\core\BepInEx.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <!-- KKRef: a folder with the game's CharaStudio_Data\Managed, Koikatu_Data\Managed and BepInEx\core, given on the
+       command line (dotnet build -c Release -p:KKRef=<folder>). bin\ and obj\ are written next to this file. -->
+  <Target Name="RequireKKRef" BeforeTargets="BeforeBuild" Condition="'$(KKRef)' == ''">
+    <Error Text="Set KKRef to the folder holding CharaStudio_Data, Koikatu_Data and BepInEx: dotnet build -c Release -p:KKRef=..." />
+  </Target>
+</Project>

@@ -1,0 +1,164 @@
+{
+  "game": "Koikatsu / Koikatu (PC, Unity 5.6.2f1; BepInEx 5.4.22 + Sideloader zipmods; Chinese repack with DLC add01-add56 and studio00-studio10)",
+  "status": "runtime-load-pass-scoped",
+  "tools": [
+    {
+      "name": "kkfit/build_char.py",
+      "version": "kit",
+      "role": "whole-character builder from an Optimized model export, unitypackage exports, the lilToon material dump and a KK T-pose capture: segment-affine retarget, original UV0 restore, body push-out, side-constrained KK weight transfer, body masks, mesh JSON, Unity spec, list CSVs, manifest.xml, card_items.json; --unity strips lilToon for the material set, runs KKCharBuild and the three bundle checks; --pack writes the zipmod (KK_KMT_PROJECT, KK_UNITY)",
+      "required": true
+    },
+    {
+      "name": "kkfit modules (kkcap, retarget, fit, geom, uvrestore, bodymask, viz) + kk_vanilla_bones.txt",
+      "version": "kit",
+      "role": "T-pose capture reader (non-vanilla skin bones folded into their nearest vanilla ancestor, double-scaled OBJ undone), retarget maps, displacement fit / push-out / weight transfer and the cross-side triangle count, closest-point queries and mesh smoothing, UV0 restore by triangle matching, body masks (OverBodyMask for tops, KK_ChaAlphaMask for other slots), debug scatter plots",
+      "required": true
+    },
+    {
+      "name": "Blender scripts (bl_export_parts, bl_fbx_meshes, bl_inventory, bl_preview)",
+      "version": "kit; Blender 4.3.2 tested",
+      "role": "part export of the source model (rest pose, shape-key basis, loop UVs and normals, weights), FBX mesh export for upk_meshes, inventory of meshes / materials / bone chains, front and back Workbench previews",
+      "required": true
+    },
+    {
+      "name": "unitypackage readers (upk_meshes, upk_renderers, upk_liltoon_dump, upk_fbx_extract)",
+      "version": "kit",
+      "role": "original meshes with UV0, prefab renderer table (mesh guid + fileID -> materials per submesh), every lilToon material with its textures and importer settings (name clashes resolved by prefab reference), FBX listing and extraction",
+      "required": true
+    },
+    {
+      "name": "lilToon port (liltoon_kk_patch, liltoon_kk_features, kk_liltoon_spec)",
+      "version": "kit; rules ported from lilToon's lilToonSetting.cs (MIT)",
+      "role": "four Unity 5.6 compile patches for the lilToon 2.x BRP shaders, LIL_FEATURE_* stripping per material set to stay at or under 32 texture parameters per program, per-mod namespace for the Hidden/ltspass_* pass shaders, KKLilBuild spec writer",
+      "required": true
+    },
+    {
+      "name": "unity/KKCharBuild.cs, unity/KKLilBuild.cs",
+      "version": "kit (C# source)",
+      "role": "KMT batch builders: texture import, lilToon materials, clothes prefabs (ChaClothesComponent, BoneImplantProcess, DynamicBone) and accessory prefabs (N_move), layer 10, chunk-compressed bundles",
+      "required": true
+    },
+    {
+      "name": "bundle checks (bundle_texcount, bundle_bonecheck, bundle_crossside) and viewers (ab_dump, ab_mono, ab_tree)",
+      "version": "kit",
+      "role": "texture parameters per shader program <= 32, clothes renderers bound only to vanilla or implanted bones, no triangle bound to both left and right limbs (exit 1 on failure); bundle inventories, DynamicBone / implant / clothes component fields, prefab hierarchies",
+      "required": true
+    },
+    {
+      "name": "pack_zipmod.py and card tools (card_dump, card_edit, card_add_accessory)",
+      "version": "kit",
+      "role": "stored zipmod (manifest.xml, abdata bundles and mask PNGs, list CSVs) with its SHA-256; card inspection, base card (outfits emptied, head and body kept), zipmod items and UAR entries from card_items.json, one accessory into one slot",
+      "required": true
+    },
+    {
+      "name": "CharaStudio control (studio/CcStudioCtl, st.py, kst.ps1)",
+      "version": "kit (plugin 0.1.0, C# source)",
+      "role": "BepInEx plugin loaded only in CharaStudio: request files -> scene, characters, animation, camera, light, supersampled shots, fixed-step frame recording, reflection get / set / call; queue client on the game machine (KK_STUDIO_DIR); SSH driver (KK_STUDIO_HOST, KK_STUDIO_REMOTE_DIR)",
+      "required": false
+    },
+    {
+      "name": "remote/me_set.py, remote/me_inv.py",
+      "version": "kit",
+      "role": "Maker MaterialEditor helpers through OpenKK's ME controller: set float / colour / render queue / renderer fields, revert-last, inventory dump (KK_ME_MCP_SRC, KK_GAME_DIR)",
+      "required": false
+    },
+    {
+      "name": "cildump.py",
+      "version": "kit",
+      "role": ".NET IL disassembly of plugin DLLs filtered by Type::Method when ilspycmd does not run",
+      "required": false
+    },
+    {
+      "name": "Unity 5.6.2f1",
+      "version": "5.6.2f1 (KK's engine version; personal licence activation needed for batchmode)",
+      "role": "runs KKCharBuild / KKLilBuild in the KMT work project; user-supplied",
+      "required": true
+    },
+    {
+      "name": "KoikatsuModdingTools (IllusionMods, MIT)",
+      "version": "commit 4ec50fb tested",
+      "role": "Unity 5.6 project with the KK component stubs, ModBoneImplantor.dll and examples; the work project (KK_KMT_PROJECT) is a copy of it with the patched lilToon and the two builders in Assets/Editor; user-supplied",
+      "required": true
+    },
+    {
+      "name": "lilToon (lilxyzw, MIT)",
+      "version": "2.4.1 tested",
+      "role": "the shaders patched by liltoon_kk_patch.py and stripped by liltoon_kk_features.py; fetched from upstream, never bundled",
+      "required": true
+    },
+    {
+      "name": "OpenKK-AI-Port (zhenyan-ops, GPL-3.0)",
+      "version": "commit a26bb82 tested",
+      "role": "its in-game bridge plugin produces the T-pose capture that kkcap.py reads; its MaterialEditor controller plugin and the kkchara.me_control client serve remote/me_set.py and me_inv.py; user-supplied, never bundled",
+      "required": true
+    },
+    {
+      "name": "Blender",
+      "version": "4.3.2 tested",
+      "role": "runs the bl_* scripts (background, factory startup, separate BLENDER_USER_RESOURCES)",
+      "required": true
+    },
+    {
+      "name": ".NET SDK + Microsoft.NETFramework.ReferenceAssemblies.net35",
+      "version": ".NET SDK 10.0.401 tested; reference assemblies 1.0.3 (NuGet)",
+      "role": "builds CcStudioCtl (net35) against the game's managed DLLs given as -p:KKRef=<folder>",
+      "required": false
+    },
+    {
+      "name": "BepInEx 5.4.22 and repack plugins (Sideloader, ModBoneImplantor, KK_ChaAlphaMask, MaterialEditor, KKABMX, UncensorSelector)",
+      "version": "build-sensitive; versions in the game knowledge technical contracts",
+      "role": "load the zipmod, implant the clothes chains, apply the non-top body masks, card material overrides",
+      "required": true
+    }
+  ],
+  "entry_documents": [
+    "../../games/koikatsu/README.md",
+    "../../games/koikatsu/BUILD_PIPELINE.md",
+    "../../games/koikatsu/SHADERS_AND_LILTOON.md"
+  ],
+  "runtime_boundary": "Project builds with the original scripts: the lilToon port ran in the Maker on the test machine (agent check with a headphone test piece: toon shadow, normal map, emission, animation); v1.0.1 / v1.0.2 of the three cards (WatchCat, UnendingFlame, Sakura) agent-checked in the Maker on two bodies; v1.0.3 (side-constrained weight transfer, sheer sock queued after the KK skin) agent-checked in CharaStudio with 13 before / after pairs of the same scene, pose and camera; Maker and the main game not re-checked for v1.0.3; no user confirmation recorded by 2026-12-23. CcStudioCtl 0.1.0 shot 11 photos and 3 clips there. The portable copies were checked offline only (2026-12-23): build_char.py without --unity on the WatchCat inputs wrote 98 files identical to the original script's run (spec.json differs only in the two temporary roots) and 97 files identical to the project's v1.0.3 build outputs; CcStudioCtl compiles against the game's reference assemblies; synthetic tests. Unity, Blender and the game were not run for the kit (see VALIDATION.md).",
+  "bundled_scripts": [
+    "scripts/ab_dump.py",
+    "scripts/ab_mono.py",
+    "scripts/ab_tree.py",
+    "scripts/bl_export_parts.py",
+    "scripts/bl_fbx_meshes.py",
+    "scripts/bl_inventory.py",
+    "scripts/bl_preview.py",
+    "scripts/bundle_bonecheck.py",
+    "scripts/bundle_crossside.py",
+    "scripts/bundle_texcount.py",
+    "scripts/card_add_accessory.py",
+    "scripts/card_dump.py",
+    "scripts/card_edit.py",
+    "scripts/cildump.py",
+    "scripts/kk_liltoon_spec.py",
+    "scripts/liltoon_kk_features.py",
+    "scripts/liltoon_kk_patch.py",
+    "scripts/pack_zipmod.py",
+    "scripts/upk_fbx_extract.py",
+    "scripts/upk_liltoon_dump.py",
+    "scripts/upk_meshes.py",
+    "scripts/upk_renderers.py",
+    "scripts/kkfit/bodymask.py",
+    "scripts/kkfit/build_char.py",
+    "scripts/kkfit/fit.py",
+    "scripts/kkfit/geom.py",
+    "scripts/kkfit/kkcap.py",
+    "scripts/kkfit/retarget.py",
+    "scripts/kkfit/uvrestore.py",
+    "scripts/kkfit/viz.py",
+    "scripts/kkfit/kk_vanilla_bones.txt",
+    "scripts/kkfit/chars/watchcat.json",
+    "scripts/unity/KKCharBuild.cs",
+    "scripts/unity/KKLilBuild.cs",
+    "scripts/studio/CcStudioCtl/Plugin.cs",
+    "scripts/studio/CcStudioCtl/CcStudioCtl.csproj",
+    "scripts/studio/st.py",
+    "scripts/studio/kst.ps1",
+    "scripts/remote/me_set.py",
+    "scripts/remote/me_inv.py"
+  ],
+  "python": "3.10+ for the standard-library scripts; the UnityPy, kkloader, numpy / scipy tools need the requirements.txt pins (3.12+); tested 3.14.0",
+  "dependency_install": "python -m pip install -r requirements.txt -r portable-kits/koikatsu/requirements.txt (from bundle root)"
+}

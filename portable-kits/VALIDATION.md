@@ -1,5 +1,76 @@
 # 迁移验证记录
 
+## 2026-12-23：新增恋活便携包
+
+- **迁入：** 40 个文件，放在 `portable-kits/koikatsu/scripts/`，按项目 `Mods/kk/scripts/` 的相对布局（`kkfit/build_char.py` 照旧按 `../` 找
+  `kk_liltoon_spec.py`、`liltoon_kk_features.py`、三个 `bundle_*.py` 和 `pack_zipmod.py`，`bundle_bonecheck.py` 照旧读 `kkfit/kk_vanilla_bones.txt`）。
+  - 顶层 22 个：bundle 查看与检查（`ab_dump`、`ab_mono`、`ab_tree`、`bundle_texcount`、`bundle_bonecheck`、`bundle_crossside`）、Blender 脚本 4 个、
+    unitypackage 读取 4 个、lilToon 移植 3 个（`liltoon_kk_patch`、`liltoon_kk_features`、`kk_liltoon_spec`）、`pack_zipmod`、卡的工具 3 个、`cildump`；
+  - `kkfit/` 10 个：构建器 `build_char.py` 和 7 个模块、`kk_vanilla_bones.txt`、一份角色配置 `chars/watchcat.json`；
+  - `unity/KKCharBuild.cs`、`KKLilBuild.cs`；`studio/CcStudioCtl/Plugin.cs`、`CcStudioCtl.csproj`、`studio/st.py`、`studio/kst.ps1`；
+    `remote/me_set.py`、`me_inv.py`；
+  - PROVENANCE 每个文件一行（40 行，追加在末尾），来源记为 `Mods/kk/scripts/<相对路径>`；新增 `README.md`、`toolchain.json`、`requirements.txt`
+    （UnityPy、kkloader、msgpack、numpy、scipy、matplotlib、dnfile、dncil，按实际导入核对；Pillow 在根目录）。公共层 `modkit.py` 的游戏列表加上 `koikatsu`。
+- **没有迁入：** 只对项目测试机有意义的包装（`remote/` 的 4 个 `.cmd`、`lock.ps1`、`remote_jpg.ps1`，顶层的 `remote_kk_inventory.ps1`、
+  `remote_pack_kkref.ps1`、`kkshot.sh`、`kkcap.sh`）、SB3UGS 插件的批量编译 `compile_sb3_plugins.ps1`、Blender 插件安装 `blender_enable_addons.py`
+  （包含的脚本都不调用它们）；另外两份角色配置 `unendingflame.json`、`sakura.json`（格式与 WatchCat 的相同）；`__pycache__`；
+  任何游戏文件、模型、贴图、bundle、卡、T 姿态抓取、lilToon 和 OpenKK-AI-Port 的代码。
+- **便携改动**在 8 个文件，其余 32 个与原文件逐字节相同；每个文件保留原来的换行（`build_char.py`、`liltoon_kk_patch.py`、`me_set.py` 是 CRLF，
+  `CcStudioCtl.csproj` 只有最后一行 CRLF，其余 LF）：
+  - `kkfit/build_char.py`：写死的 Unity 路径和 KMT 工作工程 → `KK_UNITY`（只有 `--unity` 要）、`KK_KMT_PROJECT`（必需），`main()` 在建任何目录之前检查，
+    缺哪个就说出名字退出；`-h` / `--help` 打印说明（不需要变量），不带参数时打印说明、退出码 2。`KK_KMT_PROJECT` 和配置的 `outDir` 解析成绝对路径：
+    Unity 的当前目录是 KMT 工程，原来给的是绝对路径，配置改成相对占位后，交给 Unity 的 `outDir`、日志和网格 JSON 路径仍须是绝对的。
+    `manifest.xml` 的 `<author>` 和 `card_items.json` 的作者原来写死为项目发布者的署名，改为配置键 `author`（默认值不变，所以项目配置的输出不变）。
+    说明里补了相对路径相对当前目录、两个变量。
+  - `kkfit/chars/watchcat.json`：6 个绝对路径（`outDir`、`model`、`upk`、`dump`、`capture`、`thumbImage`）→ `build/karin_watchcat`、`work/watchcat/{fbx,upk,dump}`、
+    `work/capture/tpose`、`models/Karin_WatchCat/01_Front.png`，相对构建时的当前目录。
+  - `liltoon_kk_patch.py`：说明里的本机探针工程路径换成「a lilToon-only probe project」。
+  - `studio/st.py`：写死的远端游戏 `UserData/ccstudio` → `--studio-dir`，否则 `KK_STUDIO_DIR`，否则 `<KK_GAME_DIR>/UserData/ccstudio`，都没有时用法错误
+    （退出码 2）；改用 argparse（位置参数 `request`、`timeout` 不变），说明里去掉了测试机名。
+  - `studio/kst.ps1`：写死的 SSH 主机别名和远端用户目录 → `-SshHost` / `KK_STUDIO_HOST`（必需，缺了在 scp 之前报错）、`-RemoteDir` /
+    `KK_STUDIO_REMOTE_DIR`（相对 SSH 登录目录，默认 `kkstudio`，scp 和 ssh 共用）、可选 `-StudioDir` / `KK_STUDIO_DIR`（作为 `--studio-dir` 传给 `st.py`）；
+    临时文件从 `$env:TEMP` 改为 `[IO.Path]::GetTempPath()`；没有名字时报用法。
+  - `studio/CcStudioCtl/CcStudioCtl.csproj`：删掉写死的 `KKRef`、`BaseOutputPath`、`BaseIntermediateOutputPath`（bin / obj 回到 csproj 旁边的默认位置）；
+    `KKRef` 必须在命令行给（`-p:KKRef=<目录>`），没给时 `RequireKKRef` 目标在 `BeforeBuild` 之前报错。
+  - `remote/me_set.py`、`remote/me_inv.py`：写进 `sys.path` 的远端 OpenKK MCP 目录和写死的远端游戏目录 → `KK_ME_MCP_SRC`、`KK_GAME_DIR`，导入 `kkchara`
+    之前检查；`me_inv.py` 先检查参数个数（原来连上控制器后才因缺参数报 IndexError）。
+  - 处理逻辑、常量和输出没有改。逐个文件查过：没有盘符路径、主机名、Windows 用户名或邮箱；`Plugin.cs` 的插件 GUID 带发布者署名（与项目发布的插件一致），没有改。
+- **等价性验证（2026-12-23，本机）：**
+  - **条件：** Windows 10 19044；Python 3.14.0 + numpy 2.5.2、scipy 1.18.0、Pillow 12.3.0、UnityPy 1.25.3、kkloader 0.1.24、markdown-it-py 4.0.0；.NET SDK 10.0.401。
+  - **`build_char.py`（不带 `--unity`）：** 项目原脚本（按模块加载，只在运行时把 `PROJECT` 指到会话临时目录）和便携版（`KK_KMT_PROJECT` 指到另一个临时目录）
+    读同一份 WatchCat 输入（部件导出、unitypackage 导出、材质 dump、T 姿态抓取，项目的工作目录只读），配置只把 `outDir` 改到各自的临时目录：两边各写出 98 个文件
+    （15 个网格 JSON、贴图副本、缩略图、鞋的遮罩、`spec.json`、清单 CSV、`manifest.xml`、`card_items.json`、`report.json`、`used_materials.json`），
+    除 `spec.json` 里的两个临时根路径以外逐字节相同，标准输出（57 行）相同。便携版的输出还与项目 v1.0.3 构建留在 KMT 工作工程和构建目录里的同名文件比较：
+    97 个逐字节相同，`spec.json` 换掉工程根和输出根后相同。项目目录没有写入任何东西。
+  - **`CcStudioCtl`：** csproj 和 `Plugin.cs` 拷到临时目录 `dotnet build -c Release`：不给 `KKRef` 时报 `RequireKKRef` 的错；给从游戏拷出的参考目录后零警告、零错误编译通过。
+  - **`kst.ps1`：** PowerShell 解析器零错误；不设 `KK_STUDIO_HOST` 时在 scp 之前报错退出。
+  - **没有重跑的部分：** `build_char.py --unity` / `--pack`（Unity 5.6 批处理、lilToon 裁剪写回 KMT 工程、三项检查、打包），Blender 脚本，KMT 里的两个 C# 构建器，
+    CcStudioCtl 和 ME 辅助在游戏里的运行（需要外部工具，按策略未运行）。`upk_*`、卡的工具、bundle 检查没有在项目数据上重跑：它们与项目文件逐字节相同。
+- **发现的问题（没有改）：** `upk_liltoon_dump.py` 读 `m_Floats`、`m_Ints`、`m_Colors` 时漏掉每一节的第一项（WatchCat 的 lilToon 材质里是 `_AAStrength`、
+  `_AudioLinkDefaultValue`），这些属性在 Unity 端保持着色器默认值；为了和项目输出一致没有修，写进了便携包说明的边界。
+- **合成数据测试：** `KoikatsuTools` 13 项，不需要游戏、Unity、Blender、模型或抓取数据；套件缺包时按包跳过（numpy / scipy、Pillow、UnityPy）：
+  - `fit.py`：`bone_sides`（`_L` / `_R` 后缀、数字和点、centre、None）、`weight_side`、`cross_side_tris` 和阈值；`BodyFit` 在两条相距 1 cm 的合成腿上：
+    源身体就是 KK 身体时位移为零，左鞋内侧越过中线的顶点按普通最近点会取右腿权重（v1.0.2 的横板），按左侧约束只取左腿；中线的自由顶点各半；
+    离右腿 1 mm 的自由顶点按 max(1 cm, 距离一半) 的过渡带得 0.1 / 0.9；`lr` 0.7 的顶点按源比例；返回的距离仍是普通最近点；一个左鞋三角形按普通权重跨侧、按约束不跨；
+    `push_out` 把腿里 2 mm 的布推到边距外；
+  - `bodymask.py`：袖子盖住的身体环被判为覆盖、上下的不算；UV0 栅格化（v 向上）；原生 `OverBodyMask`（R 黑隐藏）和 KK_ChaAlphaMask（白隐藏）两种写法；
+  - `kkcap.py`：合成抓取上 uncensor 趾骨并到 `cf_j_toes_L`、裆部骨并到追加的 `cf_s_waist02`、同一顶点的重复骨合并为 1.0，没有原版祖先时报错；OBJ 双重缩放被抵消；
+  - `retarget.py`：Blender → Unity 镜像、分段仿射两端对上、正交标架、`umeyama` 还原相似变换；`uvrestore.py`：顶点、三角形顺序和角点旋转都打乱后 `restore` 逐角还原 UV 和子网格标记，
+    `index_map` 同序时逐角对上、多出 64 个以上源三角形时不用；
+  - `liltoon_kk_patch.py`：合成 lilToon 着色器和 include（CRLF）上 4 处补丁、属性插入位置、LF 写回、第二次运行不改任何文件、锚点缺失时报错；
+  - `liltoon_kk_features.py`：浮点 / 向量 / 嵌套规则、`!IDMASK` 只报告、`report` 的并集和未知材质、`apply` 按 lilToon 顺序写出的整块（含三张总是写的噪声遮罩）、
+    `--ns` 的两处引用和换命名空间、缺功能块时报错；
+  - unitypackage：合成包上 `upk_fbx_extract`（列出和解出）、`upk_renderers`（FBX `.meta` 的网格名、子网格材质）、`upk_liltoon_dump`（同名材质留给 prefab 引用的那个、
+    非 lilToon 材质跳过、CRLF 的 `.mat`、贴图导入设置）、`kk_liltoon_spec`（贴图改名拷贝、spec 字段）；
+  - `pack_zipmod.py`：成员顺序与路径、全部不压缩、`.manifest` 和无扩展名文件不进包、打印的 SHA-256；
+  - 命令行：`build_char.py` 的 `--help`、无参数、缺 `KK_KMT_PROJECT` / `KK_UNITY` 时不写文件、相对 `outDir` 建在当前目录下；`me_set.py` / `me_inv.py` 缺变量和参数时的报错，
+    以及用假的 `kkchara.me_control` 跑通 `float` 和 `inventory`（游戏目录和 `ME_OBJ` 传到控制器）；`st.py` 的 `--help`、缺目录、`KK_GAME_DIR` 推出的请求根、
+    超时，以及模拟插件写回结果后打印并以 0 退出；有 pwsh 时 `kst.ps1` 缺主机报错；
+  - `bundle_crossside.bone_side`（挂在右前臂下、名字带 `_L` 的链取右侧，缓存）和 `bundle_bonecheck` 的原版骨清单（需 UnityPy）；
+  - PROVENANCE 与 `bundled_scripts` 一致、哈希、来源路径、修改标记，所有文件没有盘符路径 / 主机名 / 用户名 / 写死的 `sys.path`，示例配置只有相对路径，csproj 不带 `KKRef` 默认值。
+- **实机：** 便携版没有在游戏里跑。项目用原脚本构建的 v1.0.3 三张卡由 agent 在测试机的 CharaStudio 里做过 13 组前后对照（`runtime-load-pass`），
+  Maker 和正式游戏没有复查，用户还没有确认；lilToon 移植在 Maker 里用测试件看过（`runtime-load-pass`）。见 `games/koikatsu/README.md`。
+
 ## 2026-11-17：仁王2 `n2_build.py` 加入半透明用的抖动变体（KarinN2 build6）
 
 - **改动：** 只有 `scripts/n2_build.py`：`PS_HASHES` 后面追加 11 个抖动透明变体的哈希和一段注释，与项目 `_build/tools/n2_build.py` 的改动相同（便携改动部分不变，行尾保持 CRLF）。PROVENANCE 这一行的原件和便携件哈希、字节数已更新。

@@ -1,0 +1,343 @@
+{
+ "name": "watchcat",
+ "guid": "ccd775.kk.karin_watchcat",
+ "modName": "Karin WatchCat (ccd775)",
+ "version": "1.0.3",
+ "description": "Karin_WatchCat for Koikatsu: lilToon materials (stripped to 32 textures), physics chains. Needs [Ashu]Karin for the head.",
+ "firstname": "WatchCat",
+ "listPrefix": "ccd775_karin_watchcat",
+ "bonePrefix": "wc_",
+ "bundle": "chara/ccd775/karin_watchcat.unity3d",
+ "thumbBundle": "chara/ccd775/karin_watchcat_thumb.unity3d",
+ "work": "KarinWC",
+ "outDir": "build/karin_watchcat",
+ "model": "work/watchcat/fbx",
+ "upk": "work/watchcat/upk",
+ "dump": "work/watchcat/dump",
+ "capture": "work/capture/tpose",
+ "thumbImage": "models/Karin_WatchCat/01_Front.png",
+ "srcAlias": {
+  "Chiffon_Blue_Outer_Dense": "Outer",
+  "": "Body_base"
+ },
+ "useOriginalGeometry": [
+  "MachineEar"
+ ],
+ "matAlias": {
+  "belt_2": "belt 2"
+ },
+ "items": [
+  {
+   "id": 1,
+   "kind": "clothes",
+   "slot": "top",
+   "prefab": "kwc_top",
+   "name": "Karin WatchCat suit+coat",
+   "parts": [
+    "BodySuit",
+    "Outer",
+    "Harness",
+    "Delivery_A_arm_belt_B",
+    "IDtag"
+   ],
+   "chains": [
+    "Jacket_Root",
+    "PelvisPocket_Const",
+    "PelvisStrap_Const",
+    "SpineStrap_Const"
+   ],
+   "push": [
+    "BodySuit",
+    "Harness",
+    "Delivery_A_arm_belt_B",
+    "Outer"
+   ],
+   "margins": {
+    "BodySuit": 0.003,
+    "Harness": 0.005,
+    "Delivery_A_arm_belt_B": 0.005,
+    "Outer": 0.006
+   },
+   "kokanHide": 1,
+   "thumbBox": [
+    0.25,
+    0.15,
+    0.75,
+    0.65
+   ],
+   "bodyMask": [
+    "BodySuit",
+    "Harness"
+   ]
+  },
+  {
+   "id": 2,
+   "kind": "clothes",
+   "slot": "gloves",
+   "prefab": "kwc_gloves",
+   "name": "Karin WatchCat glove",
+   "parts": [
+    "Glove"
+   ],
+   "push": [
+    "Glove"
+   ],
+   "margins": {
+    "Glove": 0.002
+   },
+   "thumbBox": [
+    0.0,
+    0.2,
+    0.3,
+    0.4
+   ]
+  },
+  {
+   "id": 3,
+   "kind": "clothes",
+   "slot": "socks",
+   "prefab": "kwc_socks",
+   "name": "Karin WatchCat socks",
+   "parts": [
+    "Delivery_D_socks"
+   ],
+   "push": [
+    "Delivery_D_socks"
+   ],
+   "margins": {
+    "Delivery_D_socks": 0.002
+   },
+   "thumbBox": [
+    0.35,
+    0.55,
+    0.65,
+    0.95
+   ],
+   "fitBlend": {
+    "Delivery_D_socks": [
+     0.06,
+     0.1,
+     0.004
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "kind": "clothes",
+   "slot": "shoes",
+   "prefab": "kwc_shoes",
+   "name": "Karin WatchCat shoes",
+   "parts": [
+    "Delivery_C_shoes"
+   ],
+   "push": [],
+   "margins": {},
+   "thumbBox": [
+    0.35,
+    0.82,
+    0.65,
+    1.0
+   ],
+   "bodyMask": [
+    "Delivery_C_shoes"
+   ],
+   "bodyMaskOuter": 0.05,
+   "noFit": [
+    "Delivery_C_shoes"
+   ],
+   "bodyMaskInner": 0.05,
+   "bodyMaskBelow": 0.1
+  },
+  {
+   "id": 1,
+   "kind": "accessory",
+   "category": 122,
+   "accSlot": 0,
+   "prefab": "kwc_hair",
+   "name": "Karin WatchCat hair+ears",
+   "parent": "a_n_headside",
+   "parts": [
+    "hair",
+    "Hair",
+    "kemomimi",
+    "MachineEar",
+    "Costume_Ornaments"
+   ],
+   "chains": [
+    "Hair_Root",
+    "Hair_front_root",
+    "Hair_side_L",
+    "Hair_side_R",
+    "Ribbon_L_",
+    "Ribbon_R_",
+    "Ear_L_",
+    "Ear_R_",
+    "Ornaments1"
+   ],
+   "thumbBox": [
+    0.3,
+    0.0,
+    0.7,
+    0.3
+   ],
+   "headPush": {
+    "hair": "soft",
+    "Hair": "soft",
+    "kemomimi": "ride",
+    "MachineEar": "ride",
+    "Costume_Ornaments": "ride"
+   },
+   "headMargin": 0.004,
+   "scalpCap": {
+    "from": [
+     "hair"
+    ],
+    "slots": [
+     0,
+     1
+    ],
+    "material": "Karin_Hair",
+    "offset": 0.002,
+    "browPad": 0.012
+   }
+  },
+  {
+   "id": 2,
+   "kind": "accessory",
+   "category": 122,
+   "accSlot": 1,
+   "prefab": "kwc_tail",
+   "name": "Karin WatchCat tail",
+   "parent": "a_n_waist",
+   "parts": [
+    "tail"
+   ],
+   "chains": [
+    "Accessory__Hips"
+   ],
+   "thumbBox": [
+    0.6,
+    0.4,
+    0.95,
+    0.8
+   ]
+  }
+ ],
+ "physics": [
+  {
+   "match": "Hair_Root",
+   "damping": 0.12,
+   "elasticity": 0.04,
+   "stiffness": 0.15,
+   "inert": 0.25,
+   "radius": 0.02,
+   "gravity": [
+    0,
+    -0.002,
+    0
+   ]
+  },
+  {
+   "match": "Hair_front_root",
+   "damping": 0.2,
+   "elasticity": 0.15,
+   "stiffness": 0.5,
+   "inert": 0.3
+  },
+  {
+   "match": "Hair_side",
+   "damping": 0.18,
+   "elasticity": 0.1,
+   "stiffness": 0.35,
+   "inert": 0.3
+  },
+  {
+   "match": "Ribbon_",
+   "damping": 0.15,
+   "elasticity": 0.08,
+   "stiffness": 0.2,
+   "inert": 0.2
+  },
+  {
+   "match": "Ear_",
+   "damping": 0.25,
+   "elasticity": 0.25,
+   "stiffness": 0.6,
+   "inert": 0.5
+  },
+  {
+   "match": "Ornaments1",
+   "damping": 0.2,
+   "elasticity": 0.1,
+   "stiffness": 0.3,
+   "inert": 0.3
+  },
+  {
+   "match": "Jacket_Root",
+   "damping": 0.25,
+   "elasticity": 0.08,
+   "stiffness": 0.35,
+   "inert": 0.4
+  },
+  {
+   "match": "PelvisPocket_Const",
+   "damping": 0.25,
+   "elasticity": 0.1,
+   "stiffness": 0.3,
+   "inert": 0.3
+  },
+  {
+   "match": "PelvisStrap_Const",
+   "damping": 0.25,
+   "elasticity": 0.1,
+   "stiffness": 0.3,
+   "inert": 0.3
+  },
+  {
+   "match": "SpineStrap_Const",
+   "damping": 0.25,
+   "elasticity": 0.1,
+   "stiffness": 0.3,
+   "inert": 0.3
+  },
+  {
+   "match": "Accessory__Hips",
+   "damping": 0.15,
+   "elasticity": 0.05,
+   "stiffness": 0.15,
+   "inert": 0.3,
+   "gravity": [
+    0,
+    -0.001,
+    0
+   ]
+  }
+ ],
+ "hairColor": {
+  "baseColor": [
+   0.93,
+   0.97,
+   1.0,
+   1.0
+  ],
+  "startColor": [
+   0.95,
+   0.98,
+   1.0,
+   1.0
+  ],
+  "endColor": [
+   0.78,
+   0.95,
+   0.98,
+   1.0
+  ],
+  "outlineColor": [
+   0.55,
+   0.62,
+   0.72,
+   1.0
+  ]
+ },
+ "lilNs": "ccd775_wc"
+}

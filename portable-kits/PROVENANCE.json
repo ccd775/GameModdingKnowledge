@@ -6136,5 +6136,365 @@
     "portable_sha256": "c11b942cfc399aaf14d243fc00df56e7ac33c9654f1407f7398b264d54f783d0",
     "portable_bytes": 16919,
     "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/ab_dump.py",
+    "source": "Mods/kk/scripts/ab_dump.py",
+    "original_sha256": "160df238766c18371103e41aec8c296e9f8c33115b5b47d95d243e96867e234d",
+    "source_bytes": 1715,
+    "portable_sha256": "160df238766c18371103e41aec8c296e9f8c33115b5b47d95d243e96867e234d",
+    "portable_bytes": 1715,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/ab_mono.py",
+    "source": "Mods/kk/scripts/ab_mono.py",
+    "original_sha256": "29fcf7bd9b4c081478c09b8dbd125cbdefa8892730cedc8fd4bce7110c490f1d",
+    "source_bytes": 1456,
+    "portable_sha256": "29fcf7bd9b4c081478c09b8dbd125cbdefa8892730cedc8fd4bce7110c490f1d",
+    "portable_bytes": 1456,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/ab_tree.py",
+    "source": "Mods/kk/scripts/ab_tree.py",
+    "original_sha256": "bb6b121db3eb93810c84835b1e01fe829cfd6318bd4fa2f4bbb82064fd4f9926",
+    "source_bytes": 3522,
+    "portable_sha256": "bb6b121db3eb93810c84835b1e01fe829cfd6318bd4fa2f4bbb82064fd4f9926",
+    "portable_bytes": 3522,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/bl_export_parts.py",
+    "source": "Mods/kk/scripts/bl_export_parts.py",
+    "original_sha256": "65fe693c4de917cd1ec23c1581c3a44a6120aa3715c361f195f1827ac9eba162",
+    "source_bytes": 5669,
+    "portable_sha256": "65fe693c4de917cd1ec23c1581c3a44a6120aa3715c361f195f1827ac9eba162",
+    "portable_bytes": 5669,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/bl_fbx_meshes.py",
+    "source": "Mods/kk/scripts/bl_fbx_meshes.py",
+    "original_sha256": "2a45d28c12e0afd008e90d7634041628b5b8a9472a161cbc0f942c7989f918c5",
+    "source_bytes": 2425,
+    "portable_sha256": "2a45d28c12e0afd008e90d7634041628b5b8a9472a161cbc0f942c7989f918c5",
+    "portable_bytes": 2425,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/bl_inventory.py",
+    "source": "Mods/kk/scripts/bl_inventory.py",
+    "original_sha256": "c10471fe6c51e4beb9a8b5b5cd85957eaf4beb9d49b25eea3360daf42c4d71e1",
+    "source_bytes": 2844,
+    "portable_sha256": "c10471fe6c51e4beb9a8b5b5cd85957eaf4beb9d49b25eea3360daf42c4d71e1",
+    "portable_bytes": 2844,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/bl_preview.py",
+    "source": "Mods/kk/scripts/bl_preview.py",
+    "original_sha256": "06c236eca3ad3eaf1c5e3d302527150f99ff35f2ad5df2b3eb7b2b8573283fff",
+    "source_bytes": 2337,
+    "portable_sha256": "06c236eca3ad3eaf1c5e3d302527150f99ff35f2ad5df2b3eb7b2b8573283fff",
+    "portable_bytes": 2337,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/bundle_bonecheck.py",
+    "source": "Mods/kk/scripts/bundle_bonecheck.py",
+    "original_sha256": "d4b90d812ceaadeb57d968383672564890cf64e12ab88653eea26521a52a02e8",
+    "source_bytes": 2771,
+    "portable_sha256": "d4b90d812ceaadeb57d968383672564890cf64e12ab88653eea26521a52a02e8",
+    "portable_bytes": 2771,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/bundle_crossside.py",
+    "source": "Mods/kk/scripts/bundle_crossside.py",
+    "original_sha256": "28142f3adf8eb008877e713a0046c41f1bfa01bd0c927c75a397721993f46faa",
+    "source_bytes": 3530,
+    "portable_sha256": "28142f3adf8eb008877e713a0046c41f1bfa01bd0c927c75a397721993f46faa",
+    "portable_bytes": 3530,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/bundle_texcount.py",
+    "source": "Mods/kk/scripts/bundle_texcount.py",
+    "original_sha256": "6e33a4e8d9fbafe8a80cd9d4f106cc43b9ef3dd5340175f88ed4b55d15e9ccf1",
+    "source_bytes": 939,
+    "portable_sha256": "6e33a4e8d9fbafe8a80cd9d4f106cc43b9ef3dd5340175f88ed4b55d15e9ccf1",
+    "portable_bytes": 939,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/card_add_accessory.py",
+    "source": "Mods/kk/scripts/card_add_accessory.py",
+    "original_sha256": "c1ee10b0188bc188798ff1f78106ac9d3ff7f387c7c4928f1b1439e7ec2f9cee",
+    "source_bytes": 1693,
+    "portable_sha256": "c1ee10b0188bc188798ff1f78106ac9d3ff7f387c7c4928f1b1439e7ec2f9cee",
+    "portable_bytes": 1693,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/card_dump.py",
+    "source": "Mods/kk/scripts/card_dump.py",
+    "original_sha256": "8bb38861a0bb8a1da2b7a16c24a2e88bc39e33a3fe5d5f1189cd955e9fb758d6",
+    "source_bytes": 1395,
+    "portable_sha256": "8bb38861a0bb8a1da2b7a16c24a2e88bc39e33a3fe5d5f1189cd955e9fb758d6",
+    "portable_bytes": 1395,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/card_edit.py",
+    "source": "Mods/kk/scripts/card_edit.py",
+    "original_sha256": "1ff173eaaa6b4050501b56e8c45ce38e29aa994d24d257967c8aec27b6ee4b8e",
+    "source_bytes": 5379,
+    "portable_sha256": "1ff173eaaa6b4050501b56e8c45ce38e29aa994d24d257967c8aec27b6ee4b8e",
+    "portable_bytes": 5379,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/cildump.py",
+    "source": "Mods/kk/scripts/cildump.py",
+    "original_sha256": "a1b78240c8f883c09ef9ba726ab18e090b2f427395a5e764f5948e3b477759de",
+    "source_bytes": 2244,
+    "portable_sha256": "a1b78240c8f883c09ef9ba726ab18e090b2f427395a5e764f5948e3b477759de",
+    "portable_bytes": 2244,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kk_liltoon_spec.py",
+    "source": "Mods/kk/scripts/kk_liltoon_spec.py",
+    "original_sha256": "d7ee43399d14db2ef4238bbb7cc4476d727c8b623a9498bd0e47454e864b8076",
+    "source_bytes": 2455,
+    "portable_sha256": "d7ee43399d14db2ef4238bbb7cc4476d727c8b623a9498bd0e47454e864b8076",
+    "portable_bytes": 2455,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/liltoon_kk_features.py",
+    "source": "Mods/kk/scripts/liltoon_kk_features.py",
+    "original_sha256": "6fec73426cbe5fc1b7e822671f38fbfd8ac3b86e0313558c72bc4d66ac7d66f5",
+    "source_bytes": 9921,
+    "portable_sha256": "6fec73426cbe5fc1b7e822671f38fbfd8ac3b86e0313558c72bc4d66ac7d66f5",
+    "portable_bytes": 9921,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/liltoon_kk_patch.py",
+    "source": "Mods/kk/scripts/liltoon_kk_patch.py",
+    "original_sha256": "244c6ea697589f4b54dbc1ecc6bb6999a917a9c055d7bcb8f1907fe753e01a3c",
+    "source_bytes": 5961,
+    "portable_sha256": "45673142410ad79aa0ed217cee0c3801c4dcc547ce67e25d7444db82de832465",
+    "portable_bytes": 5974,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/pack_zipmod.py",
+    "source": "Mods/kk/scripts/pack_zipmod.py",
+    "original_sha256": "4473891f8307ba143c7ee49ab26dd5b78d23ca35fad4cbc6c37cac4de0a10b06",
+    "source_bytes": 1263,
+    "portable_sha256": "4473891f8307ba143c7ee49ab26dd5b78d23ca35fad4cbc6c37cac4de0a10b06",
+    "portable_bytes": 1263,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/upk_fbx_extract.py",
+    "source": "Mods/kk/scripts/upk_fbx_extract.py",
+    "original_sha256": "4253e6e63adeda924edf07431cc565aa52ef33ef5eb752f9c5a44a1b26070298",
+    "source_bytes": 897,
+    "portable_sha256": "4253e6e63adeda924edf07431cc565aa52ef33ef5eb752f9c5a44a1b26070298",
+    "portable_bytes": 897,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/upk_liltoon_dump.py",
+    "source": "Mods/kk/scripts/upk_liltoon_dump.py",
+    "original_sha256": "fab2019b09d93094ac08a9cdc5c1938e1aaf24fdc96f690e59778750cc520fa3",
+    "source_bytes": 5878,
+    "portable_sha256": "fab2019b09d93094ac08a9cdc5c1938e1aaf24fdc96f690e59778750cc520fa3",
+    "portable_bytes": 5878,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/upk_meshes.py",
+    "source": "Mods/kk/scripts/upk_meshes.py",
+    "original_sha256": "905604ba00548b067050bb3312e1f299eac37c923af92cebea8a422e7e681d41",
+    "source_bytes": 4032,
+    "portable_sha256": "905604ba00548b067050bb3312e1f299eac37c923af92cebea8a422e7e681d41",
+    "portable_bytes": 4032,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/upk_renderers.py",
+    "source": "Mods/kk/scripts/upk_renderers.py",
+    "original_sha256": "f0421d27b0786f5cd0fd40e3a904218e458534b01a5bcdd7f73422250fe576fa",
+    "source_bytes": 4412,
+    "portable_sha256": "f0421d27b0786f5cd0fd40e3a904218e458534b01a5bcdd7f73422250fe576fa",
+    "portable_bytes": 4412,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/bodymask.py",
+    "source": "Mods/kk/scripts/kkfit/bodymask.py",
+    "original_sha256": "50dda1fbb28c961905b6e3b2b2e5745c9967ef02a217a2a31ac268d27e58db06",
+    "source_bytes": 5310,
+    "portable_sha256": "50dda1fbb28c961905b6e3b2b2e5745c9967ef02a217a2a31ac268d27e58db06",
+    "portable_bytes": 5310,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/build_char.py",
+    "source": "Mods/kk/scripts/kkfit/build_char.py",
+    "original_sha256": "b150a1c0b882fbfa7b73ab30b9bddf59a88395acada1e30c93f0538578df75ac",
+    "source_bytes": 53322,
+    "portable_sha256": "59ae845434ead779bb133658d3e4a5027a91f04d5f4353b17492c278c9f0796b",
+    "portable_bytes": 54207,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/fit.py",
+    "source": "Mods/kk/scripts/kkfit/fit.py",
+    "original_sha256": "ae9d65849a51dfa1d8beb3db76b6102c06a8d4213ea6314e8e824088ecd45c7e",
+    "source_bytes": 8288,
+    "portable_sha256": "ae9d65849a51dfa1d8beb3db76b6102c06a8d4213ea6314e8e824088ecd45c7e",
+    "portable_bytes": 8288,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/geom.py",
+    "source": "Mods/kk/scripts/kkfit/geom.py",
+    "original_sha256": "bdcbcc96cd779ec96a01f19c2f3b0aba4c66fd8d4614f59b457a49a4c5ac1560",
+    "source_bytes": 3952,
+    "portable_sha256": "bdcbcc96cd779ec96a01f19c2f3b0aba4c66fd8d4614f59b457a49a4c5ac1560",
+    "portable_bytes": 3952,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/kkcap.py",
+    "source": "Mods/kk/scripts/kkfit/kkcap.py",
+    "original_sha256": "ab65cd92cce213e0d88245e4b388f67594e26add23da0f06e58b4aff1b92cbef",
+    "source_bytes": 4971,
+    "portable_sha256": "ab65cd92cce213e0d88245e4b388f67594e26add23da0f06e58b4aff1b92cbef",
+    "portable_bytes": 4971,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/retarget.py",
+    "source": "Mods/kk/scripts/kkfit/retarget.py",
+    "original_sha256": "2e2c0345c58318a02bf430508f24525b4d1fc05719ef7c629d57a6bc6f8d6151",
+    "source_bytes": 8713,
+    "portable_sha256": "2e2c0345c58318a02bf430508f24525b4d1fc05719ef7c629d57a6bc6f8d6151",
+    "portable_bytes": 8713,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/uvrestore.py",
+    "source": "Mods/kk/scripts/kkfit/uvrestore.py",
+    "original_sha256": "48350cf26236825a39390e5847256d31ad3ceb954d66e9b4b27a03402180d122",
+    "source_bytes": 13330,
+    "portable_sha256": "48350cf26236825a39390e5847256d31ad3ceb954d66e9b4b27a03402180d122",
+    "portable_bytes": 13330,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/viz.py",
+    "source": "Mods/kk/scripts/kkfit/viz.py",
+    "original_sha256": "e58540e9a02a3fa25cb30d7d4337e14c6297566ee2c28f0650ee4911e3207aca",
+    "source_bytes": 909,
+    "portable_sha256": "e58540e9a02a3fa25cb30d7d4337e14c6297566ee2c28f0650ee4911e3207aca",
+    "portable_bytes": 909,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/kk_vanilla_bones.txt",
+    "source": "Mods/kk/scripts/kkfit/kk_vanilla_bones.txt",
+    "original_sha256": "91f14bbc0d5b17185b1ae5e49f41e711d5c0b37eaf8474b8496654cd96b855d4",
+    "source_bytes": 5227,
+    "portable_sha256": "91f14bbc0d5b17185b1ae5e49f41e711d5c0b37eaf8474b8496654cd96b855d4",
+    "portable_bytes": 5227,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/chars/watchcat.json",
+    "source": "Mods/kk/scripts/kkfit/chars/watchcat.json",
+    "original_sha256": "d2fd25ae6a14951574b15031cd7548a7b83a5285c9f981315b1b4ff4acf8edff",
+    "source_bytes": 5587,
+    "portable_sha256": "2fdf4e0c968c8c9f2f7ad432ee2c21a6b109834edc290b74e4cd304f16c5a887",
+    "portable_bytes": 5507,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/unity/KKCharBuild.cs",
+    "source": "Mods/kk/scripts/unity/KKCharBuild.cs",
+    "original_sha256": "06eaaef0e2760cea9c8db195ac209aa8d44069228e17428cf71a10c23403f96e",
+    "source_bytes": 18097,
+    "portable_sha256": "06eaaef0e2760cea9c8db195ac209aa8d44069228e17428cf71a10c23403f96e",
+    "portable_bytes": 18097,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/unity/KKLilBuild.cs",
+    "source": "Mods/kk/scripts/unity/KKLilBuild.cs",
+    "original_sha256": "dcfdb0f7feeb33eb4daef9d6e9c74b841f466d64589cb5c3aa664506f2db8cb7",
+    "source_bytes": 9742,
+    "portable_sha256": "dcfdb0f7feeb33eb4daef9d6e9c74b841f466d64589cb5c3aa664506f2db8cb7",
+    "portable_bytes": 9742,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/studio/CcStudioCtl/Plugin.cs",
+    "source": "Mods/kk/scripts/studio/CcStudioCtl/Plugin.cs",
+    "original_sha256": "4391fb5c4665479c289c0586f06a743f2acc84c157957368fbae34fdd32b2c71",
+    "source_bytes": 23054,
+    "portable_sha256": "4391fb5c4665479c289c0586f06a743f2acc84c157957368fbae34fdd32b2c71",
+    "portable_bytes": 23054,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/studio/CcStudioCtl/CcStudioCtl.csproj",
+    "source": "Mods/kk/scripts/studio/CcStudioCtl/CcStudioCtl.csproj",
+    "original_sha256": "0fe9dd269f3b6c1e7e274c1ae2827ae39000be01ddb4dc8056cbd9167a33c8f0",
+    "source_bytes": 1434,
+    "portable_sha256": "c22a18a5d96f0d5a85996f8e41f7325417f947d5362e97abd19bad59362f0cad",
+    "portable_bytes": 1698,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/studio/st.py",
+    "source": "Mods/kk/scripts/studio/st.py",
+    "original_sha256": "2a48997de146804ff1e2896c8f2939790253b05aa9680dedff4b916bcfd302b8",
+    "source_bytes": 868,
+    "portable_sha256": "9a83c5ffe1ed231064903a203667cb7a0ae69a772817ecca6a7b7e6fa520fe21",
+    "portable_bytes": 1485,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/studio/kst.ps1",
+    "source": "Mods/kk/scripts/studio/kst.ps1",
+    "original_sha256": "ad366a65096fb04c29c5f783630b210326ecb56f3da0c4e65c0dc479c00aed02",
+    "source_bytes": 757,
+    "portable_sha256": "f8b41bbea5059b955d4ba116e6f36bc7cc60d027ff24098ddcdda343f86b83ad",
+    "portable_bytes": 1626,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/remote/me_set.py",
+    "source": "Mods/kk/scripts/remote/me_set.py",
+    "original_sha256": "488f5e348dd4db7a4aa71419526bafaad53a1c57b2b00126a3007c04c3e7a283",
+    "source_bytes": 3388,
+    "portable_sha256": "0a5fd8e2f5d2e3d6a9e2d1f809f8d4e5e6f352e9ec8f9adcdd7deaab325ea2e9",
+    "portable_bytes": 3702,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/remote/me_inv.py",
+    "source": "Mods/kk/scripts/remote/me_inv.py",
+    "original_sha256": "c70ae9df5001d40b90428783f31c2342cc7350722ee910367b9f58bb5f485289",
+    "source_bytes": 430,
+    "portable_sha256": "a253c5bfc94d06535f850f0f3a32bea763a8a953899f8430674730f59c1156fa",
+    "portable_bytes": 855,
+    "modified_for_portability": true
   }
 ]

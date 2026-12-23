@@ -256,6 +256,7 @@ class PortableTools(unittest.TestCase):
             if path.parents[1].name == 'assassins-creed-syndicate' and acs_missing(path.stem): continue
             if path.parents[1].name == 'death-stranding-2' and ds2_missing(path.stem): continue
             if path.parents[1].name == 'zelda-tears-of-the-kingdom' and totk_missing(path.stem): continue
+            if path.parents[1].name == 'koikatsu': continue   # project CLIs read sys.argv (no --help); see KoikatsuTools
             cli(path.parents[1].name,path.stem,'--help')
 
 
@@ -7992,6 +7993,683 @@ class REProportionRetarget(unittest.TestCase):
             self._temp = tempfile.TemporaryDirectory(prefix='modding rpr ')
             self.addCleanup(self._temp.cleanup)
         return Path(self._temp.name)
+
+
+KK_KIT = KITS / 'koikatsu'
+KK_LOCAL = ('bodymask', 'build_char', 'fit', 'geom', 'kkcap', 'retarget', 'uvrestore', 'viz', 'kk_liltoon_spec',
+            'liltoon_kk_features', 'liltoon_kk_patch', 'pack_zipmod', 'bundle_crossside', 'bundle_bonecheck')
+
+
+def kk_kit():
+    if not KK_KIT.is_dir():
+        raise unittest.SkipTest('koikatsu is not included in this single-game export')
+    return KK_KIT
+
+
+def kk_need(*mods):
+    kk_kit()
+    missing = [m for m in mods if importlib.util.find_spec(m) is None]
+    if missing:
+        raise unittest.SkipTest('pip install -r portable-kits/koikatsu/requirements.txt (missing ' + ', '.join(missing) + ')')
+
+
+def kk_module(test, rel):
+    """Kit module by path below scripts/ (e.g. 'kkfit/fit'). The kit's module names are dropped from sys.modules before
+    loading and again at cleanup, and its folder leaves sys.path, so other kits' fit / retarget are not shadowed."""
+    path = kk_kit() / 'scripts' / f'{rel}.py'
+    folder = str(path.parent)
+
+    def restore():
+        for name in KK_LOCAL:
+            sys.modules.pop(name, None)
+        while folder in sys.path:
+            sys.path.remove(folder)
+    restore()
+    test.addCleanup(restore)
+    sys.path.insert(0, folder)
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    obj = importlib.util.module_from_spec(spec)
+    sys.modules[path.stem] = obj
+    spec.loader.exec_module(obj)
+    return obj
+
+
+def kk_run(rel, *args, env=None, ok=True, cwd=None):
+    """Run a kit script (path below scripts/) with none of the caller's KK_* variables (plus env)."""
+    full = {k: v for k, v in os.environ.items() if not k.startswith('KK_')}
+    full.update(env or {}, PYTHONIOENCODING='utf-8')
+    process = subprocess.run([sys.executable, '-B', str(kk_kit() / 'scripts' / rel), *map(str, args)], cwd=cwd,
+                             capture_output=True, text=True, encoding='utf-8', env=full, timeout=300)
+    if (process.returncode == 0) != ok:
+        raise AssertionError(f'{rel}: exit {process.returncode}\n{process.stdout}\n{process.stderr}')
+    return process
+
+
+def kk_legs(np, gap=0.01, r=0.05, n=24, rings=7, height=0.3):
+    """Two vertical leg cylinders (Unity root space, Y up), their inner faces `gap` apart about x = 0; left leg at x < 0.
+    Returns V, F, outward N and the side of each vertex (+1 left, -1 right). F winds like the captured KK meshes
+    (the right-hand cross product points inward)."""
+    V, F, N, S = [], [], [], []
+    for side, cx in ((1, -(r + gap / 2)), (-1, r + gap / 2)):
+        base = len(V)
+        for j in range(rings):
+            for i in range(n):
+                a = 2 * math.pi * i / n
+                V.append((cx + r * math.cos(a), height * j / (rings - 1), r * math.sin(a)))
+                N.append((math.cos(a), 0.0, math.sin(a)))
+                S.append(side)
+        for j in range(rings - 1):
+            for i in range(n):
+                a, b = base + j * n + i, base + j * n + (i + 1) % n
+                F += [(a, b, a + n), (b, b + n, a + n)]
+    V, F, N = np.array(V), np.array(F), np.array(N)
+    if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * N[F].mean(1)).sum() > 0:
+        F = F[:, [0, 2, 1]]
+    return V, F, N, np.array(S)
+
+
+def kk_upk(path, assets):
+    """.unitypackage = tar.gz of <guid>/pathname, <guid>/asset, <guid>/asset.meta. assets: (guid, path, bytes, meta text)"""
+    import io
+    import tarfile
+    with tarfile.open(path, 'w:gz') as t:
+        for guid, rel, data, meta in assets:
+            for leaf, payload in (('pathname', (rel + '\n00').encode()), ('asset', data),
+                                  ('asset.meta', meta.encode() if meta is not None else None)):
+                if payload is None:
+                    continue
+                info = tarfile.TarInfo(f'{guid}/{leaf}')
+                info.size = len(payload)
+                t.addfile(info, io.BytesIO(payload))
+
+
+def kk_mat(name, shader_guid, tex_guid=None, queue=2450):
+    tex = f'{{fileID: 2800000, guid: {tex_guid}, type: 3}}' if tex_guid else '{fileID: 0}'
+    return f'''%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 6
+  m_Name: {name}
+  m_Shader: {{fileID: 4800000, guid: {shader_guid}, type: 3}}
+  m_ShaderKeywords: _NORMALMAP
+  m_LightmapFlags: 4
+  m_CustomRenderQueue: {queue}
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {tex}
+        m_Scale: {{x: 2, y: 1}}
+        m_Offset: {{x: 0.5, y: 0}}
+    - _BumpMap:
+        m_Texture: {{fileID: 0}}
+        m_Scale: {{x: 1, y: 1}}
+        m_Offset: {{x: 0, y: 0}}
+    m_Ints: []
+    m_Floats:
+    - _AAStrength: 1
+    - _Cutoff: 0.5
+    - _UseShadow: 1
+    m_Colors:
+    - _AudioLinkDefaultValue: {{r: 0, g: 0, b: 2, a: 0.75}}
+    - _Color: {{r: 1, g: 0.5, b: 0.25, a: 1}}
+'''.replace('\n', '\r\n').encode()                     # Unity writes .mat files with CRLF on Windows
+
+
+class KoikatsuTools(unittest.TestCase):
+    def tmp(self):
+        if not hasattr(self, '_temp'):
+            self._temp = tempfile.TemporaryDirectory(prefix='modding kk ')
+            self.addCleanup(self._temp.cleanup)
+        return Path(self._temp.name)
+
+    def test_kk_bone_sides_weight_side_and_cross_side(self):
+        kk_need('numpy', 'scipy')
+        import numpy as np
+        fit = kk_module(self, 'kkfit/fit')
+        sides = fit.bone_sides(['cf_j_foot_L', 'UpperLeg_R', 'Breast_L_001', 'cf_j_hips', None, 'Sleeve_L', 'cf_s_waist02'])
+        self.assertEqual(sides.tolist(), [1, -1, 1, 0, 0, 1, 0])
+        ws = fit.weight_side(np.array([1.0, -1.0, 0.0]), [[0, 1], [0, 2], [2, 2]], [[0.75, 0.25], [0.5, 0.5], [0.0, 0.0]])
+        self.assertTrue(np.allclose(ws, [0.5, 0.5, 0.0]))
+        side = np.array([0.9, 0.8, -0.7, -0.4, 0.0])
+        T = [[0, 1, 2], [0, 1, 3], [3, 4, 0], [2, 3, 4]]
+        self.assertEqual(fit.cross_side_tris(side, T), 1)              # only (0, 1, 2) has > 0.5 and < -0.5
+        self.assertEqual(fit.cross_side_tris(side, T, th=0.3), 3)
+
+    def test_kk_transfer_weights_keeps_each_shoe_on_its_leg(self):
+        kk_need('numpy', 'scipy')
+        import numpy as np
+        fit = kk_module(self, 'kkfit/fit')
+        V, F, N, S = kk_legs(np)
+        cap = type('Capture', (), {})()
+        cap.V, cap.F, cap.N = V, F, N
+        cap.skin_names = ['cf_j_leg01_L', 'cf_j_leg01_R', 'cf_j_waist01']
+        cap.BI = np.zeros((len(V), 4), np.int32)
+        cap.BI[:, 0] = np.where(S > 0, 0, 1)
+        cap.W = np.zeros((len(V), 4), np.float32)
+        cap.W[:, 0] = 1.0
+        bf = fit.BodyFit(cap, V.copy(), F, np.zeros(len(V)))           # the source body already is the KK body
+        self.assertTrue(bf.valid.all())
+        X = np.array([[0.002, 0.15, 0.0],      # inner face of the LEFT shoe, past the midline: nearer the right leg
+                      [0.0, 0.15, 0.0],        # midline, Hips-only (free)
+                      [0.004, 0.15, 0.0],      # free, 1 mm from the right leg, 9 mm from the left
+                      [-0.06, 0.15, 0.052],    # front of the left leg
+                      [0.0, 0.15, 0.0]])       # free, the source splits it 70 / 30 between the legs
+        self.assertLess(np.abs(bf.displace(X, np.zeros(len(X))) - X).max(), 1e-9)
+
+        def named(idx, val):
+            out = []
+            for row_i, row_v in zip(idx, val):
+                d = {}
+                for b, w in zip(row_i, row_v):
+                    if w > 0:
+                        d[cap.skin_names[b]] = d.get(cap.skin_names[b], 0.0) + float(w)
+                out.append(d)
+            return out
+        plain = named(*bf.transfer_weights(X)[:2])
+        self.assertEqual(plain[0], {'cf_j_leg01_R': 1.0})                # the bar between the feet (v1.0.2)
+        idx, val, dist = bf.transfer_weights(X, side=[1, 0, 0, 1, 0], lr=[np.nan] * 4 + [0.7])
+        rows = named(idx, val)
+        self.assertEqual(rows[0], {'cf_j_leg01_L': 1.0})
+        self.assertAlmostEqual(rows[1]['cf_j_leg01_L'], 0.5, places=5)
+        self.assertAlmostEqual(rows[1]['cf_j_leg01_R'], 0.5, places=5)
+        self.assertAlmostEqual(rows[2]['cf_j_leg01_L'], 0.1, places=5)   # band max(1 cm, half the distance)
+        self.assertAlmostEqual(rows[2]['cf_j_leg01_R'], 0.9, places=5)
+        self.assertEqual(rows[3], {'cf_j_leg01_L': 1.0})
+        self.assertAlmostEqual(rows[4]['cf_j_leg01_L'], 0.7, places=5)
+        self.assertTrue(np.allclose(val.sum(1), 1.0))
+        self.assertAlmostEqual(float(dist[0]), 0.003, places=6)        # distance stays the plain closest point
+        # a left-shoe triangle (inner face, front, midline corner) joins the legs with the plain weights only
+        sides = fit.bone_sides(cap.skin_names)
+        idx0, val0, _ = bf.transfer_weights(X)
+        self.assertEqual(fit.cross_side_tris(fit.weight_side(sides, idx0, val0), [[0, 3, 1]]), 1)
+        self.assertEqual(fit.cross_side_tris(fit.weight_side(sides, idx, val), [[0, 3, 1]]), 0)
+
+    def test_kk_push_out_and_body_mask(self):
+        kk_need('numpy', 'scipy', 'PIL')
+        import numpy as np
+        from PIL import Image
+        fit = kk_module(self, 'kkfit/fit')
+        bodymask = kk_module(self, 'kkfit/bodymask')
+        V, F, N, S = kk_legs(np)
+        cap = type('Capture', (), {})()
+        cap.V, cap.F, cap.N = V, F, N
+        bf = fit.BodyFit(cap, V.copy(), F, np.zeros(len(V)))
+        X = np.array([[-0.103, 0.14, -0.003], [-0.103, 0.16, -0.003], [-0.103, 0.15, 0.004]])   # 2 mm inside the leg
+        self.assertTrue((bf.signed(X)[0] < 0).all())
+        Y = bf.push_out(X, np.array([[0, 1, 2]]), margin=0.003)
+        sd = bf.signed(Y)[0]
+        self.assertTrue(((sd > 0.0025) & (sd < 0.0045)).all(), sd)
+        # a sleeve 1 cm outside the left leg between y 0.07 and 0.23 covers the body rings at y 0.10 / 0.15 / 0.20
+        left = S > 0
+        Vl, Nl = V[left], N[left]
+        sleeve_V = np.array([(-0.055 + 0.06 * math.cos(a), y, 0.06 * math.sin(a))
+                             for y in (0.07, 0.23) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)])
+        sleeve_F = np.array([f for i in range(24) for f in ((i, (i + 1) % 24, i + 24), ((i + 1) % 24, (i + 1) % 24 + 24, i + 24))])
+        hit = bodymask.covered(Vl, Nl, sleeve_V, sleeve_F)
+        ring_y = np.round(Vl[:, 1], 3)
+        self.assertTrue(hit[np.isin(ring_y, [0.1, 0.15, 0.2])].all())
+        self.assertFalse(hit[np.isin(ring_y, [0.0, 0.05, 0.25, 0.3])].any())
+        uv = np.array([[0, 0], [1, 0], [0, 1], [1, 1]], float)
+        img = bodymask.raster(uv, np.array([[0, 1, 2], [1, 3, 2]]), np.array([True, False]), size=64)
+        self.assertEqual((int(img[50, 10]), int(img[10, 50])), (255, 0))   # UV v up: the first triangle is the lower left
+        bodymask.save_native_top(img, self.tmp() / 'top.png')
+        bodymask.save_alphamask_plugin(img, self.tmp() / 'plugin.png')
+        top = np.array(Image.open(self.tmp() / 'top.png'))
+        plugin = np.array(Image.open(self.tmp() / 'plugin.png'))
+        self.assertEqual(top.shape, (64, 64, 4))
+        self.assertEqual(top[50, 10].tolist(), [0, 255, 255, 255])        # native OverBodyMask: R black hides
+        self.assertEqual(top[10, 50].tolist(), [255, 255, 255, 255])
+        self.assertEqual(plugin[50, 10].tolist(), [255, 255, 255])        # KK_ChaAlphaMask: white hides
+        self.assertEqual(plugin[10, 50].tolist(), [0, 0, 0])
+
+    def test_kk_capture_folds_uncensor_bones_and_undoes_double_scale(self):
+        kk_need('numpy')
+        import numpy as np
+        kkcap = kk_module(self, 'kkfit/kkcap')
+        d = self.tmp() / 'tpose'
+        d.mkdir()
+        arrays = {'runtimePositions': (np.array([[0, 0, 0], [0.1, 0, 0], [0, 0.1, 0]], '<f4'), 3),
+                  'runtimeNormals': (np.tile(np.array([0, 0, 1], '<f4'), (3, 1)), 3),
+                  'triangles:0': (np.array([[0, 1, 2]], '<i4'), 3), 'uv0': (np.zeros((3, 2), '<f4'), 2),
+                  'uv1': (np.zeros((3, 2), '<f4'), 2),
+                  'weights': (np.array([[0.6, 0.4, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]], '<f4'), 4),
+                  'boneIndices': (np.array([[1, 0, 0, 0], [2, 0, 0, 0], [0, 0, 0, 0]], '<i4'), 4),
+                  'bindPoses': (np.tile(np.eye(4, dtype='<f4').ravel(), (3, 1)), 16)}
+        files = []
+        for k, (role, (a, comps)) in enumerate(arrays.items()):
+            a.tofile(d / f'{k}.bin')
+            files.append({'role': role, 'file': f'{k}.bin', 'components': comps})
+        bones = [{'name': 'cf_j_toes_L', 'parentPath': 'p_cf_body_00/cf_j_root/cf_j_foot_L', 'skinIndex': 0},
+                 {'name': 'cf_j_toes0_L', 'parentPath': 'p_cf_body_00/cf_j_root/cf_j_toes_L', 'skinIndex': 1},
+                 {'name': 'cf_J_Vagina_B', 'parentPath': 'p_cf_body_00/cf_j_root/cf_s_waist02', 'skinIndex': 2}]
+        snapshot = {'dataFiles': files, 'bones': bones, 'skinBoneCount': 3}
+        M = [0.9, 0, 0, 0, 0, 0.9, 0, 1.5, 0, 0, 0.9, 0.02, 0, 0, 0, 1]
+        structure = {'transforms': [
+            {'identity': {'name': 'cf_O_face', 'canonicalPath': 'p_cf_body_00/cf_O_face'}, 'worldMatrix': M,
+             'parentCanonicalPath': 'p_cf_body_00'},
+            {'identity': {'name': 'cf_j_toes_L', 'canonicalPath': 'p_cf_body_00/cf_j_root/cf_j_toes_L'},
+             'worldMatrix': [1, 0, 0, 0.1, 0, 1, 0, 0.02, 0, 0, 1, 0.12, 0, 0, 0, 1],
+             'parentCanonicalPath': 'p_cf_body_00/cf_j_root'}], 'dynamicBones': []}
+        (d / 'body-native-snapshot.json').write_text(json.dumps(snapshot), encoding='utf-8')
+        (d / 'runtime-structure.json').write_text(json.dumps(structure), encoding='utf-8')
+        local = np.array([[0.0, 0.0, 0.1], [0.1, 0.0, 0.1], [0.0, 0.1, 0.1]])
+        baked = local * 0.81 + [0, 1.5, 0.02]                          # BakeMesh scale, then localToWorld again
+        (d / '015_cf_O_face.obj').write_text(''.join(f'v {x} {y} {z}\n' for x, y, z in baked) + 'f 1/1 2/2 3/3\n',
+                                             encoding='utf-8')
+        cap = kkcap.Capture(str(d))
+        self.assertEqual(cap.skin_remap, {'cf_j_toes0_L': 'cf_j_toes_L', 'cf_J_Vagina_B': 'cf_s_waist02'})
+        self.assertEqual(cap.skin_names, ['cf_j_toes_L', 'cf_j_toes0_L', 'cf_J_Vagina_B', 'cf_s_waist02'])
+        self.assertEqual(cap.BI.tolist(), [[0, 0, 0, 0], [3, 0, 0, 0], [0, 0, 0, 0]])
+        self.assertTrue(np.allclose(cap.W[0], [1, 0, 0, 0]))           # 0.6 + 0.4 on the same bone after the fold
+        self.assertTrue(np.allclose(cap.pos('cf_j_toes_L'), [0.1, 0.02, 0.12]))
+        Vf, Ff = cap.obj('cf_O_face')
+        self.assertTrue(np.allclose(Vf, local * 0.9 + [0, 1.5, 0.02]), Vf)
+        self.assertEqual(Ff.tolist(), [[0, 1, 2]])
+        snapshot['bones'][2]['parentPath'] = ''                        # an extra bone with no vanilla ancestor
+        (d / 'body-native-snapshot.json').write_text(json.dumps(snapshot), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'cf_J_Vagina_B has no vanilla ancestor'):
+            kkcap.Capture(str(d))
+
+    def test_kk_retarget_maps_and_uv_restore(self):
+        kk_need('numpy', 'scipy')
+        import numpy as np
+        retarget = kk_module(self, 'kkfit/retarget')
+        uvrestore = kk_module(self, 'kkfit/uvrestore')
+        self.assertEqual(retarget.to_unity([1.0, 2.0, 3.0]).tolist(), [-1.0, 3.0, -2.0])   # Blender -> Unity (mirror)
+        a0, a1 = np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.6, 0.05])
+        b0, b1 = np.array([0.1, 0.9, 0.0]), np.array([0.1, 0.45, 0.0])
+        M = retarget.affine(a0, a1, b0, b1, 'fwd', (1.2, 0.8))
+        self.assertTrue(np.allclose(retarget.apply(M, np.stack([a0, a1])), np.stack([b0, b1])))
+        Fa = retarget.frame(a0, a1, 'fwd')
+        self.assertTrue(np.allclose(Fa.T @ Fa, np.eye(3)) and abs(np.linalg.det(Fa) - 1) < 1e-12)
+        rng = np.random.default_rng(3)
+        A = rng.normal(size=(30, 3))
+        c, s_ = math.cos(0.4), math.sin(0.4)
+        R = np.array([[c, 0, s_], [0, 1, 0], [-s_, 0, c]])
+        s, R2, t = retarget.umeyama(A, 1.3 * A @ R.T + [0.1, 0.2, 0.3])
+        self.assertAlmostEqual(s, 1.3, places=9)
+        self.assertTrue(np.allclose(R2, R) and np.allclose(t, [0.1, 0.2, 0.3]))
+        # UV0 restore: the optimized part has its own vertex order, triangle order and corner rotation; the grid is
+        # jittered so no triangle is isosceles (index_map picks corners by edge-length shape)
+        g = np.array([(x * 0.01, y * 0.01, 0.0) for y in range(4) for x in range(4)])
+        g[:, :2] += rng.uniform(-0.002, 0.002, (16, 2))
+        T = np.array([f for y in range(3) for x in range(3)
+                      for f in ((y * 4 + x, y * 4 + x + 1, y * 4 + x + 4), (y * 4 + x + 1, y * 4 + x + 5, y * 4 + x + 4))])
+        uv = g[:, :2] * 50 + 0.1
+        Ssub = np.repeat([0, 1], 9)
+        order = rng.permutation(16)
+        new = np.empty(16, int)
+        new[order] = np.arange(16)
+        co = g[order]
+        shuffle = rng.permutation(len(T))
+        rolled = np.array([np.roll(T[i], k) for i, k in zip(shuffle, rng.integers(0, 3, len(T)))])
+        tri_uv, ok, src = uvrestore.restore(co, new[rolled], [dict(V=g, uv=uv, T=T, S=Ssub)])
+        self.assertTrue(ok.all())
+        self.assertTrue(np.allclose(tri_uv, uv[rolled]))
+        self.assertEqual(src.tolist(), Ssub[shuffle].tolist())
+        same = np.array([np.roll(t_, 1) for t_ in T])                  # same triangle order, rotated corners
+        m_uv, m_ok = uvrestore.index_map(g, same, g, T, uv)
+        self.assertTrue(m_ok.all() and np.allclose(m_uv, uv[same]))
+        self.assertIsNone(uvrestore.index_map(g, same, g, np.tile(T, (5, 1)), uv))   # > 64 extra source triangles
+
+    def test_kk_liltoon_patch_on_synthetic_shaders(self):
+        kk_kit()
+        root = self.tmp() / 'Shader'
+        (root / 'Includes').mkdir(parents=True)
+        shader = '''Shader "lilToon"
+{
+    Properties
+    {
+        [HideInInspector] _lilToonVersion ("Version", Int) = 44
+        _MainTex ("Texture", 2D) = "white" {}
+    }
+    SubShader
+    {
+        Pass
+        {
+            Name "FORWARD"
+            ZClip [_ZClip]
+            HLSLPROGRAM
+            #define LIL_FEATURE_IDMASK
+            ENDHLSL
+        }
+        Pass
+        {
+            Tags {"LightMode" = "Never"}
+            HLSLPROGRAM
+            float4 uv4 : TEXCOORD4;
+            ENDHLSL
+        }
+    }
+}
+'''
+        (root / 'lts.shader').write_text(shader, encoding='utf-8')
+        files = {'lil_common_input.hlsl': 'TEXTURE2D(_MainTex);\nSAMPLER(lil_sampler_trilinear_repeat);\nSAMPLER(lil_sampler_linear_clamp);\n',
+                 'lil_common_vert.hlsl': ('        LIL_V2F_OUT_BASE.positionCS     = vertexInput.positionCS;\n'
+                                          '        LIL_TRANSFER_SHADOW_CASTER(input, LIL_V2F_OUT_BASE);\n'
+                                          '        LIL_TRANSFER_METAPASS(input,LIL_V2F_OUT_BASE);\n'),
+                 'lil_pass_meta.hlsl': '        metaInput.Albedo = abs(fd.albedo);\n'}
+        for name, text in files.items():
+            (root / 'Includes' / name).write_bytes(text.replace('\n', '\r\n').encode())   # lilToon ships CRLF
+        first = kk_run('liltoon_kk_patch.py', root)
+        self.assertIn('lts.shader fake pass x1, ZClip x1, IDMASK x1, KK sampler props', first.stdout)
+        out = (root / 'lts.shader').read_text(encoding='utf-8')
+        self.assertNotIn('"LightMode" = "Never"', out)
+        self.assertNotIn('float4 uv4 : TEXCOORD4;', out)
+        self.assertIn('// KK/Unity 5.6: fake UV-stripping pass removed', out)
+        self.assertIn('// ZClip [_ZClip]  (KK/Unity 5.6: ShaderLab 2017.1+)', out)
+        self.assertIn('// #define LIL_FEATURE_IDMASK', out)
+        self.assertIn('Name "FORWARD"', out)
+        props = out.index('_lilToonVersion')
+        self.assertTrue(props < out.index('_lilKKRepeatTex ("KK sampler repeat", 2D)') < out.index('_MainTex ("Texture"'))
+        inc = {n: (root / 'Includes' / n).read_text(encoding='utf-8') for n in files}
+        self.assertIn('#define lil_sampler_linear_clamp     sampler_lilKKClampTex', inc['lil_common_input.hlsl'])
+        self.assertNotIn('\r', inc['lil_common_input.hlsl'])
+        self.assertEqual(inc['lil_common_vert.hlsl'].count('+= LIL_KK_SAMPLER_TOUCH; // KK/Unity 5.6 sampler binding'), 3)
+        self.assertIn('metaInput.Albedo.r += LIL_KK_SAMPLER_TOUCH;', inc['lil_pass_meta.hlsl'])
+        before = {p.name: p.read_bytes() for p in root.rglob('*') if p.is_file()}
+        self.assertEqual(kk_run('liltoon_kk_patch.py', root).stdout, '')          # idempotent
+        self.assertEqual(before, {p.name: p.read_bytes() for p in root.rglob('*') if p.is_file()})
+        (root / 'Includes' / 'lil_common_vert.hlsl').write_text('        LIL_V2F_OUT_BASE.positionCS = 0;\n', encoding='utf-8')
+        bad = kk_run('liltoon_kk_patch.py', root, ok=False)
+        self.assertIn('anchor found 0 times, expected 1 (lilToon version changed?)', bad.stderr)
+
+    def test_kk_liltoon_features_report_apply_and_namespace(self):
+        kk_kit()
+        feats = kk_module(self, 'liltoon_kk_features')
+        mats = {
+            'Body': {'shader': 'lts.shader', 'floats': {'_UseShadow': 1.0, '_ShadowReceive': 0.5, '_UseRim': 1.0, '_UseEmission': 0.0},
+                     'colors': {'_MainTex_ScrollRotate': [0, 0, 0, 0], '_MainTexHSVG': [0, 1, 1, 1], '_Shadow3rdColor': [0, 0, 0, 0]},
+                     'tex': {'_ShadowColorTex': {'path': 'a.png'}, '_MainTex': {'path': 'm.png'}}},
+            'Coat': {'shader': 'lts_o.shader', 'floats': {'_UseEmission': 1.0, '_UseBumpMap': 1.0, '_IDMask1': 1.0},
+                     'colors': {'_EmissionMap_ScrollRotate': [0, 0, 1, 0], '_OutlineTexHSVG': [0, 1, 1, 1]},
+                     'tex': {'_EmissionMap': {'path': 'e.png'}, '_BumpMap': {'path': 'n.png'}, '_OutlineTex': {}}},
+            'Ring': {'shader': 'lts.shader', 'floats': {'_RimDirStrength': 0.5}, 'colors': {}, 'tex': {}},
+            '_textures': {}}
+        f, t = feats.features(mats['Body'])
+        self.assertEqual((f, t), ({'SHADOW', 'RECEIVE_SHADOW', 'RIMLIGHT'}, {'ShadowColorTex'}))
+        f, t = feats.features(mats['Coat'])
+        self.assertEqual((f, t), ({'EMISSION_1ST', 'NORMAL_1ST', 'ANIMATE_EMISSION_UV', '!IDMASK'}, {'EmissionMap', 'BumpMap'}))
+        self.assertEqual(feats.features(mats['Ring'])[0], {'RIMLIGHT_DIRECTION'})
+        self.assertEqual(feats.define_block({'RIMLIGHT_DIRECTION', 'POM'}, set(), ''),          # nested without parent
+                         '#define LIL_FEATURE_Main2ndDissolveNoiseMask\n#define LIL_FEATURE_Main3rdDissolveNoiseMask\n'
+                         '#define LIL_FEATURE_DissolveNoiseMask\n')
+        mp = self.tmp() / 'mats.json'
+        mp.write_text(json.dumps(mats), encoding='utf-8')
+        report = kk_run('liltoon_kk_features.py', 'report', mp)
+        self.assertIn('UNION feats=8 tex=3', report.stdout)
+        self.assertIn('!IDMASK', report.stdout)
+        self.assertIn("unknown materials: ['Nope']", kk_run('liltoon_kk_features.py', 'report', mp, 'Nope', ok=False).stderr)
+        sd = self.tmp() / 'Shader'
+        sd.mkdir()
+        pass_shader = '''Shader "Hidden/ltspass_opaque"
+{
+    SubShader
+    {
+        HLSLINCLUDE
+            #define LIL_FEATURE_ANIMATE_MAIN_UV
+            // #define LIL_FEATURE_IDMASK
+            #define LIL_FEATURE_MainGradationTex
+        ENDHLSL
+        Pass
+        {
+            Name "FORWARD"
+        }
+    }
+}
+'''
+        (sd / 'ltspass_opaque.shader').write_text(pass_shader, encoding='utf-8')
+        (sd / 'lts.shader').write_text('Shader "lilToon"\n{\n    SubShader\n    {\n        UsePass "Hidden/ltspass_opaque/FORWARD"\n    }\n}\n',
+                                       encoding='utf-8')
+        run = kk_run('liltoon_kk_features.py', 'apply', mp, sd, '--ns', 'mymod', 'Body', 'Coat')
+        self.assertIn("patched: ['ltspass_opaque.shader'] feats=6 tex=3", run.stdout)
+        self.assertIn('namespaced references: 2', run.stdout)
+        expected = ['SHADOW', 'RECEIVE_SHADOW', 'EMISSION_1ST', 'ANIMATE_EMISSION_UV', 'NORMAL_1ST', 'RIMLIGHT',
+                    'Main2ndDissolveNoiseMask', 'Main3rdDissolveNoiseMask', 'BumpMap', 'ShadowColorTex', 'EmissionMap',
+                    'DissolveNoiseMask']
+        block = ''.join(f'            #define LIL_FEATURE_{x}\n' for x in expected)
+        out = (sd / 'ltspass_opaque.shader').read_text(encoding='utf-8')
+        self.assertEqual(out, pass_shader.replace('''            #define LIL_FEATURE_ANIMATE_MAIN_UV
+            // #define LIL_FEATURE_IDMASK
+            #define LIL_FEATURE_MainGradationTex
+''', block).replace('"Hidden/ltspass_opaque"', '"Hidden/mymod/ltspass_opaque"'))
+        self.assertIn('UsePass "Hidden/mymod/ltspass_opaque/FORWARD"', (sd / 'lts.shader').read_text(encoding='utf-8'))
+        kk_run('liltoon_kk_features.py', 'apply', mp, sd, '--ns', 'other', 'Body', 'Coat')
+        again = (sd / 'ltspass_opaque.shader').read_text(encoding='utf-8')
+        self.assertEqual(again, out.replace('Hidden/mymod/', 'Hidden/other/'))   # same block, namespace replaced
+        (sd / 'ltspass_cutout.shader').write_text('Shader "Hidden/ltspass_cutout" {}\n', encoding='utf-8')
+        self.assertIn('feature block not found in ltspass_cutout.shader',
+                      kk_run('liltoon_kk_features.py', 'apply', mp, sd, 'Body', ok=False).stderr)
+
+    def test_kk_unitypackage_dump_renderers_and_spec(self):
+        kk_kit()
+        g = lambda k: f'{k:032x}'
+        shader, tex, hair_a, hair_z, std, fbx, prefab = (g(k) for k in (0x51, 0x7e, 0xa1, 0xa2, 0xa3, 0xfb, 0x9f))
+        tex_meta = ('fileFormatVersion: 2\nguid: x\nTextureImporter:\n  mipmaps:\n    enableMipMap: 0\n    sRGBTexture: 1\n'
+                    '  textureType: 1\n  wrapU: 1\n  wrapV: 1\n  filterMode: 2\n  maxTextureSize: 4096\n')
+        prefab_text = f'''%YAML 1.1
+--- !u!1 &100
+GameObject:
+  m_Name: Body
+--- !u!137 &200
+SkinnedMeshRenderer:
+  m_GameObject: {{fileID: 100}}
+  m_Materials:
+  - {{fileID: 2100000, guid: {hair_z}, type: 2}}
+  m_Mesh: {{fileID: 4300000, guid: {fbx}, type: 3}}
+'''
+        pkg = self.tmp() / 'model.unitypackage'
+        kk_upk(pkg, [(shader, 'Assets/lilToon/Shader/lts.shader', b'Shader "lilToon" {}', None),
+                     (tex, 'Assets/Model/Tex/body.png', b'not really a png', tex_meta),
+                     (hair_a, 'Assets/A/Hair.mat', kk_mat('Hair', shader, queue=2000), ''),
+                     (hair_z, 'Assets/Z/Hair.mat', kk_mat('Hair', shader, tex), ''),
+                     (std, 'Assets/Z/Std.mat', kk_mat('Std', g(0x33)), ''),
+                     (fbx, 'Assets/Model/body.fbx', b'FBX stand-in', 'fileIDToRecycleName:\n    4300000: Body\n'),
+                     (prefab, 'Assets/Model/Karin.prefab', prefab_text.encode(), '')])
+        listing = kk_run('upk_fbx_extract.py', pkg).stdout
+        self.assertIn('Assets/Model/body.fbx', listing)
+        kk_run('upk_fbx_extract.py', pkg, self.tmp() / 'fbx')
+        self.assertEqual((self.tmp() / 'fbx/Assets/Model/body.fbx').read_bytes(), b'FBX stand-in')
+        kk_run('upk_renderers.py', pkg, self.tmp() / 'renderers.json')
+        rows = json.loads((self.tmp() / 'renderers.json').read_text(encoding='utf-8'))
+        self.assertEqual(rows, [{'prefab': 'Assets/Model/Karin.prefab', 'go': 'Body', 'kind': 'smr',
+                                 'mesh': {'guid': fbx, 'fileID': '4300000', 'path': 'Assets/Model/body.fbx', 'name': 'Body'},
+                                 'materials': ['Hair']}])
+        dump = self.tmp() / 'dump'
+        run = kk_run('upk_liltoon_dump.py', pkg, dump)
+        self.assertIn("name clash 'Hair': kept Assets/Z/Hair.mat (prefab-referenced: True)", run.stdout)
+        mats = json.loads((dump / 'mats.json').read_text(encoding='utf-8'))
+        self.assertEqual(sorted(mats), ['Hair', 'Hair__' + hair_a[:6], '_textures'])   # the Standard material is not lilToon
+        h = mats['Hair']
+        self.assertEqual((h['path'], h['shader'], h['renderQueue'], h['keywords']), ('Assets/Z/Hair.mat', 'lts.shader', 2450, ['_NORMALMAP']))
+        self.assertEqual(h['tex'], {'_MainTex': {'path': 'Assets/Model/Tex/body.png', 'scale': [2.0, 1.0], 'offset': [0.5, 0.0]}})
+        # the first entry of m_Floats / m_Colors is not read (see the kit README), the rest are
+        self.assertEqual((h['floats']['_Cutoff'], h['floats']['_UseShadow'], h['colors']['_Color']), (0.5, 1.0, [1.0, 0.5, 0.25, 1.0]))
+        self.assertEqual(mats['Hair__' + hair_a[:6]]['renderQueue'], 2000)
+        self.assertEqual(mats['_textures']['Assets/Model/Tex/body.png'],
+                         {'textureType': 1, 'sRGB': 1, 'wrapU': 1, 'wrapV': 1, 'filterMode': 2, 'mipmaps': 0,
+                          'alphaIsTransparency': 0, 'textureShape': 1, 'maxTextureSize': 4096, 'guid': tex})
+        self.assertEqual((dump / 'tex/Assets/Model/Tex/body.png').read_bytes(), b'not really a png')
+        project = self.tmp() / 'KMT'
+        kk_run('kk_liltoon_spec.py', dump, project, 'Work', self.tmp() / 'spec.json', 'Hair')
+        spec = json.loads((self.tmp() / 'spec.json').read_text(encoding='utf-8'))
+        self.assertEqual((project / 'Assets/Work/Tex/Tex__body.png').read_bytes(), b'not really a png')
+        m = spec['materials'][0]
+        self.assertEqual((m['name'], m['shader'], m['renderQueue']), ('Hair', 'Assets/lilToon/Shader/lts.shader', 2450))
+        self.assertEqual(m['textures'], [{'name': '_MainTex', 'path': 'Assets/Work/Tex/Tex__body.png', 'sx': 2.0, 'sy': 1.0, 'ox': 0.5, 'oy': 0.0}])
+        self.assertEqual(spec['textures'][0]['path'], 'Assets/Work/Tex/Tex__body.png')
+        self.assertNotIn('guid', spec['textures'][0])
+
+    def test_kk_pack_zipmod_layout(self):
+        kk_kit()
+        import hashlib
+        import zipfile
+        root = self.tmp() / 'bundles'
+        (root / 'chara/me').mkdir(parents=True)
+        (root / 'chara/me/karin.unity3d').write_bytes(b'UnityFS bundle')
+        (root / 'chara/me/karin.unity3d.manifest').write_text('skipped', encoding='utf-8')
+        (root / 'chara/me/amask_shoes.png').write_bytes(b'png mask')
+        (root / 'bundles').write_bytes(b'Unity build manifest bundle')      # no extension: not packed
+        manifest = self.tmp() / 'manifest.xml'
+        manifest.write_text('<manifest schema-ver="1"><guid>me.kk.test</guid></manifest>\n', encoding='utf-8')
+        lists = self.tmp() / 'lists'
+        lists.mkdir()
+        csv = lists / 'me_karin_105.csv'
+        csv.write_text('105,,\n0,,\n0,,\n1,0,1\n', encoding='utf-8-sig')
+        out = self.tmp() / 'out dir/karin.zipmod'
+        run = kk_run('pack_zipmod.py', out, manifest, root, csv)
+        with zipfile.ZipFile(out) as z:
+            self.assertEqual(z.namelist(), ['manifest.xml', 'abdata/chara/me/amask_shoes.png', 'abdata/chara/me/karin.unity3d',
+                                            'abdata/list/characustom/me_karin_105.csv'])
+            self.assertTrue(all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist()))
+            self.assertEqual(z.read('abdata/chara/me/karin.unity3d'), b'UnityFS bundle')
+            self.assertEqual(z.read('abdata/list/characustom/me_karin_105.csv'), csv.read_bytes())
+        self.assertIn(hashlib.sha256(out.read_bytes()).hexdigest(), run.stdout.splitlines()[-1])
+
+    def test_kk_cli_help_and_environment(self):
+        kk_need('numpy', 'scipy')
+        help_ = kk_run('kkfit/build_char.py', '--help')
+        self.assertIn('KK_KMT_PROJECT', help_.stdout)
+        self.assertIn('KK_UNITY', help_.stdout)
+        self.assertIn('relative to the\ncurrent directory', help_.stdout)
+        self.assertIn('usage: python build_char.py', kk_run('kkfit/build_char.py', ok=False).stdout)
+        work = self.tmp() / 'work root'
+        work.mkdir()
+        (work / 'char.json').write_text(json.dumps({'outDir': 'build/x', 'model': 'work/x/fbx'}), encoding='utf-8')
+        bad = kk_run('kkfit/build_char.py', 'char.json', cwd=work, ok=False)
+        self.assertIn('set KK_KMT_PROJECT (see --help); nothing was written', bad.stderr)
+        bad = kk_run('kkfit/build_char.py', 'char.json', '--unity', cwd=work, ok=False,
+                     env={'KK_KMT_PROJECT': str(self.tmp() / 'kmt')})
+        self.assertIn('set KK_UNITY ', bad.stderr)
+        self.assertFalse((work / 'build').exists() or (self.tmp() / 'kmt').exists())
+        # without --unity the KMT project is enough to start: the relative outDir is made under the current directory
+        # (then the build stops at the missing model export)
+        kk_run('kkfit/build_char.py', 'char.json', cwd=work, ok=False, env={'KK_KMT_PROJECT': str(self.tmp() / 'kmt')})
+        self.assertTrue((work / 'build/x').is_dir())
+        # me_set / me_inv: environment first, then OpenKK's client from KK_ME_MCP_SRC (a stub here)
+        self.assertIn('KK_ME_MCP_SRC is not set', kk_run('remote/me_set.py', 'revert', ok=False).stderr)
+        self.assertIn('KK_GAME_DIR is not set', kk_run('remote/me_set.py', 'revert', ok=False,
+                                                       env={'KK_ME_MCP_SRC': str(self.tmp())}).stderr)
+        self.assertIn('usage: python me_inv.py <out.json>', kk_run('remote/me_inv.py', ok=False).stderr)
+        stub = self.tmp() / 'mcp src' / 'kkchara'
+        stub.mkdir(parents=True)
+        (stub / '__init__.py').write_text('', encoding='utf-8')
+        (stub / 'me_control.py').write_text('''import json
+def control_root(game):
+    return game + "|root"
+def validate_selection(res, action, sel):
+    return {"expectedTargetCount": 2}
+class Session:
+    def __init__(self, root, timeout):
+        print("STUB", root, timeout)
+    def call(self, action, args=None):
+        print("CALL", action, json.dumps(args, sort_keys=True))
+        return {"success": True, "materials": []}
+''', encoding='utf-8')
+        env = {'KK_ME_MCP_SRC': str(stub.parent), 'KK_GAME_DIR': str(self.tmp() / 'game'), 'ME_OBJ': 'Clothing'}
+        run = kk_run('remote/me_set.py', 'float', 'Mat_*', '_Cutoff', '0.25', env=env)
+        self.assertIn(f"STUB {self.tmp() / 'game'}|root 60", run.stdout)
+        self.assertIn('"floatValue": 0.25', run.stdout)
+        self.assertIn('"objectType": "Clothing"', run.stdout)
+        self.assertIn("set-float ['Mat_*', '_Cutoff', '0.25'] targets 2 True", run.stdout)
+        kk_run('remote/me_inv.py', self.tmp() / 'inv.json', env=env)
+        self.assertEqual(json.loads((self.tmp() / 'inv.json').read_text(encoding='utf-8')), {'success': True, 'materials': []})
+
+    def test_kk_studio_client_queue_and_response(self):
+        kk_kit()
+        import shutil
+        import time
+        self.assertIn('--studio-dir', kk_run('studio/st.py', '--help').stdout)
+        req = self.tmp() / 'shot.txt'
+        req.write_text('status\nshot final/a.jpg 640 360 2\n', encoding='utf-8')
+        self.assertIn('set KK_STUDIO_DIR', kk_run('studio/st.py', req, ok=False).stderr)
+        game = self.tmp() / 'game'
+        late = kk_run('studio/st.py', req, '0.2', ok=False, env={'KK_GAME_DIR': str(game)})
+        self.assertIn('TIMEOUT after 0.2s', late.stdout)
+        queued = list((game / 'UserData/ccstudio/req').glob('*-shot.txt'))
+        self.assertEqual([q.read_bytes() for q in queued], [req.read_bytes()])
+        studio = self.tmp() / 'ccstudio'
+        env = {k: v for k, v in os.environ.items() if not k.startswith('KK_')}
+        p = subprocess.Popen([sys.executable, '-B', str(kk_kit() / 'scripts/studio/st.py'), str(req), '20',
+                              '--studio-dir', str(studio)], stdout=subprocess.PIPE, text=True, env=env)
+        try:
+            for _ in range(200):                                        # the plugin side: pick the request up, answer
+                found = list((studio / 'req').glob('*.txt')) if (studio / 'req').is_dir() else []
+                if found:
+                    break
+                time.sleep(0.05)
+            self.assertTrue(found)
+            (studio / 'res').mkdir(exist_ok=True)
+            (studio / 'res' / found[0].name).write_text('ok   status  => studio=True\ndone\n', encoding='utf-8')
+            out, _ = p.communicate(timeout=30)
+        finally:
+            if p.poll() is None:
+                p.kill()
+        self.assertEqual((p.returncode, out), (0, 'ok   status  => studio=True\ndone\n'))
+        pwsh = shutil.which('pwsh')
+        if pwsh:
+            r = subprocess.run([pwsh, '-NoProfile', '-NonInteractive', '-File', str(kk_kit() / 'scripts/studio/kst.ps1'),
+                                'x', '5', 'status'], capture_output=True, text=True, env=env, timeout=120)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn('KK_STUDIO_HOST', r.stdout + r.stderr)
+
+    def test_kk_bundle_check_bone_sides(self):
+        kk_need('UnityPy')
+        crossside = kk_module(self, 'bundle_crossside')
+        bonecheck = kk_module(self, 'bundle_bonecheck')
+
+        class Ptr:
+            def __init__(self, path_id, name=None, father=None):
+                self.path_id, self.name, self.father = path_id, name, father
+
+            def read(self):
+                go = type('GameObject', (), {'m_Name': self.name})()
+                return type('Transform', (), {'m_GameObject': type('Ref', (), {'read': lambda s: go})(),
+                                              'm_Father': self.father})()
+        root = Ptr(1, 'cf_j_root')
+        forearm = Ptr(2, 'cf_j_forearm01_R', root)
+        sleeve = Ptr(4, 'Sleeve_L_02', Ptr(3, 'Sleeve_L_01', forearm))    # UF's left-named chain on the right arm
+        cache = {}
+        self.assertEqual([crossside.bone_side(p, cache) for p in (sleeve, Ptr(5, 'cf_j_thigh00_L', root),
+                                                                Ptr(6, 'cf_j_spine01', root), Ptr(0))], [-1, 1, 0, 0])
+        self.assertEqual(cache[4], -1)
+        self.assertIn('cf_j_root', bonecheck.VANILLA)
+        self.assertIn('cf_s_waist02', bonecheck.VANILLA)
+        self.assertNotIn('cf_j_toes0_L', bonecheck.VANILLA)
+        self.assertGreater(len(bonecheck.VANILLA), 300)
+
+    def test_kk_provenance_and_portability(self):
+        import hashlib
+        import re
+        kit = kk_kit()
+        rows = [r for r in json.loads((KITS / 'PROVENANCE.json').read_text(encoding='utf-8-sig'))
+                if r['path'].startswith('portable-kits/koikatsu/')]
+        files = sorted(p.relative_to(ROOT).as_posix() for p in kit.rglob('*') if p.is_file() and '__pycache__' not in p.parts)
+        own = {'portable-kits/koikatsu/' + n for n in ('README.md', 'toolchain.json', 'requirements.txt')}
+        self.assertEqual(sorted(r['path'] for r in rows), sorted(set(files) - own))
+        for r in rows:
+            data = (ROOT / r['path']).read_bytes()
+            self.assertEqual((hashlib.sha256(data).hexdigest(), len(data)), (r['portable_sha256'], r['portable_bytes']), r['path'])
+            self.assertEqual(r['source'], 'Mods/kk/scripts/' + r['path'][len('portable-kits/koikatsu/scripts/'):])
+            self.assertEqual(r['modified_for_portability'], r['portable_sha256'] != r['original_sha256'], r['path'])
+        bundled = json.loads((kit / 'toolchain.json').read_text(encoding='utf-8'))['bundled_scripts']
+        self.assertEqual(sorted('portable-kits/koikatsu/' + s for s in bundled), sorted(r['path'] for r in rows))
+        # no machine paths, host or user names, or written-in sys.path entries
+        drive = re.compile(r'(?i)(?<![\w<%])[a-z]:[\\/](?![\\/])|[\\/]users[\\/]')
+        for rel in files:
+            text = (ROOT / rel).read_text(encoding='utf-8')
+            self.assertFalse(drive.search(text), f'{rel}: {drive.search(text)}')
+            self.assertNotRegex(text.lower(), r'kln55mi|desktop-|baidusync|droylouo|kkwork|cc-kk', rel)
+            self.assertNotRegex(text, r'sys\.path\.insert\(0, *r?[\'"]', rel)
+        cfg = json.loads((kit / 'scripts/kkfit/chars/watchcat.json').read_text(encoding='utf-8'))
+        for key in ('outDir', 'model', 'upk', 'dump', 'capture', 'thumbImage'):
+            self.assertFalse(Path(cfg[key]).is_absolute() or ':' in cfg[key] or cfg[key].startswith('/'), key)
+        csproj = (kit / 'scripts/studio/CcStudioCtl/CcStudioCtl.csproj').read_text(encoding='utf-8')
+        self.assertNotIn('<KKRef>', csproj)
+        self.assertNotIn('BaseOutputPath', csproj)
+        self.assertIn("Condition=\"'$(KKRef)' == ''\"", csproj)
 
 
 if __name__ == '__main__': unittest.main(verbosity=2)

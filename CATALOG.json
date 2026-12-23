@@ -366,6 +366,47 @@
       "game_build": "Steam app 208650 build 13250859 (UE3 package ArVer 863 / LicenseeVer 32995)",
       "topics": ["DLC\\313100 新皮肤槽：BmGame.ini ShowcaseItems、UTF-16LE GFxUI.int、包名前缀决定角色、包内改名", "备份不能留在 DLC 下（会被当成另一个皮肤包）", "RAddContentPlayerCharacterMesh 字段与 +0xA0 打包 bool", "无披风格：黑 Cape_A 裁掉 APEX 披风", "UPK Explorer 2.5.7.0 无头 CLI upkcli：import / insert-bones / setprops / offsets", "FBX 导入器：忽略节点变换、删空材质槽、合并重合面、根骨转 180°、按 FBX 父骨写局部但保留包父索引", "混合骨架：哈莉 1190 个对象导入 70 年代包", "布娃娃缺 Spine3 body 的 −1 索引崩溃", "bAnimRotationOnly=false：偏移骨 KO_* 保留自身比例", "偏移骨镜像表：ShuffleRotation 228 / FlipRotation 0，mirror_check", "身体网格按头的组件空间变换、自己的 RefSkeleton 蒙皮，skel_check", "RFlaps 属性偏移（Engine.upk）与 Anim 约束半径", "RFlaps 世界空间模拟（极端探针）", "空闲裙链两两接成 10 节链，断横向约束", "AnimTree PositionConstraint 钉住 jiggle rig 根", "边缘风让双马尾向后飘（推断）", "FaceFX 骨链接格式；改 FaceFX 从未生效", "按形态键求解 FcFX 权重，不眨眼", "SKIN_DECOWL：Cowl_Mask、微法线、顶点色位移", "SeekFreeShaderCache 布局与私有着色器（id CRC、尾部 +72/+76 绝对偏移、私有键、两个 base pass PS）", "G-buffer 输出与 cb1[31].x 游戏时间", "lilToon MASK / AUX / LAYER 层贴图、探针像素、PF_A8R8G8B8 载荷字节序", "PIL 预乘缩放陷阱、aux.* 保留名", "TEXTUREGROUP_CharacterHigh 2048 上限", "lilToon 透明部件烘焙进不透明贴图", "模型更新：骨名改名、FBX 比 Unity 烘焙网格多几何、鞋底低于原点", "测试机：失焦暂停、菜单记住上次选项、Photo Mode 限制、GFXSettings UTF-16LE 无 BOM、按键前台守卫", "Steam Cloud 存档登记（remotecache.vdf）"],
       "limits": ["v1.2.5 / v1.1.4 只有 agent 目测，物理手感未经用户签收", "表情只做了离线仿真，未在游戏里检查；不眨眼", "卡通光照（要改全局延迟光照）跳过", "WatchCat 带披风格只确认能列出", "袖子、腰带飘带等小部件没有物理（无空闲 rig）", "改 FaceFX 不生效的原因未查明", "剧情强制换战衣段落、驾驶、水中、过场切镜头未测", "只验证了 Steam build 13250859", "脚本未进便携包（upkcli 依赖 UPK Explorer 私有程序集）"]
+    },
+    {
+      "id": "koikatsu",
+      "path": "games/koikatsu",
+      "status": "runtime-load-pass-scoped",
+      "milestone": "Karin WatchCat / UnendingFlame / 樱花之舞 → 恋活人物卡 + zipmod v1.0.3（2026-12-23）：头沿用第三方 headmod，脸和身体皮肤用 KK 原生材质，衣服 / 头发 / 配饰跑原版 lilToon 2.4.1（4 处 Unity 5.6 编译补丁；每个着色器程序裁到 32 张贴图以内，否则整个退回 Fallback；Pass 着色器按 mod 加命名空间；配饰放 10 层）。一份 JSON 配置一条命令出 zipmod：分段仿射重定向到 KK 的 T 姿态抓取（抵消桥接 BakeMesh 的双重缩放）、三角形匹配还原原始 UV0、推出身体 / noFit / fitBlend、身体遮罩（上衣原生 OverBodyMask 黑隐藏，其他槽 KK_ChaAlphaMask 白隐藏）、衣服只绑原版骨（uncensor 额外骨在随机身体上变 null，游戏里拉出长条）、按源模型左右约束从 KK 皮肤搬权重（并脚模型的鞋分腿时拉出横板）、混合写深度的材质排到 KK 皮肤队列 2350 之后。v1.0.0 的游戏内长条与露皮被用户否决；v1.0.2 由 agent 在 Maker 里用两具身体查看；v1.0.3 由 agent 用自写 CharaStudio 控制插件 CcStudioCtl 做 13 组前后对照",
+      "date": "2026-12-23",
+      "game_build": "Koikatu.exe / CharaStudio.exe 5.6.2.10654012 (Unity 5.6.2f1), Chinese repack with add01-add56 / studio00-studio10, BepInEx 5.4.22, Sideloader r18.2",
+      "topics": [
+        "人物卡结构、类别号、UAR 的 GUID + 类别 + ID",
+        "zipmod manifest 与清单 CSV（MainData = prefab 名、上衣表字段）",
+        "原版 lilToon 在 Unity 5.6 编译：假 Pass、ZClip、IDMASK、内联采样器",
+        "Unity 5.6 每个着色器程序 32 个贴图参数，超了退回 Fallback；output_log.txt",
+        "按材质集裁 lilToon 功能（lilToonSetting 规则移植）与 m_TextureParams 离线计数",
+        "UsePass 按名字解析：Pass 着色器命名空间",
+        "配饰 10 层（Maker 角色灯只照 Chara 层）",
+        "运行时按骨名重绑：只绑原版骨，uncensor 额外骨并到原版祖先",
+        "UncensorSelector Default As Random 与多身体验收",
+        "身体遮罩：OverBodyMask（黑隐藏）与 KK_ChaAlphaMask（白隐藏、鞋型取槽、Mask Texture Debug）",
+        "分段仿射重定向、头部相似变换、桥接 BakeMesh 双重缩放",
+        "三角形匹配还原原始 UV0 与源材质",
+        "推出身体、headPush / footPush / scalpCap、noFit、fitBlend",
+        "按源模型左右约束搬权重与跨侧三角形检查",
+        "透明材质队列相对 KK 皮肤 2350 重排",
+        "KK 不支持的 lilToon 变体（宝石、折射）",
+        "Unity 5.6 updateWhenOffscreen 构建崩溃",
+        "OpenKK-AI-Port 桥接插件 / MCP：Maker 后台截图、读存卡、ME",
+        "自写 CharaStudio 控制插件：请求文件、超采样截图、定步长录制、反射读写",
+        "室内鞋 / 室外鞋（SetShoesType）",
+        "共用测试机：原子锁、/IT 计划任务、输入法吃键"
+      ],
+      "limits": [
+        "v1.0.3 没有在 Maker 和正式游戏里看过；v1.0.1 / v1.0.2 的修复用户未在游戏里复查",
+        "没有用户的 runtime-confirmed 项目",
+        "半脱、男性角色、KKS 未做",
+        "DynamicBone 手感未单独验收",
+        "背后看尾巴和后脑头发一整块白色，未查",
+        "宝石材质映射后的叠加混合排序未处理（未见症状）",
+        "只验证了一套中文整合包；头依赖第三方 headmod，分发前要确认其条款"
+      ],
+      "portable_kit": "portable-kits/koikatsu"
     }
   ]
 }

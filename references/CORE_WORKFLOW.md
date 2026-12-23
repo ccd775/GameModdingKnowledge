@@ -62,6 +62,12 @@ The game workflows use different formats, but the same engineering loop.
 - Validate serialized skinning per vertex (joint set and weights against the source), not by index range. A
   joint layout chosen from the wrong component combination (u16 slots written as packed 11-bit indices) passed
   a range check and bound a whole mesh to the wrong bones in game.
+- When weights are copied from the target body by nearest skin point, keep the source's sides: inner faces of
+  shoes and stockings on a feet-together model sit under 1 cm from the midline, their nearest skin point lands on
+  the other leg, and a bar stretches between the feet as soon as the legs part (Koikatsu: 363 / 863 cross-side
+  triangles in two pairs of shoes, none in the source). Restrict each sided vertex to same-side body triangles,
+  blend midline vertices, and fail the build when a part has more cross-side triangles than the source
+  (`games/koikatsu/BUILD_PIPELINE.md` §6). Check in a legs-apart pose; a default feet-together pose hides it.
 - Bind only to bones that carry skin in the vanilla meshes. Rigs can stack non-deforming FK controls on the same
   joints, and a position-based role or mirror search will happily pick them (the skirt and tail then flip).
 - Read the cooked or packed asset back before tuning its look. Sifu: UE editor Python hands out struct copies, so

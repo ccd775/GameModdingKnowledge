@@ -1,7 +1,7 @@
 如果你觉得内容有帮助，可以前往https://ifdian.net/a/ccd775 赞助我以获得贴贴！
 # Game Modding Shared Knowledge
 
-供人和 agent 接续长线 Mod 项目的知识库与便携工具包。它包含三十五款游戏的实际项目方法、成功与失败记录（其中二十六款附便携工具包）、19 个原项目迁移脚本、MK1 参数化工具、对马岛 / 西之绝境 / 战神5 构建器、浪人崛起的 KT 引擎格式工具、龙之信条2 的 DD2Tool 与 REFramework 注入脚本、师父的 UE 4.26 编辑器插件与 Blender 构建器、幻兽帕鲁的 UE 5.1 编辑器插件与 KawaiiPhysics 离线模拟器、漫威蜘蛛侠2 的 i30 格式读写与安装器、往日不再的 UE 4.11 烘焙动画蓝图插节点与面部权重求解工具、巫师3 次世代版的 bundle / metadata.store 读写与 dyng / mimic 生成器、刺客信条：奥德赛的 forge v28 原地安装器与 Reflex3 物理骨架生成器、刺客信条：大革命的内嵌副本扫描与附加骨架物理生成器、刺客信条：枭雄的双主角构建链与按内容比对、自带 Python 的安装包、霍格沃茨之遗的更新后网格补丁（HLMeshProbe）与动画蓝图生成插件、死亡搁浅2 的 Decima 流图 / 链接表读写与按组核对的发行安装器、影之刃零的 UE 5.7 Chaos 布料 / CopyPose 动画蓝图插件与 usmap 修正、仁王3 的资源表注入器、NUNO type-4 骨链写入与 G1T v0066 编解码、仁王2 的 3DMigoto 绘制替换构建器（合并骨骼调色板、弹簧链计算着色器）与存档换装器、王国之泪的 TotkMdl（无界面驱动 Switch Toolbox）构建链与存档发装备工具和公共运行工具；不需要注册 Skill。
+供人和 agent 接续长线 Mod 项目的知识库与便携工具包。它包含三十六款游戏的实际项目方法、成功与失败记录（其中二十七款附便携工具包）、19 个原项目迁移脚本、MK1 参数化工具、对马岛 / 西之绝境 / 战神5 构建器、浪人崛起的 KT 引擎格式工具、龙之信条2 的 DD2Tool 与 REFramework 注入脚本、师父的 UE 4.26 编辑器插件与 Blender 构建器、幻兽帕鲁的 UE 5.1 编辑器插件与 KawaiiPhysics 离线模拟器、漫威蜘蛛侠2 的 i30 格式读写与安装器、往日不再的 UE 4.11 烘焙动画蓝图插节点与面部权重求解工具、巫师3 次世代版的 bundle / metadata.store 读写与 dyng / mimic 生成器、刺客信条：奥德赛的 forge v28 原地安装器与 Reflex3 物理骨架生成器、刺客信条：大革命的内嵌副本扫描与附加骨架物理生成器、刺客信条：枭雄的双主角构建链与按内容比对、自带 Python 的安装包、霍格沃茨之遗的更新后网格补丁（HLMeshProbe）与动画蓝图生成插件、死亡搁浅2 的 Decima 流图 / 链接表读写与按组核对的发行安装器、影之刃零的 UE 5.7 Chaos 布料 / CopyPose 动画蓝图插件与 usmap 修正、仁王3 的资源表注入器、NUNO type-4 骨链写入与 G1T v0066 编解码、仁王2 的 3DMigoto 绘制替换构建器（合并骨骼调色板、弹簧链计算着色器）与存档换装器、王国之泪的 TotkMdl（无界面驱动 Switch Toolbox）构建链与存档发装备工具、恋活的整角色构建器（按源模型左右约束搬权重、身体遮罩、lilToon 裁到 32 张贴图）与 CharaStudio 控制插件和公共运行工具；不需要注册 Skill。
 
 ## 从这里开始
 
@@ -47,6 +47,7 @@
 | 生化危机 安魂曲 | [RE9 Requiem](games/resident-evil-requiem/README.md) | Karin_Original→里昂 / 格蕾丝 v1.2.0：从源模型完整构建（refskel 路线、全部部件与 mdf2 变体、chain2 物理与无 Chain2 身体 prefab 注入、CollisionTarget=Self 让 chain2 自带碰撞体生效）；仅在「游戏模型」展柜由 agent 截图与运行时探针验证，实际游玩未测、用户未验收；另修复用户自制 Leon Karin 的乳胶感材质（离线） |
 | 塞尔达传说：王国之泪 | [TotK](games/zelda-tears-of-the-kingdom/README.md) | Karin_Original→Link 的火焰套装 Armor_1061 v7c（1.2.0，yuzu 系模拟器 LayeredFS）：Switch Toolbox 另存的模型当基础，TotkMdl 无界面写 BFRES（重建平滑矩阵表、材质改名避开染色动画、逐形状浮点权重）；不改 Havok cloth，借用布料驱动的骨骼做物理（双马尾、24 根裙骨、兽尾、面颊发、刘海、负权重的狐耳；按驱动三角形区分铰链和万向节），嘴型 NNLS 拟合到 Link 的面部骨，带符号、可大于 1 的权重做眨眼；贴图、裙摆、眨眼、狐耳与刘海经用户实机确认（v6d「可以了」）；v7–v7c 的头身比例、脖子、肩膀、腿只做了离线检查；可再部署包带安装器和按哈希表定位防具包的存档工具，未实机 |
 | 蝙蝠侠：阿卡姆骑士 | [Batman: Arkham Knight](games/batman-arkham-knight/README.md) | Karin 作为新的可选蝙蝠侠皮肤（Steam build 13250859，UE3 UPK，DLC 文件夹新增皮肤槽、不改原文件）：混合骨架借哈莉 DLC 的 RFlaps 物理链，偏移骨 KO_* 保留 Karin 自己的比例（偏移骨镜像表项必须恒等），私有着色器（新 id = 前缀 + DXBC CRC）承载 lilToon 层，脸蒙到 FcFX 骨按形态键解权重（改 FaceFX 从未生效，不眨眼）；Karin_Original v0.5.11 的狐耳、袜口与大腿、不眨眼整体经用户实机确认（已撤下）；PicodraTech v1.2.5 / WatchCat v1.1.4 的运动跟随（探针证实 RFlaps 在世界空间模拟）与鞋底着地由 agent 在测试机目测，v1.2.2 的蝴蝶结、双马尾、脖子修复经用户确认，手感待用户签收；表情未实机检查，卡通光照跳过，WatchCat 带披风格未进游戏 |
+| 恋活 | [Koikatsu](games/koikatsu/README.md) | Karin WatchCat / UnendingFlame / 樱花之舞做成 KK 人物卡 + zipmod（Unity 5.6.2f1 中文整合包）：头沿用第三方 headmod，衣服 / 头发 / 配饰跑原版 lilToon（4 处编译补丁、每个程序裁到 32 张贴图以内、Pass 着色器按 mod 加命名空间、配饰放 10 层），分段仿射重定向到 KK 的 T 姿态抓取、还原原始 UV0、衣服只绑原版骨、身体遮罩、按源模型左右约束从 KK 皮肤搬权重、透明材质排到 KK 皮肤（2350）之后；v1.0.0 的游戏内长条与露皮被用户否决后修复，v1.0.2 由 agent 在 Maker 里换两具身体查看，v1.0.3 由 agent 在 CharaStudio（自写控制插件）做前后对照；用户尚未在游戏里复查，Maker / 游戏里未看 v1.0.3 |
 
 ## 独立交接与验证
 
@@ -57,7 +58,7 @@ python -B tools/check_repository.py
 python -B tools/export_kit.py --all --output ../Modding-Portable-Exports --zip
 ```
 
-输出二十六份不依赖父仓库的目录，以及对应 ZIP/文件哈希清单。每份包含该游戏文档、脚本、公共层和安装依赖说明。[验证记录](portable-kits/VALIDATION.md) 明确哪些进行了组件测试，哪些还需要专用工具和游戏实测。
+输出二十七份不依赖父仓库的目录，以及对应 ZIP/文件哈希清单。每份包含该游戏文档、脚本、公共层和安装依赖说明。[验证记录](portable-kits/VALIDATION.md) 明确哪些进行了组件测试，哪些还需要专用工具和游戏实测。
 
 ## 下载便携包
 

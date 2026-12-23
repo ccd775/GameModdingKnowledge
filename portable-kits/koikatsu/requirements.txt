@@ -1,0 +1,15 @@
+# Koikatsu kit. UnityPy: ab_dump, ab_mono, ab_tree, bundle_texcount, bundle_bonecheck, bundle_crossside, upk_meshes.
+# kkloader + msgpack: card_dump, card_edit, card_add_accessory. numpy + scipy: kkfit/ and upk_meshes (kkfit/bodymask and
+# build_char also need the bundle-root Pillow). matplotlib: kkfit/viz.py only. dnfile + dncil: cildump.py only.
+# The bl_* scripts run inside Blender (its bundled numpy); pack_zipmod, liltoon_kk_patch, liltoon_kk_features,
+# kk_liltoon_spec, upk_fbx_extract, upk_liltoon_dump, upk_renderers and studio/st.py use the standard library;
+# remote/me_set.py and me_inv.py import OpenKK-AI-Port's kkchara package (not on PyPI, KK_ME_MCP_SRC).
+# These pins need Python 3.12+; tested on Python 3.14.0.
+UnityPy==1.25.3
+kkloader==0.1.24
+msgpack==1.2.4
+numpy==2.5.2
+scipy==1.18.0
+matplotlib==3.11.2
+dnfile==0.18.0
+dncil==1.0.2
