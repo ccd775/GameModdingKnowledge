@@ -4,6 +4,8 @@
 低亮度发光和透明。机制来自游戏原生文件、参考 mod 和 Karin PT 的实机结果；§11 的数值只属于 Karin PT
 （`case-derived`），别的角色要重新算、重新实测。静态检查、HLMV 预览和游戏实测各自能证明什么，见 §7。
 
+L4N NekoToon 材质（2026-12-18 起本库只做这种）没有 `$detail`，胆汁、半透明和描边的做法都不同，见 [L4N NekoToon](21-l4n-nekotoon-liltoon.md)。
+
 ## 1. Boomer 胆汁怎么上到角色身上
 
 游戏原生 VPK（安装目录 `left4dead2/pak01_dir.vpk`）里的 `materials/models/survivors/survivors_it_shared.vmt`，

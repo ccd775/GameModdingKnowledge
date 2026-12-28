@@ -2,7 +2,7 @@
 
 ## 范围
 
-这里整理《Left 4 Dead 2》（Source 1）角色替换的可复用方法，来自 2026-08 的五个替换项目，覆盖幸存者和特感：
+这里整理《Left 4 Dead 2》（Source 1）角色替换的可复用方法，来自 2026-08 的五个原版着色器（VertexLitGeneric）替换项目，以及 2026-12 的 L4N NekoToon 替换（第一批 WatchCat → Zoey，第二批 12 个），覆盖幸存者和特感。2026-12-18 起新的 L4D2 mod 只做 L4N 版：
 
 | 交付 | 内容 | 最高证据级 |
 | --- | --- | --- |
@@ -11,10 +11,12 @@
 | Riptide 替换 Louis（至 v1.3） | 世界顶点越过 16 位导致地图加载崩溃；按 Louis 槽位误用 Manager/Biker 校正导致偏矮、屈膝；半透明不生效 | v1.3 `offline-accepted`，等待用户复测；超顶点旧包和 v1.2 `runtime-rejected` |
 | Karin Y 替换 Witch / Bride v0.1–v0.3 | 两个独立运行目标；重建复合 bind 基修好「四段手臂」，外袖按源父链回落到前臂；Bride 与普通 Witch 共用完整 canonical reference，修好悬空 | `runtime-confirmed`（v0.3，用户实机验收 2026-08-18）；v0.2 `runtime-rejected` |
 | Karin Nyako 替换 Hunter | world、L4D1 world 和两套 claw 共四个目标；修好待机横向张臂，以及一次错误修正带来的歪头、下巴前伸 | `runtime-confirmed`（用户实机验收 2026-08-18） |
+| WatchCat 替换 Zoey（L4N v0.1） | 第一个 NekoToon 包：lilToon 参数逐项翻译，rim-UV 滚动发光做成多帧 matcap，胆汁挂到 `$basetexture2` | `runtime-confirmed`（用户实机认可，2026-12-19） |
+| L4N 第二批 12 个替换（v0.1 → v0.2） | 8 个幸存者 + Tank / Witch / Jockey / Spitter / Smoker；半透明以 Unity 渲染为准重烘，胆汁按每页三平面烘焙、`$basetexture2lighting 0`；另出无胆汁变体 | agent 在测试机实机检查（`runtime-load-pass`，2026-12-21 / 12-28）；v0.1 的半透明和胆汁被用户否决，v0.2 用户验收待定；无胆汁变体 `offline-accepted` |
 
 另有 Charger、Francis、Smoker、Tank、Boomer、Spitter 等槽位的项目做到离线通过或在等人工复测，本库没有收录它们的案例。
 
-骨数、偏移、阈值和文件数都是 `case-derived` 快照。文档没有记录当时的游戏 build 号；接手时先记下当前的 Steam build，并按实际
+骨数、偏移、阈值和文件数都是 `case-derived` 快照。2026-08 的案例没有记录当时的游戏 build 号（2026-12 的 L4N 测试机是 2.2.3.0、buildid 23990068）；接手时先记下当前的 Steam build，并按实际
 挂载顺序重新提取原生资源。
 
 ## 本作要点
@@ -30,7 +32,9 @@
 - **编译后的二进制才是合同。** 126 骨变 120 骨是 6 个 QuatInterp 辅助骨丢了；世界模型编译后的顶点越过 16 位范围时 StudioMDL 照样成功，
   VTX 却越界，地图加载时崩溃（工程上限取 LOD0 60,000）。
 - **Boomer 胆汁**：衣物上的 EmissiveBlend 额外 pass 不接胆汁，改用主 pass 内的 `$selfillum` 遮罩。
-- **第一人称手臂从用户源模型做**：参考手臂只提供骨架接口和权重指导，可见几何、UV 和材质来自用户的 Blend。
+- **第一人称手臂从用户源模型做**：参考手臂只提供骨架接口和权重指导，可见几何、UV 和材质来自用户的 Blend。挡视线的大件可以缩小或去掉，不必和世界模型一致（视野优先）。
+- **L4N NekoToon 还原 lilToon。** 只装着色器（`game_shader_generic_neko.dll` + `shaders/fxc`）就能用；描边是不透明外壳、不看 alpha，半透明材质不开描边；优化器 atlas 没烘 lilToon 的 AlphaMask Value/Scale，半透明以 Unity 渲染为准；胆汁挂 `$basetexture2`、按每页烘焙、`$basetexture2lighting 0`；`$allowdiffusemodulation` 跟原版 VMT 走（活 Witch）。见 [L4N NekoToon](21-l4n-nekotoon-liltoon.md)。
+- **单个 SMD ≤ 65,536 个三角形，一个模型 ≤ 32 个材质。** Jockey 一个 76,232 三角形的 SMD 编出了带 NaN 的 VVD；Tank 把 48 个材质折成 31 个 token。
 
 ## 核心方法
 
@@ -42,12 +46,12 @@
 - 编译到隔离沙盒；编译后从 MDL / VVD / VTX / PHY 回读骨架、sequence、配套文件 checksum、VTX 原始索引覆盖、材质和物理。
   StudioMDL 退出码 0 不够。
 - VPK 用确定的清单、逐文件哈希和带版本号的发布目录，可以回滚。HLMV 通过不等于游戏里通过。
-- 实机由用户测；agent 做离线验证，并保留已知坏版本作为回归检查的反例。
+- 实机验收由用户做；agent 做离线验证，2026-12 起也在测试机上做实机检查（[测试机实机测试](23-remote-runtime-testing.md)），不代替用户验收。已知坏版本的哈希和失败证据保留，作回归检查的反例。
 
 ## 证据纪律
 
 沿用本库五级：`reference-inferred` / `offline-accepted` / `runtime-load-pass` / `runtime-rejected` / `runtime-confirmed`。本作的
-实机证据全部来自用户手工测试（截图、书面验收），验收只覆盖实际测过的范围，没有逐武器、逐地图、逐 FOV 的矩阵。HLMV 崩溃或
+2026-08 的实机证据全部来自用户手工测试（截图、书面验收）；2026-12 起 agent 也在测试机上实机检查（RCON + VScript，见 [测试机实机测试](23-remote-runtime-testing.md)），记为 `runtime-load-pass`，用户验收另记。验收只覆盖实际测过的范围，没有逐武器、逐地图、逐 FOV 的矩阵。HLMV 崩溃或
 拿不到画面时，既不算通过也不算失败。
 
 ## 阅读入口
@@ -60,9 +64,11 @@
 - [槽位、动画基准与 Zoey/TeenAngst](15-animation-basis-slot-and-zoey.md)
 - [source-fit、动画与 procedural 排障](18-source-fit-bind-procedural-regression.md)
 - [排障手册](09-debugging-playbook.md)
+- [L4N NekoToon：还原 lilToon 外观](21-l4n-nekotoon-liltoon.md)
+- [测试机实机测试（RCON + VScript）](23-remote-runtime-testing.md)
 - 案例：[Karin PT → Rochelle](11-karin-case-study.md)、[Cloth04 → Zoey](15-karin-cloth04-zoey-case-study.md)、
   [Riptide → Louis](16-riptide-louis-case-study.md)、[Karin Y → Witch](19-karin-y-witch-case-study.md)、
-  [Nyako → Hunter](20-karin-nyako-hunter-case-study.md)
+  [Nyako → Hunter](20-karin-nyako-hunter-case-study.md)、[L4N 第二批 12 个替换](22-l4n-batch2-case-study.md)
 - 模板：[项目检查表](templates/project-checklist.md)、[接续状态](templates/project-state-template.md)、
   [实机反馈](templates/runtime-test-report-template.md)、[候选清单](templates/release-manifest-template.json)
 - 便携脚本：[L4D2 便携包](../../portable-kits/left-4-dead-2/README.md)

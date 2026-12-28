@@ -159,10 +159,10 @@
       "id": "left-4-dead-2",
       "path": "games/left-4-dead-2",
       "status": "mixed-runtime-confirmed-and-open-issues",
-      "milestone": "五个 Source 角色替换案例（Rochelle、Zoey、Louis、Witch / Bride、Hunter）",
-      "date": "2026-08-18",
-      "limits": ["Riptide→Louis v1.3 等待复测", "文档没有记录游戏 build 号", "武器动作、地图、FOV 没有逐项测"],
-      "topics": ["SMD/QC/VTA", "StudioMDL", "VTF/VMT", "PHY", "VPK", "jigglebone"]
+      "milestone": "五个原版着色器角色替换案例（Rochelle、Zoey、Louis、Witch / Bride、Hunter）；2026-12 起只做 L4N NekoToon 版：WatchCat→Zoey 经用户认可，第二批 12 个替换（8 幸存者 + 5 特感）v0.2 修正半透明与胆汁；agent 用 RCON + VScript 在测试机上实机检查",
+      "date": "2026-12-28",
+      "limits": ["Riptide→Louis v1.3 等待复测", "2026-08 的案例没有记录游戏 build 号", "武器动作、地图、FOV 没有逐项测", "L4N 第二批 v0.2 只有 agent 实机检查，用户验收待定；无胆汁变体只做了静态检查", "NekoToon 脚本还没进便携包"],
+      "topics": ["SMD/QC/VTA", "StudioMDL", "VTF/VMT", "PHY", "VPK", "jigglebone", "L4N NekoToon", "lilToon translation", "RCON/VScript runtime test"]
     },
     {
       "id": "helldivers-2",

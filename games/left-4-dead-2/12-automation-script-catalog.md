@@ -100,6 +100,8 @@ source-fit 和 procedural 回归见 [Source-fit bind 与 procedural 回归](18-s
 | `build_l4d2_atlas_materials.py` | 处理 base / normal / emission，调用 VTEX，生成带污渍 patch 的 VMT / VTF | 构建器是材质的源头：不要直接改 `work/compile_sandbox/materials/` 下派生出来的 VMT，改了就会和生成器脱节 |
 | `validate_l4d2_material_outputs.py` | 验证 VMT / VTF 闭包、shader 约定、flags、mip、方向和 mask | — |
 
+L4N NekoToon 材质的脚本（`bl_dump_blend.py`、`xfer_nekotoon.py`、`build_nekotoon.py`、`check_vtf.py`、`assemble_l4n.py`，发布后修正用的 `xfer_color.py`、`b2_bile.py`）在私有工作区 `L4d2/tools/liltoon2nekotoon/`，便携包里还没有收录；做法见 [L4N NekoToon](21-l4n-nekotoon-liltoon.md)。测试机上的实机脚本见 [测试机实机测试](23-remote-runtime-testing.md)。
+
 ## 6. QC、编译与预览
 
 | 脚本 | 职责 | 复用注意 |

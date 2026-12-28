@@ -11,6 +11,7 @@
 4. 确认七项合同各自的来源：输出槽位、槽位接口、角色 rest、主动画族、比例校正基准、sequence / include、地面修正归属。
    每个运行目标（world、light、arms、L4D1 变体）各用哪条 bind 路线，也要写清楚。
 5. 只读和当前问题相关的专项文档，不要无目的地重跑整条流水线。
+6. 2026-12-18 起只做 L4N 版：材质用 NekoToon，不出 VertexLitGeneric 版。先读 [L4N NekoToon](21-l4n-nekotoon-liltoon.md)。
 
 ## 硬性规矩（各项目付过学费）
 
@@ -28,7 +29,13 @@
 - **发布 VPK 用唯一的短 ASCII 文件名。** Karin PT 的手臂包用 66 字符长名时游戏仍显示原版 Rochelle；改短名、移走旧副本、预先启用、
   完整重启后生效（组合修复，没有单独确认长名是唯一原因）。
 - **同步盘冲突副本出现时换新输出目录重建**，不要删掉后接着从原目录发布。
-- **不要声称实机通过。** StudioMDL 成功、离线检查全绿、HLMV 或 CPU 蒙皮图正常都只是 `offline-accepted`；实机由用户测。
+- **NekoToon 半透明材质不开描边。** 描边是一层不透明的外壳，不看 alpha；Riptide 的半透明白雨衣因此在游戏里成了深蓝色实心外套。
+- **优化器 atlas 的 alpha 不当真。** 它没烘 lilToon AlphaMask 的 Value/Scale，ExoFrame 护目镜整个反了，减面前按它剔除还删掉了镜框。以 Unity 渲染为准，按 lilToon 公式重烘。
+- **NekoToon 胆汁层 `$basetexture2lighting 0`，`$DarknessLimit` 保持默认。** 1 在暗处把胆汁照成纯黑；`$DarknessLimit 0` 让模型在暗室里消失。
+- **`$allowdiffusemodulation` 照抄槽位原版 VMT。** NekoToon 默认 1，活的 Witch 会变成荧光黄绿。
+- **单个 SMD ≤ 65,536 个三角形。** 超了 StudioMDL 写出带 NaN 的 VVD 或直接崩溃；按源物体拆成多个 `$body`。
+- **测试机上不往游戏里打字。** 命令走 RCON、结果走 VScript 写文件；addonlist 和 config 每次现备份、逐字节还原（[测试机实机测试](23-remote-runtime-testing.md)）。
+- **不要声称实机通过。** StudioMDL 成功、离线检查全绿、HLMV 或 CPU 蒙皮图正常都只是 `offline-accepted`；agent 在测试机上实机看到的记为 `runtime-load-pass`，用户验收另记。
 
 ## 报告口径
 

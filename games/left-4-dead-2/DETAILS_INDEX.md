@@ -20,6 +20,8 @@
 | 高跟鞋、形态键、表情、VTA、编译后顶点预算 | [形态键、表情与几何](04-shape-keys-flexes-and-geometry.md) |
 | 头发、耳朵、尾巴、裙摆、ragdoll | [附件、procedural 骨与物理](05-physics-and-procedural-bones.md) |
 | VTF、Boomer 胆汁、低亮度自发光、透明 | [材质、贴图与 L4D2 shader](06_materials_vtf_boomer_glow.md) |
+| L4N NekoToon：lilToon 翻译、NekoToon 上的胆汁 / 半透明 / 描边、无胆汁变体 | [L4N NekoToon](21-l4n-nekotoon-liltoon.md) |
+| agent 在测试机上做实机检查：RCON、VScript、选 bot、还原 | [测试机实机测试](23-remote-runtime-testing.md) |
 | QC、StudioMDL、HLMV | [QC、编译与模型预览](07-qc-compile-and-hlmv.md) |
 | 手臂、HUD、VPK、安装与回滚 | [第一人称手臂、HUD、打包与发布](08-arms-hud-packaging-release.md) |
 | 从用户 Blend 做第一人称手臂 | [从角色源模型制作第一人称手臂](17-first-person-arms-from-source.md) |
@@ -38,6 +40,7 @@
 | [Riptide → Louis](16-riptide-louis-case-study.md) | 加载崩溃与 VTX 越界、偏矮屈膝、半透明不生效 |
 | [Karin Y → Witch](19-karin-y-witch-case-study.md) | Witch / Bride 双目标、四段手臂、Bride 悬空、双变体编译 |
 | [Karin Nyako → Hunter](20-karin-nyako-hunter-case-study.md) | 待机张臂、歪头、world 不做 LBS 的 source-fit、本地序列分工 |
+| [L4N 第二批 12 个替换](22-l4n-batch2-case-study.md) | 多车道批次、各特感槽位的坑（Tank 武器跟随、Witch 调色、Jockey 骑乘前倾、Smoker 舌头）、65,536 三角形上限、v0.2 半透明 / 胆汁修正 |
 
 ## 模板
 

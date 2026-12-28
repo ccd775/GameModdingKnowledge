@@ -4,7 +4,7 @@
 - 把 Unity lilToon 模型的外观（matcap、边缘光、自发光与流光、遮罩、半透明淡出）带进别的引擎的角色替换。
 - 本文只写各作共通的做法、陷阱和闸门。着色器偏移、槽位名、参数数值留在各作文档里，不要跨作、跨 build 搬运。
 
-**来源**（2026-12-09 → 12-23，各作证据等级以各自文档为准）
+**来源**（2026-12-09 → 12-28，各作证据等级以各自文档为准）
 - 生化危机4重制版、怪物猎人：荒野：私有母材质 DXIL 补丁（RE4 案例（`games/resident-evil-4-remake/cases/LILTOON_KARIN_WATCHCAT_PICODRATECH.md`）、MHWs 案例（`games/monster-hunter-wilds/cases/KARIN_LILTOON_VARIANTS.md`））。
 - 鬼武者：新生：原地补丁母材质（Ramune 案例（`games/onimusha-way-of-the-sword/cases/RAMUNE_SILKKITSUNE.md`））。
 - 刺客信条：奥德赛：内嵌私有材质模板（lilToon（`games/assassins-creed-odyssey/LILTOON.md`））。
@@ -12,6 +12,7 @@
 - 霍格沃茨之遗：只用原生材质参数做自发光，不改着色器（霍格沃茨之遗（`games/hogwarts-legacy/README.md`））。
 - 绝地潜兵2：材质工坊编译的 lilToon 材质，编译后补丁加原生动态血迹（`games/helldivers-2/04_Materials_Textures_Namespace.md` §14）。
 - 恋活：Unity 5.6 游戏，直接把原版 lilToon 编进 bundle（着色器与 lilToon（`games/koikatsu/SHADERS_AND_LILTOON.md`））。
+- 求生之路2：第三方客户端补丁 L4N 的 NekoToon 着色器，参数几乎和 lilToon 一一对应，不改着色器（`games/left-4-dead-2/21-l4n-nekotoon-liltoon.md`）。
 
 ## 1. 核心结论
 
@@ -34,6 +35,7 @@
 | UE3（蝙蝠侠：阿卡姆骑士） | 着色器缓存里新增私有着色器记录 | 记录 id = 4 字节前缀 + 以前缀为种子的 DXBC CRC；记录尾部存绝对偏移，挪动后必须重定位，否则加载卡住；同 id 原地替换永远不生效，要用新 id；base pass 的两个像素着色器都要换 |
 | Unity 5.6（恋活） | 原版 lilToon 2.4.1 打 4 处编译补丁，作为依赖打进角色 bundle | 每个程序 ≤ 32 个贴图参数（按材质集裁 `LIL_FEATURE_*`）；UsePass 在播放器里按名字解析，Pass 着色器要按 mod 加命名空间；配饰放角色层（10），否则角色灯不照；混合且写深度的材质队列要排到游戏皮肤（2350）之后 |
 | UE4（霍格沃茨之遗） | 不改着色器：原生材质的默认排列已有 `Emissive Map` + `Emissive Brightness` 参数 | 只能做自发光；材质实例做不成双面，开放的单层片要复制一份反向面 |
+| Source 1 + L4N（求生之路2） | 不改着色器：L4N 的 NekoToon 卡通着色器（只装着色器 DLL 即可），lilToon 参数逐项翻译成 VMT | 玩家必须装 L4N；描边是不透明外壳、不看 alpha；只有一层 `$basetexture2`，被 Boomer 胆汁占用；rim-UV 流光做成多帧 matcap |
 
 同是 RE Engine，母材质容器里着色器记录的布局也逐作不同：RE4 在末尾追加（记录步长 0x108），MHWs 步长 0x110 且要重算尾部哈希，鬼武者只能原位放置并重写每个容器的缓存键。换作品时先探测记录表，不要照搬布局。
 MDF 引用了但不存在的母材质，会让关卡加载静默卡住（无报错、CPU 空闲）；路径和后缀以 REFramework 的已访问文件日志为准，不要按 PAK 里的同名文件猜。
@@ -51,6 +53,7 @@ MDF 引用了但不存在的母材质，会让关卡加载静默卡住（无报�
 - **遮罩合成：** PIL 对 RGBA 做缩放时按预乘 alpha 处理；遮罩的 A 通道若装的是边缘光遮罩，会把 RGB 一起抹掉。逐通道合成，再打包。
 - **优化器图集丢掉的不只是金属度。** lilToon 的主色叠层（`_Main2ndTex` / `_Main3rdTex`）、HSVG 调色也不在图集里，要在线性空间按 lilToon 公式重烤反照率；发光子网格的图集 UV 可能退化成一小块或一条线，按源 UV 滚动的渐变还原不了，只能把该子网格 UV0 改回 Unity 源 UV（RE4 Karin_SSF）。
   能不拼图集就不拼：优化器的无图集交付保留源 UV 和每个源材质，遮罩直接画在源 UV 上（RE4 Ramune）。
+- **优化器图集的 alpha 也不可信。** lilToon 的 AlphaMask（Replace / Multiply / Add / Subtract）带 Scale 和 Value，图集只烘了遮罩原值：Value ≠ 0 或 Scale ≠ 1 的地方 alpha 都错，Scale < 0 时整个反了（求生之路2 ExoFrame 护目镜：镜片不透明、镜框透明）。按图集 alpha 在减面前剔除会删掉看得见的几何。以 Unity 里的 lilToon 渲染为准，按 lilToon 公式重烘（`games/left-4-dead-2/21-l4n-nekotoon-liltoon.md` §5）。
 - **G-buffer 通道没有光方向。** 逆光（Backlight）这类依赖光方向的特性只能用替身光，例如在「上方」和「−视线」之间插值；插值系数要在朝上的深色布料上检查。
 
 ## 4. 贴图编码陷阱
