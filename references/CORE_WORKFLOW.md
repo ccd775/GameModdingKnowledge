@@ -68,6 +68,12 @@ The game workflows use different formats, but the same engineering loop.
   triangles in two pairs of shoes, none in the source). Restrict each sided vertex to same-side body triangles,
   blend midline vertices, and fail the build when a part has more cross-side triangles than the source
   (`games/koikatsu/BUILD_PIPELINE.md` §6). Check in a legs-apart pose; a default feet-together pose hides it.
+- Keep body-fit scales on the body. A segment map measured from the two bodies follows the local body shape (Koikatsu:
+  the KK waist is as wide as the source's while KK is 1.36x taller, so the Hips map is 0.84 wide, 1.46 tall, 0.99
+  deep). Fitted clothes are moved onto the target skin afterwards and hide it; a tail, pouch or bow riding that map is
+  squashed (the tail came out 0.69x as wide as a third-party port of the same model). Give hanging parts one
+  whole-body scale pinned at their own root bone, and measure them against a reference on the same target body
+  (`games/koikatsu/BUILD_PIPELINE.md` §2).
 - Bind only to bones that carry skin in the vanilla meshes. Rigs can stack non-deforming FK controls on the same
   joints, and a position-based role or mirror search will happily pick them (the skirt and tail then flip).
 - Read the cooked or packed asset back before tuning its look. Sifu: UE editor Python hands out struct copies, so

@@ -2,7 +2,7 @@
  "name": "watchcat",
  "guid": "ccd775.kk.karin_watchcat",
  "modName": "Karin WatchCat (ccd775)",
- "version": "1.0.3",
+ "version": "1.0.4",
  "description": "Karin_WatchCat for Koikatsu: lilToon materials (stripped to 32 textures), physics chains. Needs [Ashu]Karin for the head.",
  "firstname": "WatchCat",
  "listPrefix": "ccd775_karin_watchcat",
@@ -339,5 +339,30 @@
    1.0
   ]
  },
- "lilNs": "ccd775_wc"
+ "lilNs": "ccd775_wc",
+ "segOverride": [
+  {
+   "root": "Accessory__Hips",
+   "seg": "Hips",
+   "scale": "body",
+   "frame": "a_n_waist",
+   "fitPivot": true,
+   "pivot": "Tail_"
+  },
+  {
+   "root": "PelvisPocket_Const",
+   "seg": "Hips",
+   "scale": "body"
+  },
+  {
+   "root": "PelvisStrap_Const",
+   "seg": "Hips",
+   "scale": "body"
+  },
+  {
+   "root": "SpineStrap_Const",
+   "seg": "Hips",
+   "scale": "body"
+  }
+ ]
 }

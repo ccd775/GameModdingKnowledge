@@ -157,7 +157,12 @@
     "scripts/studio/st.py",
     "scripts/studio/kst.ps1",
     "scripts/remote/me_set.py",
-    "scripts/remote/me_inv.py"
+    "scripts/remote/me_inv.py",
+    "scripts/ab_rest_mesh.py",
+    "scripts/bl_render_cmp.py",
+    "scripts/kkfit/export_cmp.py",
+    "scripts/kkfit/waist_islands.py",
+    "scripts/remote/nullcheck.py"
   ],
   "python": "3.10+ for the standard-library scripts; the UnityPy, kkloader, numpy / scipy tools need the requirements.txt pins (3.12+); tested 3.14.0",
   "dependency_install": "python -m pip install -r requirements.txt -r portable-kits/koikatsu/requirements.txt (from bundle root)"

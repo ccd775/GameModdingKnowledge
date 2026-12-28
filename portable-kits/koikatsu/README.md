@@ -15,19 +15,21 @@ lilToon 的移植细节见[着色器与 lilToon](../../games/koikatsu/SHADERS_AN
 | `kkfit/retarget.py` | 分段仿射重定向（两端关节 + 轴向拉伸 + 两个截面比例），头用包围盒相似变换，非人形骨跟最近的人形祖先 | numpy、scipy |
 | `kkfit/fit.py` | 位移场贴身、`push_out` 推出身体、`transfer_weights` 搬 KK 权重（有侧的顶点不取另一侧的皮肤，中间顶点按源模型比例或距离差混合）、`bone_sides` / `weight_side` / `cross_side_tris` | numpy、scipy |
 | `kkfit/geom.py`、`uvrestore.py`、`bodymask.py`、`viz.py` | 最近点查询与网格平滑；按三角形匹配还原原始 UV0（逐序号、配准、逐岛、最近点）；身体遮罩（射线覆盖判定、UV0 栅格化、原生 `OverBodyMask` 与 KK_ChaAlphaMask 两种写法）；调试散点图 | numpy、scipy；`bodymask` 另需 Pillow，`viz` 需 matplotlib |
+| `kkfit/waist_islands.py`、`kkfit/export_cmp.py` | 挂件比例检查：腰部每个网格岛「拟合后尺寸 /（源尺寸 × `body_scale`）」；新旧两份配置的部件几何导成 OBJ（KK 根空间，带抓取身体），给 `bl_render_cmp.py` 出对照图 | numpy、scipy（同 `build_char.py`，不跑 Unity） |
 | `kkfit/kk_vanilla_bones.txt`、`kkfit/chars/watchcat.json` | 原版身体骨名清单（取自 KMT 示例 `example_bra.prefab` 的 `cf_j_root`）；一份完整的角色配置示例（路径已改成相对占位） | — |
-| `bl_export_parts.py`、`bl_fbx_meshes.py`、`bl_inventory.py`、`bl_preview.py` | Blender 里导出部件（静止姿态、形态键基形、循环 UV 与法线、权重）；FBX 网格导出（`upk_meshes.py` 调用）；盘点网格 / 材质 / 骨链；正背面 Workbench 预览 | Blender 4.3（自带 numpy） |
+| `bl_export_parts.py`、`bl_fbx_meshes.py`、`bl_inventory.py`、`bl_preview.py`、`bl_render_cmp.py` | Blender 里导出部件（静止姿态、形态键基形、循环 UV 与法线、权重）；FBX 网格导出（`upk_meshes.py` 调用）；盘点网格 / 材质 / 骨链；正背面 Workbench 预览；`export_cmp.py` 输出的新旧对照（前 / 侧 / 背，背面图里新版在左） | Blender 4.3（自带 numpy） |
 | `upk_meshes.py`、`upk_renderers.py`、`upk_liltoon_dump.py`、`upk_fbx_extract.py` | unitypackage：源网格（二进制 `.asset` 用 UnityPy，FBX 经 Blender）；prefab 渲染器表（mesh guid + fileID → 每个子网格的材质）；全部 lilToon 材质的参数、贴图和贴图导入设置（同名材质按 prefab 引用取舍）；列出 / 解出 FBX | `upk_meshes` 要 numpy、UnityPy 和 Blender，其余标准库 |
 | `liltoon_kk_patch.py` | 给 lilToon 2.x 的 BRP 着色器打 4 处 Unity 5.6 补丁（删假 Pass、注释 `ZClip`、关 `IDMASK`、共享采样器绑到两张隐藏贴图），幂等；锚点对不上时报错退出 | 标准库 |
 | `liltoon_kk_features.py` | 按材质集算 lilToon 功能和贴图（`report`），改写 `ltspass_*.shader` 的 `LIL_FEATURE_*` 块（`apply`），`--ns` 给 Pass 着色器加按 mod 的命名空间 | 标准库 |
 | `kk_liltoon_spec.py` | 把 `upk_liltoon_dump.py` 的输出转成 Unity 端 spec（拷贝贴图进 `Assets/<work>/Tex/`） | 标准库 |
 | `unity/KKCharBuild.cs`、`unity/KKLilBuild.cs` | KMT 工程里的批处理构建：导入贴图、建 lilToon 材质、衣服 prefab（`ChaClothesComponent`、`BoneImplantProcess`、`DynamicBone`）或配饰 prefab（`N_move`），全部放 10 层，打 bundle | Unity 5.6.2f1 + KMT 工程（放进 `Assets/Editor/`） |
 | `bundle_texcount.py`、`bundle_bonecheck.py`、`bundle_crossside.py` | 离线检查：每个着色器程序的贴图参数 ≤ 32；衣服渲染器只用原版骨或植骨；没有同时绑左右肢的三角形。不通过时退出码 1 | UnityPy |
-| `ab_dump.py`、`ab_mono.py`、`ab_tree.py` | 看 bundle：类型统计、MonoBehaviour、材质着色器、蒙皮网格；DynamicBone / 植骨 / 衣服组件参数和贴图；prefab 层级、层、组件和蒙皮骨 | UnityPy |
+| `ab_dump.py`、`ab_mono.py`、`ab_tree.py`、`ab_rest_mesh.py` | 看 bundle：类型统计、MonoBehaviour、材质着色器、蒙皮网格；DynamicBone / 植骨 / 衣服组件参数和贴图；prefab 层级、层、组件和蒙皮骨；某个 prefab 蒙皮网格的静止几何（prefab 根空间，可存 `.npy`，量第三方配饰尺寸用） | UnityPy |
 | `pack_zipmod.py` | 打 zipmod（不压缩：bundle 已是 LZ4）：`manifest.xml`、`abdata/<bundle 相对路径>`（含遮罩 PNG）、`abdata/list/characustom/<CSV>`；打印 SHA-256 | 标准库 |
 | `card_dump.py`、`card_edit.py`、`card_add_accessory.py` | 看卡（头、发、服装、配饰、扩展数据）；`base` 清空七套服装和相关插件数据、保留头和身体，`items` 按 `card_items.json` 放入 zipmod 条目并写 UAR；往某一套某个槽放一个配饰 | kkloader、msgpack |
 | `studio/CcStudioCtl/`、`studio/st.py`、`studio/kst.ps1` | CharaStudio 插件（BepInEx，只在 CharaStudio 里加载）：读请求文件执行命令，不碰桌面；游戏机上的排队客户端；经 SSH 发请求的本地驱动 | 插件要 .NET SDK + net35 参考程序集；`st.py` 标准库；`kst.ps1` 要 pwsh、ssh、scp |
 | `remote/me_set.py`、`remote/me_inv.py` | 经 OpenKK 的 MaterialEditor 控制器在 Maker 里改材质 float / 颜色 / 渲染队列 / 渲染器开关、撤销上一步；导出材质清单 | OpenKK-AI-Port 的 `kkchara.me_control`（不随包） |
+| `remote/nullcheck.py <游戏目录>` | 在测试机上读最新的 KKChara 抓取，列出 "null ordered bone"（当前身体没有、衣服却绑着的骨）；先在 Maker 里 touch `UserData/KKChara/capture.request` | 标准库 |
 | `cildump.py` | ilspycmd 起不来时的 .NET IL 反汇编（按 `类型::方法` 子串过滤） | dnfile、dncil |
 
 ## 环境变量

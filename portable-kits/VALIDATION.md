@@ -1,5 +1,30 @@
 # 迁移验证记录
 
+## 2026-12-28：恋活便携包同步 v1.0.4（挂件全身缩放）与 5 个检查脚本
+
+- **更新：** `kkfit/build_char.py`、`kkfit/retarget.py` 跟到项目当前版本：`Retarget.body_scale`（KK 颈高 / 源模型颈高），`segOverride` 刚性分支的
+  `scale` / `pivot` / `frame` / `fitPivot` / `subtree` 键，覆盖键名 `<段>#<根>`，按段判断左右时只取 `#` 前的段名（`games/koikatsu/BUILD_PIPELINE.md` §2）。
+  `build_char.py` 的便携改动是把 12-23 的 6 处差异原样补到新源文件上（`patch` 无冲突），没有别的改动；`retarget.py` 仍与项目文件逐字节相同。
+  示例 `kkfit/chars/watchcat.json` 只改了 `version` 和 `segOverride`（取项目配置的值），6 个相对路径不变。
+- **新增 5 个文件（共 45 个）：** `ab_rest_mesh.py`、`bl_render_cmp.py`、`kkfit/waist_islands.py`、`kkfit/export_cmp.py` 与项目文件逐字节相同
+  （项目源文件先改成中性示例路径并补上 `--help` / 无参数退出码 2，再拷进来）；`remote/nullcheck.py` 是便携改动：项目版写死了测试机的游戏目录，
+  改为位置参数 `<游戏目录>`，补了 `--help`、无参数退出码 2、找不到抓取时报错退出。PROVENANCE 追加 5 行（接在恋活块末尾），`toolchain.json` 的
+  `bundled_scripts` 同步，便携包 README 的脚本表补上。
+- **等价性验证（本机）：** Windows 10 19044；Python 3.14.0 + numpy 2.5.2、scipy 1.18.0、Pillow 12.3.0、UnityPy 1.25.3。
+  - **`build_char.py`（不带 `--unity`）：** 和 12-23 同样的做法：项目脚本按模块加载、运行时把 `PROJECT` 指到会话临时目录，便携版用 `KK_KMT_PROJECT`
+    指到另一个临时目录，读同一份 WatchCat 输入，配置只改 `outDir`。两边各写出 98 个文件，97 个逐字节相同，`spec.json` 把两个临时根换掉后相同；
+    标准输出 65 行相同。
+  - **`kkfit/waist_islands.py`：** 项目版和便携版对同一份配置的输出（40 行）逐字节相同；便携版在没有 `KK_KMT_PROJECT` / `KK_UNITY` 时也能跑
+    （不建 Unity 工程目录）。
+  - **`ab_rest_mesh.py`：** 便携版读 v1.0.4 WatchCat zipmod 里的 bundle，尾巴静止网格包围盒 0.348 × 0.683 × 0.867 m，与项目里用同一 bundle 量的一致。
+  - **命令行：** 5 个新脚本 `--help` 退出码 0，不带参数退出码 2；`nullcheck.py` 指向没有抓取的目录时报错退出。
+  - **没有重跑的部分：** `build_char.py --unity` / `--pack`（项目 v1.0.4 是用原脚本经 Unity 构建、三项离线检查通过的）；`export_cmp.py` +
+    `bl_render_cmp.py` 只在项目里跑过（出 v1.0.3 / v1.0.4 对照图）；`nullcheck.py` 没有在测试机上跑便携版。`KoikatsuTools` 合成测试没有为新的
+    `segOverride` 键加用例（行为由上面的构建等价覆盖）。
+- **测试修正：** `KoikatsuTools.test_kk_studio_client_queue_and_response` 读 `kst.ps1` 的 pwsh 输出时用的是区域编码（GBK）；pwsh 把过长的报错行
+  截成「…」，经管道时有时按 UTF-8 写出，GBK 解码失败，`stdout` 为空，测试时过时不过。改为 UTF-8 + `errors='replace'`（断言只找 ASCII 的变量名）。
+- **实机：** v1.0.4 只做了离线核对，CharaStudio、Maker、游戏里都没看过。
+
 ## 2026-12-23：新增恋活便携包
 
 - **迁入：** 40 个文件，放在 `portable-kits/koikatsu/scripts/`，按项目 `Mods/kk/scripts/` 的相对布局（`kkfit/build_char.py` 照旧按 `../` 找

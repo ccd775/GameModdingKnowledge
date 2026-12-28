@@ -9,6 +9,7 @@
 | 着色器程序的贴图参数 ≤ 32 | `bundle_texcount.py <bundle>` | `offline-accepted` |
 | 衣服渲染器只用原版骨或植骨 | `bundle_bonecheck.py <bundle>` | `offline-accepted` |
 | 没有跨左右的三角形 | `bundle_crossside.py <bundle 或 zipmod>`；构建时每个部件还和源模型的跨侧数比较 | `offline-accepted` |
+| 挂件比例 | `kkfit/waist_islands.py <配置>`：腰部网格岛的尺寸比（挂件约 1，贴腰的腰带宽度约 0.7）；和第三方参照比时用 `ab_rest_mesh.py` 量参照 | `offline-accepted` |
 | 结构 | `ab_tree.py` / `ab_mono.py` 看 prefab 层级、组件字段（层、植骨引用、DynamicBone） | `offline-accepted` |
 | 卡 | `card_dump.py` 看槽位、鞋型、配饰挂点、扩展数据 | `offline-accepted` |
 
@@ -48,8 +49,9 @@ OpenKK 的 `KKChara.BepInEx` + `KKMEWearableController` 装在游戏的 `BepInEx
 - 覆盖发布：文件名和 GUID 不变，卡不用换；把旧版 zipmod 从游戏的 `mods` 里删掉，不要留备份在 `mods` 下（Sideloader 会扫到）。
 - 交付件写进同步盘时，大文件先删再写、写完 fsync、逐个核对 SHA256（同步盘出过块被清零）。
 
-## 6. 未测场景（到 2026-12-23）
+## 6. 未测场景（到 2026-12-28）
 
+- v1.0.4（挂件全身缩放）只做了离线核对，CharaStudio、Maker、游戏里都没看过：当时测试机的桌面被别的会话占着。
 - v1.0.3 没有在 Maker 和正式游戏（H 场景、自由行动地图）里看过；v1.0.1 / v1.0.2 修的长条、露脚趾、裆部露皮，用户还没有在游戏里复查。
 - 半脱状态没做；男性角色、KKS（Sunshine）没试。
 - DynamicBone 手感没有单独验收（参数按链名给，只在 Studio 舞蹈里看过不炸）。

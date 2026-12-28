@@ -67,6 +67,10 @@ class Char:
         K = self.rt.deform(to_unity(body["co"]), body["w_idx"], body["w_val"])
         self.bf = BodyFit(self.cap, K, body["tri_v"], self.hshare(body))
         log(f"bodyfit: valid {self.bf.valid.mean():.2f}")
+        for key, tj in getattr(self, "_fit_pivots", []):   # segOverride fitPivot: needs the body fit
+            d = self.bf.displace(tj[None], np.zeros(1))[0] - tj
+            self.rt.A[key][:3, 3] += d
+            log(f"segOverride {key}: pivot moved by the body fit {np.round(d * 1000, 1).tolist()} mm")
         self.sources = self.load_sources()
         self.mats = json.loads((Path(c["dump"]) / "mats.json").read_text(encoding="utf-8"))
         self.report = {"parts": {}}
@@ -105,13 +109,55 @@ class Char:
         return src
 
     def seg_overrides(self):
-        """segOverride: [{root, seg, rigid}] - a prop subtree (e.g. a katana or lantern held in a hand) rides `seg`;
-        rigid = that segment's rotation with a uniform scale, pinned at the Karin joint of `seg`, so long props
-        are not stretched by the limb's axial / cross-section scales"""
+        """segOverride: [{root, seg, ...}] - a bone subtree rides its own map built from segment `seg`, so it keeps
+        its own proportions instead of taking the segment's axial / cross-section scales.
+          place: re-pose a prop (a katana): pivot bone -> KK point plus an extra rotation, uniform scale
+          rigid (default): the segment's rotation with a uniform scale
+            scale: a number, "body" (Retarget.body_scale) or, by default, the cube root of the segment map's
+              determinant. Use "body" for what hangs off the waist (tails, pouches, bows, dangling straps): the
+              Hips map is the KK waist's shape (0.84 wide, 1.46 tall, 0.99 deep), its determinant only 1.07
+            pivot: bone (name or prefix) that stays where the segment map puts it; default for scale "body" the
+              subtree's shallowest weighted bone (constraint refs sit at the Hips joint, the pouch / bow / tail
+              root bone sits on the part), otherwise the segment joint
+            frame: KK transform whose body-slider stretch the part takes on, like a native accessory parented
+              under it (tail under a_n_waist <- cf_s_waist01 0.80 / 0.89 / 0.99, volume kept)
+            fitPivot: also move the pivot by the body-fit displacement there (accessories get no per-vertex fit)
+            subtree: false = only the root bone itself (the bow knot of a ribbon whose long train should keep
+              following the body)
+        root matches a bone name exactly, else as a prefix of the bone or one of its ancestors (like chains)."""
         par = {b["name"]: b.get("parent") for b in self.model["bones"]}
+        weighted = set()
+        for p in self.parts.values():
+            if "w_idx" in p:
+                weighted.update(self.names[i] for i in np.unique(p["w_idx"][p["w_val"] > 0]))
+
+        def depth(b):
+            d = 0
+            while par.get(b) is not None:
+                b = par[b]; d += 1
+            return d
+
+        def members(o):
+            r = o["root"]
+            if o.get("subtree", True) is False:
+                return [b for b in par if b == r] or [b for b in par if b.startswith(r)][:1]
+            exact = r in par
+            out = []
+            for b in par:
+                x = b
+                while x is not None and not (x == r if exact else x.startswith(r)):
+                    x = par.get(x)
+                if x is not None:
+                    out.append(b)
+            return out
+
+        self._fit_pivots = []
         for o in self.cfg.get("segOverride", []):
             seg = o["seg"]
             key = seg
+            mem = members(o)
+            if not mem:
+                raise SystemExit(f"segOverride root {o['root']} matches no bone")
             if "place" in o:                  # re-pose the prop: pivot bone -> KK point, extra rotation (KK world, deg)
                 pl = o["place"]
                 M = np.array(self.rt.A[seg], float)[:3, :3]
@@ -131,20 +177,38 @@ class Char:
                 M = A[:3, :3]
                 U, S, Vt = np.linalg.svd(M)
                 R = U @ Vt
-                sc = float(np.cbrt(abs(np.linalg.det(M))))
-                j = np.asarray(self.rt.KJ[seg], float)
+                scale = o.get("scale")
+                if scale == "body":
+                    sc = self.rt.body_scale
+                elif scale is not None:
+                    sc = float(scale)
+                else:
+                    sc = float(np.cbrt(abs(np.linalg.det(M))))
+                L = sc * R
+                if o.get("frame"):
+                    F = self.cap.xf[o["frame"]][:3, :3]
+                    sf = np.linalg.norm(F, axis=0)
+                    Rf = F / sf
+                    L = Rf @ np.diag(sf / np.cbrt(sf.prod())) @ Rf.T @ L
+                pv = o.get("pivot")
+                if pv:
+                    pb = pv if pv in self.rt.KJ else next(b for b in mem if b.startswith(pv))
+                elif scale == "body":
+                    pb = min((b for b in mem if b in weighted), key=depth, default=mem[0])
+                else:
+                    pb = seg
+                j = np.asarray(self.rt.KJ[pb], float)
                 tj = M @ j + A[:3, 3]
-                B = np.eye(4); B[:3, :3] = sc * R; B[:3, 3] = tj - sc * R @ j
-                key = seg + "#rigid"
+                B = np.eye(4); B[:3, :3] = L; B[:3, 3] = tj - L @ j
+                key = f"{seg}#{o['root']}"         # one map per override (several ride Hips)
                 self.rt.A[key] = B
-            n = 0
-            for b in par:
-                x = b
-                while x is not None and x != o["root"]:
-                    x = par.get(x)
-                if x is not None:
-                    self.rt.seg_of[b] = key; n += 1
-            log(f"segOverride {o['root']} -> {key} ({n} bones)")
+                if o.get("fitPivot"):
+                    self._fit_pivots.append((key, tj))
+                log(f"segOverride {o['root']}: scale {sc:.4f} pivot {pb[:40]} sv {np.round(np.linalg.svd(L)[1], 3)}"
+                    f" (segment {np.round(S, 3)})")
+            for b in mem:
+                self.rt.seg_of[b] = key
+            log(f"segOverride {o['root']} -> {key} ({len(mem)} bones)")
 
     def chain_root_of(self, bone, roots):
         """the kept chain root this bone belongs to (bone itself or an ancestor), else None"""
@@ -646,7 +710,7 @@ class Char:
             used_kk = set()
             # side of the limb each Karin bone rides (its retarget segment), not of its name: UF's "Sleeve_L_*"
             # chain hangs from the right forearm
-            ksides = bone_sides([self.rt.seg_of[n] for n in self.names])
+            ksides = bone_sides([self.rt.seg_of[n].split("#")[0] for n in self.names])   # "Hips#<root>" = Hips
             for name, g in geo.items():
                 ks = weight_side(ksides, g["w_idx"], g["w_val"])          # Karin limb side of each vertex
                 g["ks"] = ks

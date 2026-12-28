@@ -371,8 +371,8 @@
       "id": "koikatsu",
       "path": "games/koikatsu",
       "status": "runtime-load-pass-scoped",
-      "milestone": "Karin WatchCat / UnendingFlame / 樱花之舞 → 恋活人物卡 + zipmod v1.0.3（2026-12-23）：头沿用第三方 headmod，脸和身体皮肤用 KK 原生材质，衣服 / 头发 / 配饰跑原版 lilToon 2.4.1（4 处 Unity 5.6 编译补丁；每个着色器程序裁到 32 张贴图以内，否则整个退回 Fallback；Pass 着色器按 mod 加命名空间；配饰放 10 层）。一份 JSON 配置一条命令出 zipmod：分段仿射重定向到 KK 的 T 姿态抓取（抵消桥接 BakeMesh 的双重缩放）、三角形匹配还原原始 UV0、推出身体 / noFit / fitBlend、身体遮罩（上衣原生 OverBodyMask 黑隐藏，其他槽 KK_ChaAlphaMask 白隐藏）、衣服只绑原版骨（uncensor 额外骨在随机身体上变 null，游戏里拉出长条）、按源模型左右约束从 KK 皮肤搬权重（并脚模型的鞋分腿时拉出横板）、混合写深度的材质排到 KK 皮肤队列 2350 之后。v1.0.0 的游戏内长条与露皮被用户否决；v1.0.2 由 agent 在 Maker 里用两具身体查看；v1.0.3 由 agent 用自写 CharaStudio 控制插件 CcStudioCtl 做 13 组前后对照",
-      "date": "2026-12-23",
+      "milestone": "Karin WatchCat / UnendingFlame / 樱花之舞 → 恋活人物卡 + zipmod v1.0.4（2026-12-28）：头沿用第三方 headmod，脸和身体皮肤用 KK 原生材质，衣服 / 头发 / 配饰跑原版 lilToon 2.4.1（4 处 Unity 5.6 编译补丁；每个着色器程序裁到 32 张贴图以内，否则整个退回 Fallback；Pass 着色器按 mod 加命名空间；配饰放 10 层）。一份 JSON 配置一条命令出 zipmod：分段仿射重定向到 KK 的 T 姿态抓取（抵消桥接 BakeMesh 的双重缩放）、三角形匹配还原原始 UV0、推出身体 / noFit / fitBlend、身体遮罩（上衣原生 OverBodyMask 黑隐藏，其他槽 KK_ChaAlphaMask 白隐藏）、衣服只绑原版骨（uncensor 额外骨在随机身体上变 null，游戏里拉出长条）、按源模型左右约束从 KK 皮肤搬权重（并脚模型的鞋分腿时拉出横板）、混合写深度的材质排到 KK 皮肤队列 2350 之后。v1.0.0 的游戏内长条与露皮被用户否决；v1.0.2 由 agent 在 Maker 里用两具身体查看；v1.0.3 由 agent 用自写 CharaStudio 控制插件 CcStudioCtl 做 13 组前后对照；v1.0.4 把挂在腰上的尾巴 / 腰包 / 蝴蝶结从 Hips 段的体型缩放（KK 腰形 0.84 / 1.46 / 0.99）改成全身缩放 1.356，离线核对与第三方 PicodraTech 卡的尾巴比例一致，未进游戏看",
+      "date": "2026-12-28",
       "game_build": "Koikatu.exe / CharaStudio.exe 5.6.2.10654012 (Unity 5.6.2f1), Chinese repack with add01-add56 / studio00-studio10, BepInEx 5.4.22, Sideloader r18.2",
       "topics": [
         "人物卡结构、类别号、UAR 的 GUID + 类别 + ID",
@@ -386,6 +386,7 @@
         "UncensorSelector Default As Random 与多身体验收",
         "身体遮罩：OverBodyMask（黑隐藏）与 KK_ChaAlphaMask（白隐藏、鞋型取槽、Mask Texture Debug）",
         "分段仿射重定向、头部相似变换、桥接 BakeMesh 双重缩放",
+        "挂件用全身缩放（局部体型映射压扁尾巴、腰包），挂点体型滑条",
         "三角形匹配还原原始 UV0 与源材质",
         "推出身体、headPush / footPush / scalpCap、noFit、fitBlend",
         "按源模型左右约束搬权重与跨侧三角形检查",

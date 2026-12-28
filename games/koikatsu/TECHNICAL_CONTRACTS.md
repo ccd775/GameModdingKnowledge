@@ -91,6 +91,9 @@
   `_Color`。KMT 的组件存根在编辑器里 Awake 时会改 `_Color*`，所以 prefab 先以非激活状态建，材质参数最后再写一遍。
 - 本项目的拆法（`case-derived`）：上衣一个槽放紧身衣 + 外套 + 背带 + 臂带 + 胸牌（一个 prefab、多块网格），手套、袜子、鞋各自的槽；头发、尾巴、
   耳机、刀等做成配饰（`ao_head` / `ao_hair` / 腰部），头发和尾巴的骨链挂 DynamicBone。
+- 配饰的挂点（`a_n_*`）带着体型滑条的缩放：本卡 `a_n_waist` 在 `cf_s_waist01` 下，世界缩放 0.797 / 0.888 / 0.986，其中 0.888 是 `cf_n_height` 的
+  身高缩放（`build-sensitive`，随卡的体型滑条变）。第三方卡在挂点的局部空间里建配饰，游戏里自然被滑条拉伸；本项目的构建把根空间里的结果用
+  挂点世界矩阵的逆写进局部空间，所以这张卡的静止姿态就是构建算出来的样子，滑条改了才会再变形。要和第三方配饰比尺寸，先把它乘上挂点的世界矩阵。
 - DynamicBone 参数（`damping, elasticity, stiffness, inert, radius, gravity`）在配置里按骨链名前缀给；VRM SpringBone 没有一对一换算，
   要在 Maker / Studio 里摆、停、转身实测。本项目的数值没有单独做过手感验收。
 

@@ -8611,7 +8611,8 @@ class Session:
         pwsh = shutil.which('pwsh')
         if pwsh:
             r = subprocess.run([pwsh, '-NoProfile', '-NonInteractive', '-File', str(kk_kit() / 'scripts/studio/kst.ps1'),
-                                'x', '5', 'status'], capture_output=True, text=True, env=env, timeout=120)
+                                'x', '5', 'status'], capture_output=True, text=True, encoding='utf-8',
+                               errors='replace', env=env, timeout=120)   # pwsh may shorten the line with a UTF-8 ellipsis
             self.assertNotEqual(r.returncode, 0)
             self.assertIn('KK_STUDIO_HOST', r.stdout + r.stderr)
 

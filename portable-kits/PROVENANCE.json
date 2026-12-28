@@ -6347,10 +6347,10 @@
   {
     "path": "portable-kits/koikatsu/scripts/kkfit/build_char.py",
     "source": "Mods/kk/scripts/kkfit/build_char.py",
-    "original_sha256": "b150a1c0b882fbfa7b73ab30b9bddf59a88395acada1e30c93f0538578df75ac",
-    "source_bytes": 53322,
-    "portable_sha256": "59ae845434ead779bb133658d3e4a5027a91f04d5f4353b17492c278c9f0796b",
-    "portable_bytes": 54207,
+    "original_sha256": "0f670179c951a3e4eb651f38cf5e31b333996faa18a9f2def847e49064e5d9db",
+    "source_bytes": 56971,
+    "portable_sha256": "ec46f1ef97fbc82f73ec610f615e59d450c3023c32307ece8a9e855f9ecf29df",
+    "portable_bytes": 57856,
     "modified_for_portability": true
   },
   {
@@ -6383,10 +6383,10 @@
   {
     "path": "portable-kits/koikatsu/scripts/kkfit/retarget.py",
     "source": "Mods/kk/scripts/kkfit/retarget.py",
-    "original_sha256": "2e2c0345c58318a02bf430508f24525b4d1fc05719ef7c629d57a6bc6f8d6151",
-    "source_bytes": 8713,
-    "portable_sha256": "2e2c0345c58318a02bf430508f24525b4d1fc05719ef7c629d57a6bc6f8d6151",
-    "portable_bytes": 8713,
+    "original_sha256": "0a2ce19e9d78564c0daa86558f8ac87e4f4a0054574a5142d735e235216938f5",
+    "source_bytes": 9195,
+    "portable_sha256": "0a2ce19e9d78564c0daa86558f8ac87e4f4a0054574a5142d735e235216938f5",
+    "portable_bytes": 9195,
     "modified_for_portability": false
   },
   {
@@ -6419,10 +6419,10 @@
   {
     "path": "portable-kits/koikatsu/scripts/kkfit/chars/watchcat.json",
     "source": "Mods/kk/scripts/kkfit/chars/watchcat.json",
-    "original_sha256": "d2fd25ae6a14951574b15031cd7548a7b83a5285c9f981315b1b4ff4acf8edff",
-    "source_bytes": 5587,
-    "portable_sha256": "2fdf4e0c968c8c9f2f7ad432ee2c21a6b109834edc290b74e4cd304f16c5a887",
-    "portable_bytes": 5507,
+    "original_sha256": "345baca255669735f79678ac329a6d90957875ae2bb86f8b97af39290dcdd3ae",
+    "source_bytes": 5985,
+    "portable_sha256": "68f52db3a2c641f044022732a502ac6a82aa0477a771e9d73994142b41bb129c",
+    "portable_bytes": 5905,
     "modified_for_portability": true
   },
   {
@@ -6495,6 +6495,51 @@
     "source_bytes": 430,
     "portable_sha256": "a253c5bfc94d06535f850f0f3a32bea763a8a953899f8430674730f59c1156fa",
     "portable_bytes": 855,
+    "modified_for_portability": true
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/ab_rest_mesh.py",
+    "source": "Mods/kk/scripts/ab_rest_mesh.py",
+    "original_sha256": "66b2e40089e4548088a773a8cfedce44b929af6f89d4e7ef08e8d850033c3d84",
+    "source_bytes": 3510,
+    "portable_sha256": "66b2e40089e4548088a773a8cfedce44b929af6f89d4e7ef08e8d850033c3d84",
+    "portable_bytes": 3510,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/bl_render_cmp.py",
+    "source": "Mods/kk/scripts/bl_render_cmp.py",
+    "original_sha256": "a9a71dae8759277409c7dac2bc6324c2482a96946dccbb5964fb427e949e5acb",
+    "source_bytes": 2831,
+    "portable_sha256": "a9a71dae8759277409c7dac2bc6324c2482a96946dccbb5964fb427e949e5acb",
+    "portable_bytes": 2831,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/export_cmp.py",
+    "source": "Mods/kk/scripts/kkfit/export_cmp.py",
+    "original_sha256": "4f59e7e50d191b00347ce7db414ed16bdd40788bf167251af506211efed752ba",
+    "source_bytes": 1723,
+    "portable_sha256": "4f59e7e50d191b00347ce7db414ed16bdd40788bf167251af506211efed752ba",
+    "portable_bytes": 1723,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/kkfit/waist_islands.py",
+    "source": "Mods/kk/scripts/kkfit/waist_islands.py",
+    "original_sha256": "5cbfbbdab396a120635eedc1b65029c0f46d88a047c31cc7ed8232482ddfea31",
+    "source_bytes": 2989,
+    "portable_sha256": "5cbfbbdab396a120635eedc1b65029c0f46d88a047c31cc7ed8232482ddfea31",
+    "portable_bytes": 2989,
+    "modified_for_portability": false
+  },
+  {
+    "path": "portable-kits/koikatsu/scripts/remote/nullcheck.py",
+    "source": "Mods/kk/scripts/remote/nullcheck.py",
+    "original_sha256": "217ce111d8cb2c6d86dc723f6cc8caf7222a3d26c31317b4d68e7c0c4e4b24ca",
+    "source_bytes": 1141,
+    "portable_sha256": "eab2ca36480c56c68a20a8bcce0fd10b566574451365195e4b038636901a4a42",
+    "portable_bytes": 1216,
     "modified_for_portability": true
   }
 ]

@@ -140,6 +140,11 @@ class Retarget:
         sc = cross_scales(self.S, body_k, cap.V, [n for n in self.S if "Proximal" not in n and "Intermediate" not in n
                                                    and "Distal" not in n])
         self.cross = sc
+        # whole-body scale for parts that hang off the body (tails, pouches, bows): neck height above the floor,
+        # KK / Karin. The segment maps follow the body's local shape instead: KK's waist is about as wide as
+        # Karin's while KK is 1.36x taller, so the Hips map is 0.84 / 1.46 / 0.99 and flattens anything riding it
+        # that is not body (segOverride scale "body" in build_char)
+        self.body_scale = float(kk("cf_j_neck")[1] / self.KJ["Neck"][1])
         self.A = {}
         for n, (a0, a1, b0, b1, ref) in self.S.items():
             sp = sc.get(n)
